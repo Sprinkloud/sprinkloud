@@ -770,6 +770,11 @@ dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
 .comprar-prenda .puff .cara { gap: 4px; padding-inline: 16px; font-size: 1.15rem; }
 .comprar-prenda .puff svg { width: 26px; height: 26px; }
 .ranuras { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; padding: 2px 0 10px; flex: none; }
+/* 30-nov-2026: con 6 a 8 ranuras no caben en una fila del celular; van en dos filas parejas (3+3, 4+3, 4+4), nunca una sola abajo */
+@media (max-width: 559px) {
+  .ranuras:has(> :nth-child(6)) { display: grid; grid-template-columns: repeat(4, 52px); justify-content: center; }
+  .ranuras:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 52px); }
+}
 .ranura { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--sombra-papel); font-size: 1.6rem; line-height: 1;
   transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
 .ranura[aria-selected="true"] { box-shadow: var(--sombra-papel), inset 0 0 0 3px var(--moss); background: var(--moss-soft); }

@@ -335,6 +335,14 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 
 ## El vestidor del osito (26-nov-2026, pedido de la dueña; publicado el 26-nov con 4 prendas)
 - **Osito más tierno (26-nov-2026, noche; la dueña: «el osito de Navidad es mucho más tierno que el que ahora está en el vestidor»):** la base ya no sale del personaje limpio de los stickers (alto, patas largas, sonrisa chiquita), sino de SU osito de Navidad (`Libro_Sprinkloud/img/referencias/osito-tierno.jpg`), redibujado de pie y sin nada. **Cuando ella lo apruebe**, se copia a `Libro_Sprinkloud/img/vestidor/base-aprobada.jpg` y recién entonces Gemini hace la ropa sobre él (sin aprobar, la tarea diaria salta las prendas sin gastar cupo). Las prendas del osito viejo pasaron a `img/gemini/descartados/*-osito-viejo-*`; se rehacen todas, la bufanda también (ya no sale del dibujo original). La app publicada sigue con el osito viejo hasta subir el juego nuevo completo.
+- **30-nov-2026, la dueña: «sigamos con el que está ahora».** Se vuelve al osito de la app y el osito tierno queda DESCARTADO (`Libro_Sprinkloud/img/gemini/descartados/vestidor-base-tierno-2026-11-27.jpg`).
+  - La base aprobada (`img/vestidor/base-aprobada.jpg`) es el osito de la app sin bufanda (`vestidor-base.jpg`, sacado de `osito-original.jpg`).
+  - Volvieron sus 3 prendas (gorra roja, chompa verde y deportivos azules).
+  - La bufanda vuelve a salir del dibujo original (`bufanda_original`). En `prendas.json` lleva `"gemini": false`, así no se le pide a Gemini.
+  - Las 30 prendas que faltan se piden sobre esta base.
+  - **Después, el mismo 30-nov:** la base pasó a ser el osito sin el mechón de pelo del cuello y el pecho (aprobado en el segundo intento).
+    - Las 6 prendas del cuello y el pecho se rehacen.
+    - Los gorros, la boina, el sombrero y los deportivos se recortan con la base anterior (`CON_PELO` en `vestidor.py`).
 - **Crear ropa nueva:** skill `/prendas-osito` (`.claude/skills/prendas-osito/`). La única lista es `prendas.json`; `herramientas/prendas.py` la copia a `ROPA` del servidor y de `js/api.js` y a los pedidos de Gemini (`etapa24.txt`). La primera tanda (34 prendas) quedó pedida a la tarea diaria.
 - **La bufanda** sale del dibujo original del osito (`bufanda_original` en `Libro_Sprinkloud/herramientas/vestidor.py`), no de Gemini: es exactamente la suya.
 - **Servidor:** `comprarRopa_` y `vestirJuego_` (Registro_Sprinkloud), con las mismas reglas que la prueba. Pruebas: `Registro_Sprinkloud/pruebas/vestidor_test.js` (19).
@@ -346,7 +354,13 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
   - Tocar al osito: se mueve un poquito. Sin textos ni instrucciones.
 - **Datos** (`js/api.js`, motor de la prueba; **el servidor todavía no lo tiene**): `ROPA` ({id, nombre, ranura, precio}), `RANURAS` (de abajo hacia arriba: medias, piernas, pies, torso, abrigo, cuello, muñeca, cabeza), `j.extras.ropa` (lo comprado; la bufanda siempre es suya) y `j.extras.puesto` ({ranura: prenda}; si no hay, `{cuello: 'bufanda'}`). El estado trae `juego.ropa`, `juego.puesto`, `catalogo.ropa` y `catalogo.ranuras`. Solo se venden las prendas con dibujo (`js/ropa.js`).
 - **Arte:** `Libro_Sprinkloud/herramientas/vestidor.py` (Gemini EDITA al osito y se recorta solo la prenda; ver su `CLAUDE.md`, etapa 24) → `python herramientas/vestidor_app.py` → `assets/vestidor/base.webp`, `<id>.webp` (lienzo entero, se apilan sin acomodar) y `<id>-mini.webp` (el botón), más `js/ropa.js`.
-- **Hoy hay:** la base, la bufanda (gratis), gorra roja (120), chompa verde (250) y deportivos azules (300).
+- **Al cierre del 30-nov hay 24 prendas** sobre el osito sin el pelo del cuello, en la prueba y sin subir. Faltan 10: shorts rojo, las 3 medias, deportivos rojos, zapatos café, botas de lluvia, sandalias y los 2 relojes.
+  - Con 6 a 8 ranuras, las pestañas van en dos filas parejas en el celular (`.ranuras:has(...)` en `css/app.css`).
+  - Gemini pinta los pantalones bajos en la cadera: con una camiseta se ve una franja de pancita entre las dos. Lo decide la dueña.
+- **Antes, en la mañana del 30-nov, había 12 prendas,** todas revisadas: calzan y tienen el color pedido.
+  - Desde el 26-nov: la base, la bufanda (gratis), gorra roja (120), chompa verde (250) y deportivos azules (300).
+  - Nuevas del 30-nov: gorro de lana, sombrero de paja, boina, bufanda roja, corbatín, pañuelo, camiseta amarilla y camiseta de rayas.
+  - Gemini no pintó la camiseta con la nota musical: sprinkloud@gmail.com no la entregó dos veces seguidas, así que se pide otra vez.
 - **Probado** en `?demo=1&malvaviscos=400` a 390×844 y 320×640: probar, comprar (descuenta), cambiar de ranura, poner, quitar y guardar.
 - **Falta:** las 33 prendas de la primera tanda (llegan con la tarea diaria; se revisan y se suben con `/prendas-osito`) y, si la dueña quiere, el osito vestido en la tarjeta de la racha.
 

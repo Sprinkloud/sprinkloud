@@ -6,6 +6,7 @@
       "nombre": "Bufanda de cuadritos",
       "ranura": "cuello",
       "precio": 0,
+      "gemini": false,
       "pedido": "Ponle su bufanda de siempre: tejida, de cuadritos azul cielo y blanco, dada una vuelta al cuello y con una punta con flecos que cae sobre el pecho, hacia su derecha."
     },
     {
