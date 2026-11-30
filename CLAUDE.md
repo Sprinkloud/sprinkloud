@@ -26,7 +26,7 @@ Es la **práctica diaria como juego**, con forma de cuento en acuarela:
 - Estático, sin build: `index.html`, `css/app.css` y scripts clásicos en `js/`.
 - Librerías desde jsDelivr con SRI: VexFlow 4.2.2, Howler 2.2.4 y canvas-confetti 1.9.4. La CSP está en un `<meta>`, porque GitHub Pages no deja poner encabezados.
 - **Backend:** la web app de `Registro_Sprinkloud/maestros/`, sección 9 de su `Código.js`. Guarda en la hoja del sistema (hojas «Juego» y «Práctica diaria», y la clave `Tipo: Alumno` en «Enlaces»).
-  - Todo lo que vale algo se calcula en el servidor: racha, leña, malvaviscos (con tope de 150 por día), precios, insignias y amigos.
+  - Todo lo que vale algo se calcula en el servidor: racha, leña, malvaviscos (con tope de 250 por día; 150 hasta el 30-nov-2026), precios, insignias y amigos.
   - Las pruebas están en `Registro_Sprinkloud/pruebas/juego_test.js`.
 
 ## Comandos

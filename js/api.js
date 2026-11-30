@@ -537,7 +537,7 @@ window.Api = (function () {
         gana += 20 + Math.min(j.racha, 10);
         fuego = { racha: j.racha, lena: j.lena };
       }
-      gana = Math.max(0, Math.min(gana, 150 - (j.hoy.ganados || 0)));
+      gana = Math.max(0, Math.min(gana, 250 - (j.hoy.ganados || 0)));   // tope diario: el mismo MALVAVISCOS_DIA_MAX del servidor (250 desde el 30-nov-2026)
       j.hoy.actividades++; j.hoy.ganados += gana; j.malvaviscos += gana; j.aciertos += x.aciertos;
       // logros (26-nov-2026): los mismos contadores y datos que el servidor
       const lg = Object.assign({}, LOGRO_(j));
