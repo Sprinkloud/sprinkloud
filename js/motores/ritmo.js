@@ -53,19 +53,6 @@ const COMPASES = {
   "6/8": {bar:3, pulso:1.5}
 };
 
-const EXAMPLES = [
-  {compas:"4/4", name:"Marcha",          ids:["pan","luna","pan","pan","luna","luna","pan","pan"]},
-  {compas:"4/4", name:"Corcheas y semis",ids:["luna","choco","luna","pan","choco","luna","choco","pan"]},
-  {compas:"4/4", name:"Con silencios",   ids:["pan","s4","luna","pan","luna","s4","choco","pan"]},
-  {compas:"4/4", name:"Puntillos",       ids:["blan","luna","ques","pan","blan","blan","luna","pan"]},
-  {compas:"3/4", name:"Vals",            ids:["pan","pan","pan","bla2","pan","pan","luna","pan","bla3"]},
-  {compas:"3/4", name:"Con puntillo",    ids:["lee","y","pan","pan","luna","luna","bla3"]},
-  {compas:"2/4", name:"Marcha en dos",   ids:["pan","pan","luna","pan","luna","luna","bla2"]},
-  {compas:"2/4", name:"Polca",           ids:["luna","choco","pan","s4","luna","luna","bla2"]},
-  {compas:"6/8", name:"Barcarola",       ids:["negp6","negp6","tres8","negp6","neg8","neg8","blap6"]},
-  {compas:"6/8", name:"Tarantela",       ids:["tres8","tres8","neg8","tres8","tres8","neg8","negp6","s4p6"]}
-];
-
 /* Ritmos latinos populares (patrón básico de cada uno, dos o cuatro compases). Al elegir uno se cambia al compás que usa */
 const LATINOS = [
   {compas:"4/4", name:"Salsa (clave 3-2)",     pais:"Cuba y el Caribe", ids:["lee","lee","pan","s4","pan","bla2"]},

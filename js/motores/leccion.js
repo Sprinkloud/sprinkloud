@@ -42,7 +42,7 @@ window.Leccion = (function () {
     ['Armonizar la escala mayor', 'Conocer los 7 acordes de Do mayor.'],
     ['Centro tonal y reposo', 'Reconocer cuándo una canción llega a casa.'],
     ['Progresiones mayores: I, IV, V y vi', 'Acompañar una canción con I, IV, V y vi.'],
-    ['Escala menor natural y su relativa', 'Distinguir mayor y menor de oído.'],
+    ['Las escalas menores: natural, armónica y melódica', 'Escribir las tres escalas menores y distinguir mayor y menor de oído.'],
     ['Progresiones menores y escala menor armónica', 'Sentir el reposo en un acorde menor: i – iv – V – i (el V es mayor por la 7.ª subida).'],
     ['Círculo de quintas: mayores, menores y sus acordes', 'Ubicar cada tonalidad con su relativa menor y decir sus acordes.'],
     ['Escala pentatónica', 'Tocar la pentatónica mayor y menor.'],

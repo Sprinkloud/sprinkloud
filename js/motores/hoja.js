@@ -2,7 +2,7 @@
 window.Hoja = (function () {
 'use strict';
 /* ---------- La guía (semana, etapa, tema, objetivo); la fuente es Registro_Sprinkloud/Guia.js ---------- */
-const GUIA = /*GUIA*/[[1,"1 · Cuerpo y pulso","El pulso","Explica qué es el pulso, reconoce un pulso parejo y sabe qué marca el número del metrónomo."],[2,"1 · Cuerpo y pulso","Largo y corto: ta y ti-ti","Dice cuántos sonidos y cuántos pulsos tiene un ritmo con ta y ti-ti."],[3,"1 · Cuerpo y pulso","El silencio","Encuentra el silencio en un ritmo y cuenta sus sonidos y sus pulsos."],[4,"1 · Cuerpo y pulso","Agudo y grave","Distingue agudo y grave y dice si una melodía sube o baja."],[5,"1 · Cuerpo y pulso","Sol-mi: primeras notas cantadas","Reconoce sol y mi, dice cuál es más aguda y escribe melodías con ellas."],[6,"1 · Cuerpo y pulso","Ostinato y conjunto","Reconoce un ostinato, dice cuánto dura y lo continúa."],[7,"2 · Primeras lecturas","El pentagrama","Nombra las líneas y los espacios del pentagrama y dice qué nota está más arriba."],[8,"2 · Primeras lecturas","Clave de sol: sol, mi, la","Nombra sol, mi y la en clave de sol y dice dónde van."],[9,"2 · Primeras lecturas","Do-re-mi","Ubica do, re y mi en el pentagrama y distingue pasos y saltos."],[10,"2 · Primeras lecturas","La escala de Do","Escribe la escala de Do subiendo y bajando y dice qué nota sigue."],[11,"2 · Primeras lecturas","Figuras: redonda, blanca, negra, corchea","Dice cuánto dura cada figura y suma sus pulsos."],[12,"2 · Primeras lecturas","Compás: 2/4, 3/4 y 4/4","Lee los dos números del compás y completa compases de 2/4, 3/4 y 4/4."],[13,"2 · Primeras lecturas","Primera lectura de 4 compases","Lee el ritmo y las notas de una melodía de 4 compases."],[14,"2 · Primeras lecturas","Dictado rítmico","Pasa un ritmo de sílabas a figuras y comprueba que llene el compás."],[15,"3 · Lectura y ritmo","El puntillo","Lee y toca blanca con puntillo y negra con puntillo."],[16,"3 · Lectura y ritmo","Semicorcheas: ta-ka-di-mi","Dice y toca 4 semicorcheas parejas en un pulso."],[17,"3 · Lectura y ritmo","Combinaciones: ta-di-mi y ta-ka-di","Lee corchea + 2 semicorcheas y 2 semicorcheas + corchea."],[18,"3 · Lectura y ritmo","Ligadura y síncopa","Toca una síncopa simple sin acelerar."],[19,"3 · Lectura y ritmo","Coordinación: pulso y ritmo a la vez","Marca el pulso con una mano y dice el ritmo con la voz al mismo tiempo."],[20,"3 · Lectura y ritmo","Clave de fa: líneas / Cuerda Sol","Piano: nombra y toca las 5 líneas de la clave de fa (sol, si, re, fa, la). Violín: lee y toca las notas de la cuerda Sol."],[21,"3 · Lectura y ritmo","Clave de fa: espacios / Cuerda Mi","Piano: nombra y toca los 4 espacios de la clave de fa (la, do, mi, sol). Violín: lee y toca las notas de la cuerda Mi."],[22,"3 · Lectura y ritmo","Líneas adicionales: clave de sol / Líneas adicionales abajo","Piano: lee las notas con líneas adicionales en clave de sol. Violín: lee las notas con líneas adicionales abajo del pentagrama."],[23,"3 · Lectura y ritmo","Líneas adicionales: clave de fa / Líneas adicionales arriba","Piano: lee las notas con líneas adicionales en clave de fa. Violín: lee las notas con líneas adicionales arriba del pentagrama."],[24,"3 · Lectura y ritmo","Lectura con todas las notas","Lee una melodía de 8 compases usando todo lo aprendido."],[25,"3 · Lectura y ritmo","Las 12 notas: sostenidos, bemoles y becuadro","Nombra las 12 notas en orden (con sus sostenidos y bemoles) y las toca."],[26,"3 · Lectura y ritmo","Tono y semitono","Distingue tono y semitono en su instrumento y de oído."],[27,"3 · Lectura y ritmo","Intervalos 1: segundas y terceras","Explica qué es un intervalo y nombra 2ª y 3ª, menores y mayores, contando notas y semitonos."],[28,"4 · Intervalos, escalas y acordes","Intervalos 2: cuarta, quinta, tritono y octava","Reconoce de oído 4ª justa, 5ª justa, tritono y 8ª, con canciones de referencia."],[29,"4 · Intervalos, escalas y acordes","Intervalos 3: sextas, séptimas, aumentados y disminuidos","Nombra los 12 intervalos contando notas y semitonos y reconoce de oído al menos 6."],[30,"4 · Intervalos, escalas y acordes","La escala mayor: fórmula e intervalos","Construye una escala mayor con T-T-S-T-T-T-S, nombra sus intervalos y la canta."],[31,"4 · Intervalos, escalas y acordes","Escalas de Sol y Fa mayor y su armadura","Toca Sol y Fa mayor y explica qué dice la armadura."],[32,"4 · Intervalos, escalas y acordes","Orden de los sostenidos: ¿en qué tonalidad estoy?","Dice el orden de los sostenidos y descubre la tonalidad mayor de una armadura (el último sostenido más un semitono)."],[33,"4 · Intervalos, escalas y acordes","Orden de los bemoles","Dice el orden de los bemoles y descubre la tonalidad mayor de una armadura con bemoles (el penúltimo bemol; con uno solo, Fa mayor)."],[34,"4 · Intervalos, escalas y acordes","Triadas mayor y menor","Arma un acorde mayor (4 + 3) y uno menor (3 + 4) desde cualquier nota y los distingue de oído."],[35,"4 · Intervalos, escalas y acordes","Triadas aumentada y disminuida","Construye las 4 triadas y analiza los acordes de la canción que toca."],[36,"4 · Intervalos, escalas y acordes","Inversiones de acordes","Reconoce un acorde invertido, dice su nombre y qué nota tiene en el bajo (Do/Mi, Do/Sol)."],[37,"4 · Intervalos, escalas y acordes","Armonizar la escala mayor","Nombra los 7 acordes que salen de Do mayor (I a VII) y dice cuáles son mayores y menores."],[38,"5 · Tonalidad: reposo, mayor y menor","Centro tonal y reposo","Reconoce de oído cuándo una canción \"llega a casa\" (reposo en el I)."],[39,"5 · Tonalidad: reposo, mayor y menor","Progresiones mayores: I, IV, V y vi","Acompaña una canción sencilla con I, IV, V y vi."],[40,"5 · Tonalidad: reposo, mayor y menor","Escala menor natural y su relativa","Explica que La menor y Do mayor tienen las mismas notas y distingue de oído mayor y menor."],[41,"5 · Tonalidad: reposo, mayor y menor","Progresiones menores y escala menor armónica","Toca una progresión que reposa en un acorde menor: i – iv – V – i (el V es mayor porque lleva la séptima nota subida: Sol♯ en La menor)."],[42,"5 · Tonalidad: reposo, mayor y menor","Círculo de quintas: mayores, menores y sus acordes","Usa el círculo para ubicar una tonalidad, su relativa menor, sus 6 acordes y sus vecinas (para progresiones y cambios de tonalidad)."],[43,"5 · Tonalidad: reposo, mayor y menor","Escala pentatónica","Construye la pentatónica mayor y menor quitando 2 notas de su escala."],[44,"5 · Tonalidad: reposo, mayor y menor","Improvisar con la pentatónica","Improvisa 8 compases con la pentatónica sobre una base, terminando en reposo."],[45,"5 · Tonalidad: reposo, mayor y menor","Compás de 6/8","Siente y toca el 6/8 en dos grandes pulsos."],[46,"5 · Tonalidad: reposo, mayor y menor","Dictado melódico","Escribe una melodía corta de 4 compases de oído."],[47,"6 · Músico completo","Dinámicas (pp a ff), articulaciones y ligaduras","Toca piano, forte, crescendo, ligado y staccato cuando lo pide la partitura."],[48,"6 · Músico completo","Tempo y términos","Conoce Lento, Andante, Allegro y los toca con el metrónomo."],[49,"6 · Músico completo","La forma y las repeticiones (AB, ABA, casillas y calderón)","Reconoce las partes de una canción y las nombra."],[50,"6 · Músico completo","Lectura a primera vista y anacrusa","Lee 8 compases nuevos sin parar, aunque se equivoque."],[51,"6 · Músico completo","Acorde de séptima de dominante","Construye el V7 y explica por qué \"pide\" volver al I."],[52,"6 · Músico completo","Proyecto: mi primera composición","Compone y toca 8 compases usando compás, escala, acordes y reposo."],[53,"7 · Los modos griegos","¿Qué es un modo?","Explica qué es un modo (las mismas notas con otra nota casa) y nombra los 7 modos con su tecla blanca."],[54,"7 · Los modos griegos","El modo eólico: la menor natural","Toca el modo eólico y explica en qué se diferencia del jónico."],[55,"7 · Los modos griegos","El modo mixolidio","Toca el modo mixolidio y dice su nota característica (la séptima menor)."],[56,"7 · Los modos griegos","El modo dórico","Toca el modo dórico y dice su nota característica (la sexta mayor)."],[57,"7 · Los modos griegos","El modo lidio","Toca el modo lidio y dice su nota característica (la cuarta aumentada)."],[58,"7 · Los modos griegos","El modo frigio","Toca el modo frigio y dice su nota característica (la segunda menor)."],[59,"7 · Los modos griegos","El modo locrio","Toca el modo locrio y explica por qué suena inestable (la quinta disminuida)."],[60,"7 · Los modos griegos","Los 7 modos, del más brillante al más oscuro","Ordena los 7 modos por su brillo y los reconoce de oído (mayor o menor y su nota característica)."]];
+const GUIA = /*GUIA*/[[1,"1 · Cuerpo y pulso","El pulso","Explica qué es el pulso, reconoce un pulso parejo y sabe qué marca el número del metrónomo."],[2,"1 · Cuerpo y pulso","Largo y corto: ta y ti-ti","Dice cuántos sonidos y cuántos pulsos tiene un ritmo con ta y ti-ti."],[3,"1 · Cuerpo y pulso","El silencio","Encuentra el silencio en un ritmo y cuenta sus sonidos y sus pulsos."],[4,"1 · Cuerpo y pulso","Agudo y grave","Distingue agudo y grave y dice si una melodía sube o baja."],[5,"1 · Cuerpo y pulso","Sol-mi: primeras notas cantadas","Reconoce sol y mi, dice cuál es más aguda y escribe melodías con ellas."],[6,"1 · Cuerpo y pulso","Ostinato y conjunto","Reconoce un ostinato, dice cuánto dura y lo continúa."],[7,"2 · Primeras lecturas","El pentagrama","Nombra las líneas y los espacios del pentagrama y dice qué nota está más arriba."],[8,"2 · Primeras lecturas","Clave de sol: sol, mi, la","Nombra sol, mi y la en clave de sol y dice dónde van."],[9,"2 · Primeras lecturas","Do-re-mi","Ubica do, re y mi en el pentagrama y distingue pasos y saltos."],[10,"2 · Primeras lecturas","La escala de Do","Escribe la escala de Do subiendo y bajando y dice qué nota sigue."],[11,"2 · Primeras lecturas","Figuras: redonda, blanca, negra, corchea","Dice cuánto dura cada figura y suma sus pulsos."],[12,"2 · Primeras lecturas","Compás: 2/4, 3/4 y 4/4","Lee los dos números del compás y completa compases de 2/4, 3/4 y 4/4."],[13,"2 · Primeras lecturas","Primera lectura de 4 compases","Lee el ritmo y las notas de una melodía de 4 compases."],[14,"2 · Primeras lecturas","Dictado rítmico","Pasa un ritmo de sílabas a figuras y comprueba que llene el compás."],[15,"3 · Lectura y ritmo","El puntillo","Lee y toca blanca con puntillo y negra con puntillo."],[16,"3 · Lectura y ritmo","Semicorcheas: ta-ka-di-mi","Dice y toca 4 semicorcheas parejas en un pulso."],[17,"3 · Lectura y ritmo","Combinaciones: ta-di-mi y ta-ka-di","Lee corchea + 2 semicorcheas y 2 semicorcheas + corchea."],[18,"3 · Lectura y ritmo","Ligadura y síncopa","Toca una síncopa simple sin acelerar."],[19,"3 · Lectura y ritmo","Coordinación: pulso y ritmo a la vez","Marca el pulso con una mano y dice el ritmo con la voz al mismo tiempo."],[20,"3 · Lectura y ritmo","Clave de fa: líneas / Cuerda Sol","Piano: nombra y toca las 5 líneas de la clave de fa (sol, si, re, fa, la). Violín: lee y toca las notas de la cuerda Sol."],[21,"3 · Lectura y ritmo","Clave de fa: espacios / Cuerda Mi","Piano: nombra y toca los 4 espacios de la clave de fa (la, do, mi, sol). Violín: lee y toca las notas de la cuerda Mi."],[22,"3 · Lectura y ritmo","Líneas adicionales: clave de sol / Líneas adicionales abajo","Piano: lee las notas con líneas adicionales en clave de sol. Violín: lee las notas con líneas adicionales abajo del pentagrama."],[23,"3 · Lectura y ritmo","Líneas adicionales: clave de fa / Líneas adicionales arriba","Piano: lee las notas con líneas adicionales en clave de fa. Violín: lee las notas con líneas adicionales arriba del pentagrama."],[24,"3 · Lectura y ritmo","Lectura con todas las notas","Lee una melodía de 8 compases usando todo lo aprendido."],[25,"3 · Lectura y ritmo","Las 12 notas: sostenidos, bemoles y becuadro","Nombra las 12 notas en orden (con sus sostenidos y bemoles) y las toca."],[26,"3 · Lectura y ritmo","Tono y semitono","Distingue tono y semitono en su instrumento y de oído."],[27,"3 · Lectura y ritmo","Intervalos 1: segundas y terceras","Explica qué es un intervalo y nombra 2ª y 3ª, menores y mayores, contando notas y semitonos."],[28,"4 · Intervalos, escalas y acordes","Intervalos 2: cuarta, quinta, tritono y octava","Reconoce de oído 4ª justa, 5ª justa, tritono y 8ª, con canciones de referencia."],[29,"4 · Intervalos, escalas y acordes","Intervalos 3: sextas, séptimas, aumentados y disminuidos","Nombra los 12 intervalos contando notas y semitonos y reconoce de oído al menos 6."],[30,"4 · Intervalos, escalas y acordes","La escala mayor: fórmula e intervalos","Construye una escala mayor con T-T-S-T-T-T-S, nombra sus intervalos y la canta."],[31,"4 · Intervalos, escalas y acordes","Escalas de Sol y Fa mayor y su armadura","Toca Sol y Fa mayor y explica qué dice la armadura."],[32,"4 · Intervalos, escalas y acordes","Orden de los sostenidos: ¿en qué tonalidad estoy?","Dice el orden de los sostenidos y descubre la tonalidad mayor de una armadura (el último sostenido más un semitono)."],[33,"4 · Intervalos, escalas y acordes","Orden de los bemoles","Dice el orden de los bemoles y descubre la tonalidad mayor de una armadura con bemoles (el penúltimo bemol; con uno solo, Fa mayor)."],[34,"4 · Intervalos, escalas y acordes","Triadas mayor y menor","Arma un acorde mayor (4 + 3) y uno menor (3 + 4) desde cualquier nota y los distingue de oído."],[35,"4 · Intervalos, escalas y acordes","Triadas aumentada y disminuida","Construye las 4 triadas y analiza los acordes de la canción que toca."],[36,"4 · Intervalos, escalas y acordes","Inversiones de acordes","Reconoce un acorde invertido, dice su nombre y qué nota tiene en el bajo (Do/Mi, Do/Sol)."],[37,"4 · Intervalos, escalas y acordes","Armonizar la escala mayor","Nombra los 7 acordes que salen de Do mayor (I a VII) y dice cuáles son mayores y menores."],[38,"5 · Tonalidad: reposo, mayor y menor","Centro tonal y reposo","Reconoce de oído cuándo una canción \"llega a casa\" (reposo en el I)."],[39,"5 · Tonalidad: reposo, mayor y menor","Progresiones mayores: I, IV, V y vi","Acompaña una canción sencilla con I, IV, V y vi."],[40,"5 · Tonalidad: reposo, mayor y menor","Las escalas menores: natural, armónica y melódica","Escribe las tres escalas menores (natural, armónica y melódica), explica que La menor y Do mayor tienen las mismas notas y distingue de oído mayor y menor."],[41,"5 · Tonalidad: reposo, mayor y menor","Progresiones menores y escala menor armónica","Toca una progresión que reposa en un acorde menor: i – iv – V – i (el V es mayor porque lleva la séptima nota subida: Sol♯ en La menor)."],[42,"5 · Tonalidad: reposo, mayor y menor","Círculo de quintas: mayores, menores y sus acordes","Usa el círculo para ubicar una tonalidad, su relativa menor, sus 6 acordes y sus vecinas (para progresiones y cambios de tonalidad)."],[43,"5 · Tonalidad: reposo, mayor y menor","Escala pentatónica","Construye la pentatónica mayor y menor quitando 2 notas de su escala."],[44,"5 · Tonalidad: reposo, mayor y menor","Improvisar con la pentatónica","Improvisa 8 compases con la pentatónica sobre una base, terminando en reposo."],[45,"5 · Tonalidad: reposo, mayor y menor","Compás de 6/8","Siente y toca el 6/8 en dos grandes pulsos."],[46,"5 · Tonalidad: reposo, mayor y menor","Dictado melódico","Escribe una melodía corta de 4 compases de oído."],[47,"6 · Músico completo","Dinámicas (pp a ff), articulaciones y ligaduras","Toca piano, forte, crescendo, ligado y staccato cuando lo pide la partitura."],[48,"6 · Músico completo","Tempo y términos","Conoce Lento, Andante, Allegro y los toca con el metrónomo."],[49,"6 · Músico completo","La forma y las repeticiones (AB, ABA, casillas y calderón)","Reconoce las partes de una canción y las nombra."],[50,"6 · Músico completo","Lectura a primera vista y anacrusa","Lee 8 compases nuevos sin parar, aunque se equivoque."],[51,"6 · Músico completo","Acorde de séptima de dominante","Construye el V7 y explica por qué \"pide\" volver al I."],[52,"6 · Músico completo","Proyecto: mi primera composición","Compone y toca 8 compases usando compás, escala, acordes y reposo."],[53,"7 · Los modos griegos","¿Qué es un modo?","Explica qué es un modo (las mismas notas con otra nota casa) y nombra los 7 modos con su tecla blanca."],[54,"7 · Los modos griegos","El modo eólico: la menor natural","Toca el modo eólico y explica en qué se diferencia del jónico."],[55,"7 · Los modos griegos","El modo mixolidio","Toca el modo mixolidio y dice su nota característica (la séptima menor)."],[56,"7 · Los modos griegos","El modo dórico","Toca el modo dórico y dice su nota característica (la sexta mayor)."],[57,"7 · Los modos griegos","El modo lidio","Toca el modo lidio y dice su nota característica (la cuarta aumentada)."],[58,"7 · Los modos griegos","El modo frigio","Toca el modo frigio y dice su nota característica (la segunda menor)."],[59,"7 · Los modos griegos","El modo locrio","Toca el modo locrio y explica por qué suena inestable (la quinta disminuida)."],[60,"7 · Los modos griegos","Los 7 modos, del más brillante al más oscuro","Ordena los 7 modos por su brillo y los reconoce de oído (mayor o menor y su nota característica)."]];
 /* Las lecciones 20 a 23 son distintas en piano y en violín: el tema dice «piano / violín» y el objetivo
    «Piano: … Violín: …». parteDe deja solo la del instrumento. */
 function parteDe(texto, ins) {
@@ -54,6 +54,7 @@ const NOMBRES_BLANCAS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /* 7-nov-2026: lo que piden los libros nuevos (Libro_Sprinkloud/rehacer-practica-2026-11-07.md, sección 4) */
 const ARMONICA = [0, 2, 3, 5, 7, 8, 11];
+const MELODICA = [0, 2, 3, 5, 7, 9, 11];   /* la menor melódica al subir (1-dic-2026): la 6 y la 7 suben un semitono */
 const INTERVALOS_AD = [{ n: '2ª aumentada', st: 3, p: 1 }, { n: '4ª aumentada', st: 6, p: 3 }, { n: '5ª disminuida', st: 6, p: 4 }, { n: '5ª aumentada', st: 8, p: 4 }];
 const MODO_PAT = { 'Jónico': MAYOR, 'Dórico': [0, 2, 3, 5, 7, 9, 10], 'Frigio': [0, 1, 3, 5, 7, 8, 10], 'Lidio': [0, 2, 4, 6, 7, 9, 11],
   'Mixolidio': [0, 2, 4, 5, 7, 9, 10], 'Eólico': MENOR, 'Locrio': [0, 1, 3, 5, 6, 8, 10] };
@@ -375,13 +376,13 @@ const T = {
     if (ejemplo) s.insertBefore(dosPasos(ejemplo), s.querySelector('.items'));
     return s;
   },
-  escalaMayor({ tonicas, menor = false, armonica = false }) {
-    const patron = armonica ? ARMONICA : menor ? MENOR : MAYOR;
-    return ejercicio(armonica ? 'Completa la escala menor armónica' : menor ? 'Completa la escala menor natural' : 'Completa la escala mayor',
-      armonica ? null : menor ? 'T-S-T-T-S-T-T' : 'T-T-S-T-T-T-S',   /* 27-nov-2026: solo la fórmula; el título ya dice qué hacer */
+  escalaMayor({ tonicas, menor = false, armonica = false, melodica = false }) {
+    const patron = melodica ? MELODICA : armonica ? ARMONICA : menor ? MENOR : MAYOR;
+    return ejercicio(melodica ? 'Completa la escala menor melódica' : armonica ? 'Completa la escala menor armónica' : menor ? 'Completa la escala menor natural' : 'Completa la escala mayor',
+      melodica ? 'Subiendo' : armonica ? null : menor ? 'T-S-T-T-S-T-T' : 'T-T-S-T-T-T-S',   /* 27-nov-2026: solo la fórmula; el título ya dice qué hacer */
       tonicas.map((t, i) => {
         const ns = escala(t, patron).concat([t]);
-        return item(i, el('div', { class: 'enunciado', text: nombre(t) + (armonica ? ' menor armónica' : menor ? ' menor' : ' mayor') }),
+        return item(i, el('div', { class: 'enunciado', text: nombre(t) + (melodica ? ' menor melódica' : armonica ? ' menor armónica' : menor ? ' menor' : ' mayor') }),
           el('div', { class: 'respuestas' }, ns.map((n, k) => [k ? el('span', { class: 'sep', text: '·' }) : null, k === 0 || k === 7 ? el('span', { class: 'enunciado', text: nombre(n) }) : campoNota(n)])));
       }), { anchos: true, papel: 'Hoja rayada' });
   },
@@ -887,6 +888,55 @@ const T = {
     return preguntas('¿Qué nota sube en la armónica?', null, tonicas.map(t => ({
       t: nombre(t) + ' menor', w: [campoNota(escala(t, MENOR)[6]), sep('sube a'), campoNota(escala(t, ARMONICA)[6])] })));
   },
+  /* 40 · qué notas suben en la melódica: la 6 y la 7 (1-dic-2026) */
+  queSubeMelodica({ tonicas }) {
+    return preguntas('¿Qué notas suben en la melódica?', null, tonicas.map(t => ({
+      t: nombre(t) + ' menor', w: [campoNota(escala(t, MENOR)[5]), sep('sube a'), campoNota(escala(t, MELODICA)[5]), sep('y'),
+        campoNota(escala(t, MENOR)[6]), sep('sube a'), campoNota(escala(t, MELODICA)[6])] })), { anchos: true });
+  },
+  /* «Toca en el violín» (1-dic-2026, la dueña: «el énfasis es el instrumento: que aprenda rápido dónde están las notas
+     naturales en primera posición»; «deja cada lección con ejercicios coherentes donde el alumno interiorice»). Va en
+     TODAS las hojas de violín: sale el nombre de una nota, el alumno la toca en el mástil (la imagen de la app) y escribe
+     el dedo. Son las notas que lleva aprendidas en el violín hasta esa lección (NOTAS_VIOLIN), con más peso para las
+     nuevas. Si la nota está en dos lugares (Re al aire o con el dedo 4 en la cuerda Sol), vale cualquiera, y el dedo es
+     el del lugar que tocó. */
+  enElViolin({ s, cant = 6 }) {
+    const pool = NOTAS_VIOLIN.filter(n => n[4] <= s);
+    const desdeUltimo = Math.max(...pool.map(n => n[4]));
+    const nombres = [...new Set(pool.map(n => n[3]))];
+    const nuevos = [...new Set(pool.filter(n => n[4] === desdeUltimo).map(n => n[3]))];
+    const elegidos = mezclar(nuevos).slice(0, Math.min(3, nuevos.length));
+    mezclar(nombres.filter(x => !elegidos.includes(x))).slice(0, Math.max(0, cant - elegidos.length)).forEach(x => elegidos.push(x));
+    const lugares = nom => pool.filter(n => n[3] === nom);
+    const textoLugar = n => n[2] === 0 ? 'cuerda ' + CUERDA_NOMBRE[n[0]] + ' al aire (0)' : 'cuerda ' + CUERDA_NOMBRE[n[0]] + ', dedo ' + n[2];
+    const kmax = Math.max(5, ...pool.map(n => n[1]));
+    return ejercicio('Toca en el violín y escribe el dedo', null, mezclar(elegidos).map((nom, i) => {
+      const d = el('div', { class: 'mastil-ej' }), { svg, posiciones } = mastilTocable(d, kmax);
+      let elegida = null;
+      svg.addEventListener('click', ev => {
+        const ctm = svg.getScreenCTM(); if (!ctm) return;
+        const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+        let mejor = null, dist = Infinity;
+        posiciones.forEach(p => { const dd = Math.hypot(p.cx - pt.x, p.cy - pt.y); if (dd < dist) { dist = dd; mejor = p; } });
+        if (!mejor || dist > mejor.r * 2.2) return;
+        elegida = mejor;
+        posiciones.forEach(p => p.el.classList.toggle('elegida', p === mejor));
+      });
+      const ok = () => !!elegida && lugares(nom).some(n => n[0] === elegida.id && n[1] === elegida.k);
+      campos.push({ el: d, ok, solucion: nom + ': ' + lugares(nom).map(textoLugar).join(' · '), dibujo: true });
+      const dedo = campo(v => { const x = leerNumero(v); const lugar = ok() ? lugares(nom).find(n => n[0] === elegida.id && n[1] === elegida.k) : null;
+        return lugar ? x === lugar[2] : lugares(nom).some(n => n[2] === x); }, lugares(nom).map(n => n[2]).join(' o '), 'corto', 'Dedo', String(lugares(nom)[0][2]));
+      return item(i, el('div', { class: 'enunciado', text: nom }), d, el('div', { class: 'respuestas' }, sep('Dedo'), dedo));
+    }), { medianos: true, papel: 'Hoja rayada' });
+  },
+  /* 40 · reconocer cuál de las tres escalas menores es (1-dic-2026, la dueña: «que se interiorice») */
+  queMenor({ tonicas }) {
+    const tipos = [['natural', MENOR], ['armónica', ARMONICA], ['melódica', MELODICA]];
+    const lista = mezclar(tonicas.flatMap(t => tipos.map(x => [t, x]))).slice(0, 6);   // 6 distintas: cada tónica con cada tipo
+    return ejercicio('¿Qué escala menor es?', null, lista.map(([t, [tipo, patron]], i) =>
+      item(i, el('div', { class: 'enunciado', text: escala(t, patron).concat([t]).map(nombre).join(' · ') }),
+        el('div', { class: 'respuestas' }, eleccion(['natural', 'armónica', 'melódica'], tipo, 'Escala')))), { papel: 'Hoja rayada' });
+  },
   /* 43 y 44 · ¿la nota está en la pentatónica? */
   enPentatonica({ tonicas, cant = 5 }) {
     const lista = distintos(cant, () => ({ tm: uno(tonicas), n: nota(Math.floor(azar() * 7)) }), x => nombre(x.tm[0]) + x.tm[1] + nombre(x.n));
@@ -1046,6 +1096,63 @@ const K1 = [C.ta, C.titi], K2 = [C.ta, C.titi, C.sh], K3 = [C.ta, C.titi, C.sh, 
 const N = (...ls) => ls;
 const SOL_BASICO = RANGO.sol.notas, SOL_TODAS = RANGO.solAmplio.notas;
 
+/* ---------- El violín: dónde está cada nota (1-dic-2026) ----------
+   [cuerda, semitonos desde la cuerda al aire, dedo, nombre, desde qué lección]: el mismo camino de «En el violín» de los
+   libros (Libro_Sprinkloud/contenido/violin.js): 1 las cuerdas al aire; 2 a 5 la cuerda La, Re, Sol y Mi; 15, 16 y 19 los
+   dedos altos de las escalas de Re y La; 22 el dedo 4; 31 y 33 los dedos bajos de las tonalidades con bemoles. */
+const NOTAS_VIOLIN = [
+  ['sol', 0, 0, 'Sol', 1], ['re', 0, 0, 'Re', 1], ['la', 0, 0, 'La', 1], ['mi', 0, 0, 'Mi', 1],
+  ['la', 2, 1, 'Si', 2], ['la', 3, 2, 'Do', 2], ['la', 5, 3, 'Re', 2],
+  ['re', 2, 1, 'Mi', 3], ['re', 3, 2, 'Fa', 3], ['re', 5, 3, 'Sol', 3],
+  ['sol', 2, 1, 'La', 4], ['sol', 4, 2, 'Si', 4], ['sol', 5, 3, 'Do', 4],
+  ['mi', 1, 1, 'Fa', 5], ['mi', 3, 2, 'Sol', 5], ['mi', 5, 3, 'La', 5],
+  ['la', 4, 2, 'Do♯', 15], ['re', 4, 2, 'Fa♯', 16],
+  ['mi', 2, 1, 'Fa♯', 19], ['mi', 4, 2, 'Sol♯', 19],
+  ['sol', 7, 4, 'Re', 22], ['re', 7, 4, 'La', 22], ['la', 7, 4, 'Mi', 22], ['mi', 7, 4, 'Si', 22],
+  ['la', 1, 1, 'Si♭', 31], ['re', 1, 1, 'Mi♭', 33], ['sol', 3, 2, 'Si♭', 33]
+];
+const CUERDA_NOMBRE = { sol: 'Sol', re: 'Re', la: 'La', mi: 'Mi' };
+/* El mástil de la app (practica/violin.html: MASTIL y posiciones), en horizontal y recortado a la primera posición,
+   para que los círculos sean grandes en el celular. Devuelve el svg y los lugares tocables. */
+function mastilTocable(cont, kmax = 5) {
+  const MS = { W: 100, H: 194, x0: 508, y0: 286, cejilla: 328 }, sepM = y => 13 + .02333 * (y - 350);
+  const ys = [[312, .48 * sepM(312)]]; let r = .48 * sepM(MS.cejilla + 7); ys.push([MS.cejilla + r + 1, r]);
+  for (let k = 2; k <= kmax; k++) { const [py, pr] = ys[k - 1]; r = .48 * sepM(py + 2 * pr); ys.push([py + pr + r + .8, r]); }
+  const posiciones = ['sol', 're', 'la', 'mi'].flatMap((id, i) => ys.map(([y, r], k) => ({ id, k, r,
+    cx: y - MS.y0, cy: MS.W - (557.5 + .00111 * (y - 350) + (i - 1.5) * sepM(y) - MS.x0) })));
+  const ancho = Math.max(...posiciones.map(p => p.cx + p.r)) + 16;
+  const NS = 'http:/' + '/www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 8 ${ancho.toFixed(1)} 84`); svg.setAttribute('class', 'mastil-svg');
+  svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'Mástil del violín: toca donde va la nota');
+  const img = document.createElementNS(NS, 'image');
+  img.setAttribute('href', '/images/violin-mastil-h.webp'); img.setAttribute('width', '194'); img.setAttribute('height', '100');
+  svg.append(img);
+  posiciones.forEach(p => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', p.cx.toFixed(1)); c.setAttribute('cy', p.cy.toFixed(1)); c.setAttribute('r', p.r.toFixed(1)); c.setAttribute('class', 'lugar');
+    p.el = c; svg.append(c);
+  });
+  ['sol', 're', 'la', 'mi'].forEach(id => {   // el nombre de cada cuerda, a la derecha
+    const p = posiciones.find(q => q.id === id && q.k === kmax), t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', (ancho - 2).toFixed(1)); t.setAttribute('y', (p.cy + 1.4).toFixed(1)); t.setAttribute('text-anchor', 'end'); t.setAttribute('class', 'cuerda-nom');
+    t.textContent = CUERDA_NOMBRE[id]; svg.append(t);
+  });
+  cont.append(svg);
+  return { svg, posiciones };
+}
+/* Las figuras que el alumno ya conoce en cada lección: el ritmo de repaso de todas las hojas («ritmo, haz algo que
+   constantemente tenga que estar practicando el alumno», la dueña, 1-dic-2026) */
+function celdasHasta(s) {
+  if (s < 3) return K1;
+  if (s < 11) return K2;
+  if (s < 15) return K3;
+  if (s < 16) return K4;
+  if (s < 17) return K4.concat([C.takadimi]);
+  if (s < 18) return K4.concat([C.takadimi, C.tadimi, C.takadi]);
+  return K4.concat([C.takadimi, C.tadimi, C.takadi, C.sinc]);
+}
+
 /* ---------- Qué ejercicios lleva cada semana ----------
    Solo ejercicios que el alumno puede resolver aquí y que la hoja puede revisar. Desde el 7-nov-2026 las 60 lecciones
    tienen hoja: los libros nuevos solo tienen ejercicios de teoría comprobables, y cada tipo de ejercicio del libro tiene
@@ -1130,7 +1237,8 @@ function ejerciciosDe(s, ins) {
       T.reposoTension({ tonicas: [nota(0), nota(4), nota(3), nota(1)] }), T.vfTonalidad({ tonicas: [nota(0), nota(4), nota(3), nota(1)] })],
     39: () => [T.grados({ tonicas: [nota(0), nota(4), nota(1), nota(3)], preguntas: [0, 3, 4, 5], cant: 4 }), T.progresion({ tonicas: [nota(4), nota(3), nota(1), nota(0)], tipo: 'acordes' }),
       T.progresion({ tonicas: [nota(0), nota(4)], tipo: 'romanos' }), T.reposoTension({ tonicas: [nota(0), nota(4), nota(3)], cant: 3 })],
-    40: () => [T.relativas({ tonicas: [nota(0), nota(4), nota(3), nota(1)] }), T.relativaMayor({ tonicas: mezclar([nota(5), nota(2), nota(1), nota(6), nota(4), nota(0)]).slice(0, 4) }), T.escalaMayor({ tonicas: [nota(5), nota(2)], menor: true })],
+    // 1-dic-2026 (la dueña): la lección 40 enseña las tres escalas menores: natural, armónica y melódica
+    40: () => [T.relativas({ tonicas: [nota(0), nota(4), nota(3), nota(1)] }), T.relativaMayor({ tonicas: mezclar([nota(5), nota(2), nota(1), nota(6), nota(4), nota(0)]).slice(0, 3) }), T.escalaMayor({ tonicas: [nota(5), nota(2)], menor: true }), T.escalaMayor({ tonicas: mezclar([nota(5), nota(2), nota(1)]).slice(0, 2), armonica: true }), T.escalaMayor({ tonicas: mezclar([nota(5), nota(2), nota(1)]).slice(0, 2), melodica: true }), T.queSubeMelodica({ tonicas: mezclar([nota(5), nota(2), nota(1)]).slice(0, 2) }), T.queMenor({ tonicas: [nota(5), nota(2), nota(1)] })],
     41: () => [T.escalaMayor({ tonicas: mezclar([nota(5), nota(2), nota(1), nota(6)]).slice(0, 2), armonica: true }), T.queSube({ tonicas: mezclar([nota(5), nota(2), nota(1), nota(6), nota(4)]).slice(0, 3) }),
       T.vMenor({ tonicas: mezclar([nota(5), nota(2), nota(1), nota(6)]).slice(0, 3) }), T.grados({ tonicas: [nota(5), nota(2)], preguntas: [0, 3], menor: true, cant: 3 })],
     42: () => [T.circulo(), T.relativas({ tonicas: [nota(0), nota(4), nota(1), nota(3), nota(6, -1)] }), T.armaduras({ tonalidades: mezclar(TONALIDADES.filter(x => Math.abs(x.n) <= 3)).slice(0, 5) })],
@@ -1165,7 +1273,14 @@ function ejerciciosDe(s, ins) {
     return [T.queModo({ cuales }), T.escalaModo({ cuales }), T.notaCaracteristica({ cuales }),
       T.modoDesde({ modos: [MODOS_HOJA[k].n], tonicas, cant: 2 }), T.queModoDesde({ modos: nombres, cant: Math.min(4, nombres.length) })];
   }
-  return (M[s] || (() => []))();
+  const lista = (M[s] || (() => []))();
+  /* 1-dic-2026 (la dueña): el ritmo se practica siempre. Si la hoja no trae ya «Escribe las sílabas», va un repaso con
+     las figuras que el alumno conoce hasta esta lección. */
+  if (s >= 2 && !lista.some(e => (e.querySelector && e.querySelector('h3') || {}).textContent?.startsWith('Escribe las sílabas')))
+    lista.push(T.silabas({ celdas: celdasHasta(s), cant: 2, cifra: s >= 12 }));
+  /* y en violín, cada hoja termina con «Toca en el violín»: dónde está cada nota que ya conoce y con qué dedo */
+  if (ins === 'violin') lista.push(T.enElViolin({ s }));
+  return lista;
 }
 /** Semanas sin hoja (no tienen entrada en ejerciciosDe). Desde el 7-nov-2026, ninguna. */
 const SIN_HOJA = [];
