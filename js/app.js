@@ -277,7 +277,7 @@
     const saludo = !l ? '¡Terminaste toda la guía! 🎉'
       : lb && lb.completa ? '¡Terminaste la versión libre! 🎉 Sigue con un plan del club'
       : sinEnergia ? '¡Se acabó tu energía de hoy! Vuelve mañana ⚡'
-      : j.hoy.terminada ? ((lb && lb.paso) || (estado.avance && estado.avance.paso) ? '¡Pasaste la lección! Mañana se abre la siguiente 🌙' : '¡Ya practicaste hoy! Vuelve mañana 🌙')
+      : j.hoy.terminada ? '¡Ya practicaste hoy! 🌙'   // 2-dic-2026: «Practicar más» también cuenta para pasar de lección
       /* 26-nov-2026 (la dueña): solo «¡Hola, Lena!»; con el tema de la lección la burbuja crecía y tapaba al osito */
       : (primerNombre(estado.alumno) ? '¡Hola, ' + primerNombre(estado.alumno) + '!' : '¡Hola!');
     const luciernagas = Array.from({ length: 6 }, (_, i) => el('i', { class: 'luciernaga', style: 'left:' + (10 + i * 15) + '%;top:' + (20 + (i * 37) % 50) + '%;animation-delay:' + (-i * .8) + 's' }));
@@ -411,7 +411,7 @@
     const reporte = el('button', { class: 'enlace-texto reportar', type: 'button', text: '💬 ¿Algo está mal en este ejercicio?', onclick: () => { S.toque(); reportar({ actividad: actual, pantalla: 'practica' }); } });
     llenar(p, el('div', { class: 'practica-arriba' }, cerrar, pasos, rayo, el('span', { class: 'ficha', html: MALVAVISCO + '<span class="num" id="ganados">+0</span>' })), escenario, reporte);
     ir('practica');
-    let cancelado = false, ganados = 0, ultimo = null, vivoA = 0, vivoI = 0, actual = null;
+    let cancelado = false, ganados = 0, ultimo = null, vivoA = 0, vivoI = 0, actual = null, cerrada = false;
     let cola = Promise.resolve();   // las actividades que se están guardando, en orden (12-nov-2026)
     const acierto = S.acierto, error = S.error;
     function soltar() { S.acierto = acierto; S.error = error; }
@@ -444,10 +444,13 @@
       if (cancelado) return;
       if (r) {
         const ultima = i === lista.length - 1;
-        const datos = { tipo: lista[i].tipo, aciertos: r.aciertos, intentos: r.intentos };
+        /* la lección va con cada actividad: solo la práctica de la lección de ahora cuenta para pasarla, y desde el 2-dic-2026
+           cuenta cada práctica completa, también «Practicar más» (la última actividad la cierra) */
+        const datos = { tipo: lista[i].tipo, aciertos: r.aciertos, intentos: r.intentos, semana };
+        if (ultima) cerrada = true;
         if (en) {   // con energía (versión libre), cada actividad decide si se puede seguir: se espera la respuesta
           try {
-            ultimo = await Api.practica(datos, ultima && !extra);
+            ultimo = await Api.practica(datos, ultima);
             ganados += ultimo.ganados; estado = ultimo.estado; vivoA = vivoI = 0;
             pintarRayo();
             $('#ganados').textContent = '+' + ganados; if (ultimo.ganados) S.moneda(Math.ceil(ultimo.ganados / 4));
@@ -457,7 +460,7 @@
           /* 12-nov-2026 (la app tardaba muchísimo): la actividad se guarda por detrás, en orden, y el alumno pasa enseguida a
              la siguiente. Los malvaviscos se suman cuando llega la respuesta (sin sonido: puede estar en un ejercicio de oído). */
           vivoA = vivoI = 0;
-          cola = cola.then(() => Api.practica(datos, ultima && !extra)).then(x => {
+          cola = cola.then(() => Api.practica(datos, ultima)).then(x => {
             ultimo = x; ganados += x.ganados; estado = x.estado;
             const g = $('#ganados'); if (g) g.textContent = '+' + ganados;
           }).catch(e => { aviso(e.message || 'No se pudo guardar. Revisa tu internet.'); });
@@ -471,8 +474,8 @@
     escenario.replaceChildren(esperando('Avivando la fogata…'));
     await cola;
     if (cancelado) return;
-    if (!ultimo || !ultimo.fogata) {   // si la última se saltó, la práctica igual se cierra para prender la fogata
-      try { if (!extra && !estado.juego.hoy.terminada) { ultimo = await Api.practica({ tipo: 'repaso', aciertos: 0, intentos: 1, cierre: true }, true); estado = ultimo.estado; ganados += ultimo.ganados; } } catch (e) { }
+    if (!cerrada && (extra || !estado.juego.hoy.terminada)) {   // si la última se saltó, la práctica igual se cierra: prende la fogata y cuenta para pasar
+      try { ultimo = await Api.practica({ tipo: 'repaso', aciertos: 0, intentos: 1, cierre: true, semana }, true); estado = ultimo.estado; ganados += ultimo.ganados; } catch (e) { }
     }
     fin(ultimo, ganados, extra, antes);
   }
@@ -503,7 +506,9 @@
       avanceTxt(r && r.avance),
       el('div', { class: 'acciones aparece d4' },
         puff('📸 Compartir mi logro', 'rosa', () => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes))),
-        r && r.avance && r.avance.paso && r.avance.ultima ? puff('⭐ Seguir con el club', 'ocre', () => club('completa')) : null,
+        r && r.avance && r.avance.paso && r.avance.ultima ? puff('⭐ Seguir con el club', 'ocre', () => club('completa'))
+          // 2-dic-2026 (la dueña): si quiere avanzar, la lección nueva se abre en ese momento
+          : r && r.avance && r.avance.paso && estado.leccion ? puff('🌟 Siguiente lección', 'ocre', () => practicar_(estado.leccion.semana)) : null,
         !extra && sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => cuenta()) : null,
         puff('🌲 Volver al bosque', 'grande', () => camino())));
     ir('fin');
@@ -512,18 +517,19 @@
     const premios = [].concat((r && r.insignias) || [], r && r.personaje ? ['amigo:' + r.personaje] : []);
     if (premios.length) setTimeout(() => mostrarPremios(premios), 2200);
   }
-  /* cómo le fue para pasar a la lección siguiente (PCT_PASAR): alumnos del club, en 2 días; versión libre, en 1 */
+  /* cómo le fue para pasar a la lección siguiente (PCT_PASAR): alumnos del club, en 2 prácticas (desde el 2-dic-2026 pueden
+     ser el mismo día, con «Practicar más»); versión libre, en 1. Al pasarla, la siguiente se abre en ese momento. */
   function avanceTxt(a) {
     if (!a) return null;
     if (a.dias != null) {
-      const t = a.paso ? '⭐ ¡' + a.pct + ' %! Lección lograda: mañana empiezas la siguiente.'
-        : a.pct >= PCT_PASAR ? '⭐ ¡' + a.pct + ' %! Llevas ' + a.dias + ' de ' + a.necesita + ' días con ' + PCT_PASAR + ' %. ¡Un día más y pasas!'
-        : '💪 ' + a.pct + ' % de aciertos. Para pasar de lección necesitas ' + PCT_PASAR + ' % en ' + a.necesita + ' días. ¡Mañana otra vez!';
+      const t = a.paso ? '⭐ ¡' + a.pct + ' %! Lección lograda.'
+        : a.pct >= PCT_PASAR ? '⭐ ¡' + a.pct + ' %! Llevas ' + a.dias + ' de ' + a.necesita + ' prácticas con ' + PCT_PASAR + ' %. ¡Una más y pasas!'
+        : '💪 ' + a.pct + ' % de aciertos. Para pasar de lección necesitas ' + PCT_PASAR + ' % en ' + a.necesita + ' prácticas.';
       return el('p', { class: 'avance-txt aparece d3' + (a.pct >= PCT_PASAR ? ' bien' : ''), text: t });
     }
     const texto = a.paso && a.ultima ? '🎉 ¡Completaste la etapa 3 con ' + a.pct + ' %! Terminaste la versión libre.'
-      : a.paso ? '⭐ ¡' + a.pct + ' % de aciertos! Mañana se abre la lección siguiente.'
-      : '💪 ' + a.pct + ' % de aciertos. Con ' + PCT_PASAR + ' % pasas a la lección siguiente: ¡mañana otra vez!';
+      : a.paso ? '⭐ ¡' + a.pct + ' % de aciertos! Lección lograda.'
+      : '💪 ' + a.pct + ' % de aciertos. Con ' + PCT_PASAR + ' % pasas a la lección siguiente.';
     return el('p', { class: 'avance-txt aparece d3' + (a.paso ? ' bien' : ''), text: texto });
   }
 

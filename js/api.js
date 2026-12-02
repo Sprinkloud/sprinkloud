@@ -23,7 +23,7 @@ window.Api = (function () {
      (4 actividades): sin errores gasta 8 y alcanza; con muchos errores se acaba antes (pedido de la dueña, 30-oct) */
   const ENERGIA_DIA = 20, COSTO_ACTIVIDAD = 2, COSTO_ERROR = 2;
   const ULTIMA_LIBRE = 27;   // la versión libre llega hasta el final de la etapa 3 (6 + 8 + 13 lecciones)
-  const PARA_PASAR = .7;   // con el 70 % de aciertos en la práctica del día, al día siguiente se abre la lección siguiente (17-nov-2026: antes 80 %; igual que el servidor)
+  const PARA_PASAR = .7;   // con el 70 % de aciertos en una práctica, se abre la lección siguiente (17-nov-2026: antes 80 %; desde el 2-dic-2026 en el momento; igual que el servidor)
   const gasto = (aciertos, intentos) => intentos ? COSTO_ACTIVIDAD + COSTO_ERROR * (intentos - aciertos) : 0;
 
   /* Las lecciones 20 a 23 son distintas en piano y en violín: el tema viene como «piano / violín» y el objetivo como
@@ -454,9 +454,9 @@ window.Api = (function () {
       return d;
     },
     guardar(j) { try { localStorage.setItem(demo.llave, JSON.stringify(j)); } catch (e) { } },
-    /* versión libre: si ayer (o antes) pasó la lección con el 70 %, hoy se abre la siguiente */
-    avanzar(j, hoy) {
-      if (!j.libre.paso || j.libre.paso >= hoy) return false;
+    /* versión libre: si pasó la lección con el 70 %, se abre la siguiente (desde el 2-dic-2026, en el momento) */
+    avanzar(j) {
+      if (!j.libre.paso) return false;
       j.libre.paso = '';
       if (j.libre.semana < ULTIMA_LIBRE) j.libre.semana++; else j.libre.completa = true;
       return true;
@@ -472,7 +472,7 @@ window.Api = (function () {
     },
     estado() {
       const hoy = demo.hoy(), j = demo.leer();
-      if (LIBRE && demo.avanzar(j, hoy)) demo.guardar(j);
+      if (LIBRE && demo.avanzar(j)) demo.guardar(j);
       const s = LIBRE ? j.libre.semana : Math.min(60, Math.max(1, Number(q.get('semana')) || 1)), f = demo.fogata(j, hoy), et = etapaDe(s);
       const tema = window.Leccion.GUIA[s], h = demo.hoyDe(j, hoy), ex = extrasJuego(j, hoy);
       return {
@@ -509,11 +509,18 @@ window.Api = (function () {
         // cierre: la práctica se cierra sin respuestas (la última actividad se saltó): no gasta ni cuenta para pasar
         if (!x.cierre && (j.hoy.gastada || 0) >= ENERGIA_DIA) throw sinEnergia();
         if (!x.cierre) j.hoy.gastada = (j.hoy.gastada || 0) + gasto(x.aciertos, x.intentos);
+        // cada práctica completa cuenta para pasar, también «Practicar más» (2-dic-2026; igual que el servidor: ra/ri)
+        if (j.hoy.ra == null) { j.hoy.ra = j.hoy.terminada ? 0 : j.hoy.aciertos || 0; j.hoy.ri = j.hoy.terminada ? 0 : j.hoy.intentos || 0; }
+        if (!x.cierre) { j.hoy.ra += x.aciertos; j.hoy.ri += x.intentos; }
         if (!j.hoy.terminada && !x.cierre) { j.hoy.aciertos = (j.hoy.aciertos || 0) + x.aciertos; j.hoy.intentos = (j.hoy.intentos || 0) + x.intentos; }
-        if (d.terminada && !j.hoy.terminada) {
-          const pct = j.hoy.intentos ? j.hoy.aciertos / j.hoy.intentos : 0, paso = pct >= PARA_PASAR && !j.libre.completa;
-          if (paso) j.libre.paso = hoy;
-          avance = { pct: Math.round(pct * 100), paso, ultima: j.libre.semana >= ULTIMA_LIBRE };
+        if (d.terminada) {
+          const pct = j.hoy.ri ? j.hoy.ra / j.hoy.ri : 0;
+          j.hoy.ra = 0; j.hoy.ri = 0;
+          if (x.semana == null || Number(x.semana) === j.libre.semana) {   // el repaso de una lección ya pasada no cuenta
+            const paso = pct >= PARA_PASAR && !j.libre.completa;
+            avance = { pct: Math.round(pct * 100), paso, ultima: j.libre.semana >= ULTIMA_LIBRE };
+            if (paso) { j.libre.paso = hoy; demo.avanzar(j); }   // la lección siguiente se abre ya
+          }
         }
       }
       const perfecta = x.aciertos === x.intentos && x.intentos >= 4;
