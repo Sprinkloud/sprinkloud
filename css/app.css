@@ -223,6 +223,11 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .pentagrama svg { width: min(100%, 400px); height: auto; max-height: 100%; }
 .respuestas-juego { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 12px 10px; margin-top: auto; padding-bottom: 6px; }
 .respuestas-juego .puff .cara { font-size: 1.15rem; min-height: 58px; }
+/* 8-dic-2026 (la dueña: «unos botones más pequeños y otros más grandes dependiendo del contenido… se ve mal»): todas las
+   opciones del mismo tamaño. Las filas toman el alto de la más alta y cada cara llena su botón; el texto largo se parte. */
+.respuestas-juego { grid-auto-rows: 1fr; }
+.respuestas-juego > .puff { display: flex; flex-direction: column; min-width: 0; }
+.respuestas-juego > .puff .cara { flex: 1; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 @media (max-width: 380px) { .respuestas-juego .puff .cara { font-size: 1rem; padding-inline: 6px; } }   /* 7-nov: «Aumentada» y «Disminuida» no cabían a 320 px */
 .respuestas-juego .puff.bien { --c: var(--moss); --c-borde: var(--moss-deep); --c-texto: var(--cream); }
 .respuestas-juego .puff.mal { --c: var(--rose-strong); --c-borde: var(--rose-strong-deep); --c-texto: var(--cream); }
@@ -871,8 +876,8 @@ dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
 .hueco.mal { border: 3px solid var(--hoja-mal); background: var(--hoja-mal-fondo); color: var(--hoja-mal); text-decoration: line-through; }
 .hueco.mal::after { content: attr(data-sol); position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); color: var(--hoja-bien); text-decoration: none; white-space: nowrap; }
 .suelta-tarjeta .respuestas:has(.hueco.mal) { padding-bottom: 34px; }
-.suelta-botones { grid-template-columns: repeat(2, 1fr); }
-.suelta-botones:has(> :nth-child(7)) { grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }   /* muchas fichas (escalas): 3 columnas */
+.suelta-botones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.suelta-botones:has(> :nth-child(7)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }   /* muchas fichas (escalas): 3 columnas */
 .suelta-botones:has(> :nth-child(7)) .cara { min-height: 50px; }
 .suelta, .suelta-botones .cara { font-variant-emoji: text; }   /* el ♯ y el ♭ en letra, no como emoji de color */
 .suelta-tarjeta .dibujable { border-radius: 16px; cursor: pointer; transition: box-shadow 150ms ease; }
@@ -880,7 +885,7 @@ dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
 .suelta-tarjeta .dibujable.mal { box-shadow: 0 0 0 3px var(--hoja-mal); }
 .suelta-tarjeta .item:has(.dibujable) .enunciado { order: -1; font-size: 1.9rem; }
 /* «Palabras de música»: las figuras dibujadas en lugar de su nombre (la dueña, 8-dic-2026) */
-.respuestas-juego.con-dibujos { grid-template-columns: repeat(2, 1fr); }
+.respuestas-juego.con-dibujos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .con-dibujos .puff .cara { min-height: 96px; padding-block: 2px; }
 .con-dibujos .figura-hoja svg { height: 96px; width: auto; display: block; overflow: visible; }
 @media (max-height: 700px) {   /* celulares bajitos: todo en una pantalla, sin bajar */
