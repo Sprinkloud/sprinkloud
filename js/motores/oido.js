@@ -99,6 +99,47 @@ const MODOS = {
       for (let i = opciones.length - 1; i > 0; i--) { const j = azar(0, i); [opciones[i], opciones[j]] = [opciones[j], opciones[i]]; }
       return { pasos: mel.map(i => [[ESC[i]], .6]), notas: mel.map(i => ESC[i]), correcta, opciones };
     }
+  },
+  /* 8-dic-2026 (la dueña: «añade las prácticas que nos faltan»): la lección 47 (dinámicas y articulaciones) y la 49
+     (la forma) abrían el juego de leer una nota. Ahora se practican de oído. */
+  dinamicas: {
+    nombre: 'Dinámicas y articulaciones', guia: 'Etapa 6 · Lección 1: p y f, crescendo y diminuendo, legato y staccato.',
+    pregunta: () => '¿Cómo sonó?',
+    crear() {
+      // una melodía de Do mayor por pasos (la misma altura en las tres preguntas: solo cambia cómo se toca)
+      const ESC = [60, 62, 64, 65, 67, 69, 71, 72], mel = [azar(0, 4)];
+      while (mel.length < 6) { const s = mel[mel.length - 1] + uno([-1, 1, 1, -2, 2]); if (s >= 0 && s < ESC.length) mel.push(s); }
+      const notas = mel.map(i => ESC[i]), cual = uno(['volumen', 'cambio', 'articulacion']);
+      if (cual === 'volumen') {   // la misma frase dos veces: suave y fuerte, o al revés
+        const sube = rnd() < .5, a = sube ? .3 : 1.5, b = sube ? 1.5 : .3;
+        const pasos = notas.map(m => [[m], .4, a]).concat([[[], .5]], notas.map(m => [[m], .4, b]));
+        return { pasos, notas, correcta: sube ? 'p → f' : 'f → p', opciones: ['p → f', 'f → p'], detalle: sube ? 'primero suave (p), después fuerte (f)' : 'primero fuerte (f), después suave (p)' };
+      }
+      if (cual === 'cambio') {    // poco a poco más fuerte o más suave
+        const cresc = rnd() < .5, mas = notas.concat(notas.slice(1, 3)), n = mas.length;
+        const pasos = mas.map((m, i) => { const k = i / (n - 1); return [[m], .42, cresc ? .15 + 1.5 * k : 1.65 - 1.5 * k]; });
+        return { pasos, notas, correcta: cresc ? 'Crescendo' : 'Diminuendo', opciones: ['Crescendo', 'Diminuendo'], detalle: cresc ? 'fue subiendo el volumen' : 'fue bajando el volumen' };
+      }
+      const legato = rnd() < .5;
+      return { pasos: notas.map(m => [[m], .45, 1, legato ? .6 : .12]), notas, correcta: legato ? 'Legato' : 'Staccato', opciones: ['Legato', 'Staccato'],
+        detalle: legato ? 'notas unidas, sin espacio' : 'notas cortitas y separadas' };
+    }
+  },
+  forma: {
+    nombre: 'La forma: AB y ABA', guia: 'Etapa 6 · Lección 3: ¿qué partes vuelven?',
+    pregunta: () => '¿Qué forma tiene?',
+    crear() {
+      // A: abajo, con negras, termina en Do. B: arriba, con corcheas, termina en Do agudo. Así se oye que son partes distintas.
+      const BAJA = [60, 62, 64, 65, 67], ALTA = [67, 69, 71, 72, 74, 76];
+      const a = [azar(0, 2)]; while (a.length < 4) { const s = a[a.length - 1] + uno([-1, 1, 2, -2]); if (s >= 0 && s < BAJA.length) a.push(s); }
+      const b = [azar(2, 5)]; while (b.length < 6) { const s = b[b.length - 1] + uno([-1, 1, -1, 2]); if (s >= 0 && s < ALTA.length) b.push(s); }
+      const A = a.map(i => [[BAJA[i]], .42]).concat([[[60], .9], [[], .3]]);
+      const B = b.map(i => [[ALTA[i]], .21]).concat([[[ALTA[b[5]]], .42], [[72], .9], [[], .3]]);
+      const forma = uno(['AB', 'ABA', 'AAB']), partes = { A, B };
+      const pasos = [].concat(...forma.split('').map(p => partes[p]));
+      return { pasos, notas: [...new Set(a.map(i => BAJA[i]).concat(b.map(i => ALTA[i]), [60, 72]))], correcta: forma, opciones: ['AB', 'ABA', 'AAB'],
+        detalle: forma.split('').join(' · ') };
+    }
   }
 };
 function acorde(tipos, forma) {

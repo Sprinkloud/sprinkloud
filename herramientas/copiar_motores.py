@@ -89,7 +89,20 @@ function soluciones() {
   document.querySelectorAll('.solucion').forEach(x => x.remove());
   campos.forEach(c => { if (!c.el.classList.contains('ok')) c.el.closest('.respuestas, .item').append(el('div', { class: 'solucion', text: c.solucion })); });
 }
-return { GUIA, armar, revisar, fijarBien, soluciones, tieneHoja, SIN_HOJA };
+/* 8-dic-2026 (las preguntas sueltas del bosque, idea de la dueña): las mismas preguntas de la hoja, sin armarla. Cada
+   ejercicio con su título, su consigna, sus figuras (ritmo) y sus ítems; cada ítem con su nodo y sus campos. */
+function piezas(s, ins, semillaDelDia) {
+  campos = []; idCampo = 0; semilla = semillaDelDia;
+  const secciones = ejerciciosDe(s, ins), todos = campos.slice();
+  return secciones.map(sec => {
+    const h3 = sec.querySelector('h3'), p = sec.querySelector('p.consigna');
+    return { titulo: h3 ? String(h3.childNodes[0] ? h3.childNodes[0].textContent : h3.textContent).trim() : '', consigna: p ? p.textContent : '',
+      celdas: sec._celdas || null, items: [...sec.querySelectorAll('.items > .item')].map(it => ({ nodo: it, campos: todos.filter(c => it.contains(c.el)) })) };
+  });
+}
+/* y el dibujo de una figura (o grupo) de ritmo, como en el cuadro «Las figuras de esta hoja» */
+const dibujarCelda = (div, c) => ritmoEn(div, c.f, null, 46 + 30 * c.f.length);
+return { GUIA, armar, revisar, fijarBien, soluciones, tieneHoja, SIN_HOJA, piezas, dibujarCelda };
 })();
 """)
 

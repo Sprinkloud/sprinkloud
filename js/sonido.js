@@ -278,7 +278,8 @@ window.Sonido = (function () {
     tocar(pasos) {
       audio(); api.callar();
       let t = ctx.currentTime + .08;
-      pasos.forEach(([notas, dur]) => { notas.forEach(m => piano(t, m, dur, .32 / Math.sqrt(notas.length))); t += dur; });
+      /* 8-dic-2026: como el entrenador de oído del sitio, cada paso puede traer volumen y cuánto suena (dinámicas y staccato) */
+      pasos.forEach(([notas, dur, vol = 1, suena = dur]) => { notas.forEach(m => piano(t, m, suena, .32 * vol / Math.sqrt(notas.length))); t += dur; });
       return t - ctx.currentTime;
     },
     /* clic del metrónomo */

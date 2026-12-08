@@ -366,6 +366,9 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
   - Gemini no pintó la camiseta con la nota musical: sprinkloud@gmail.com no la entregó dos veces seguidas, así que se pide otra vez.
 - **Probado** en `?demo=1&malvaviscos=400` a 390×844 y 320×640: probar, comprar (descuenta), cambiar de ranura, poner, quitar y guardar.
 - **Falta:** las 33 prendas de la primera tanda (llegan con la tarea diaria; se revisan y se suben con `/prendas-osito`) y, si la dueña quiere, el osito vestido en la tarjeta de la racha.
+- **8-dic-2026: 33 prendas en la app, sin publicar.** Entraron 9: shorts rojo, las 3 medias, deportivos rojos, zapatos café, botas de lluvia, sandalias y el reloj deportivo. Ya estaban en `ROPA` con su precio, así que el servidor no cambia. Ahora hay 8 ranuras (se suman medias y muñeca): las pestañas quedan en dos filas de 4, también a 320 px.
+  - **Falta el reloj dorado:** el dibujo de Gemini está bien, pero `vestidor.py` lo borró al recortar (el dorado se confunde con el pelaje). `vestidor_app.py` ahora salta las prendas vacías («OJO: prenda vacía»), para no vender una prenda invisible.
+  - Probado en la demo (`?demo=1&malvaviscos=2500`, 390 y 320 px): las 9 se prueban y se ven puestas, comprar descuenta (reloj, medias y sandalias: 560) y quedan puestas juntas; 0 errores.
 
 ## Temporadas en la rama `temporadas` (sin subir, pedido de la dueña del 26-nov)
 - San Valentín, Día del Niño, de la Madre, del Padre y de la Música están **solo en la rama local `temporadas`** (commit 580e74a), para no subirlas por error. La dueña aprueba primero sus dibujos y su música.
@@ -535,3 +538,47 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - tiene títulos cortos y casi sin consignas;
   - las prácticas de los libros 1 y 2 piden solo lo que el libro ya enseñó.
 - **`copiar_motores.py` busca el comentario `/* [tema, meta] de cada semana */` en `leccion.js` del sitio:** no hay que cambiarlo.
+
+## Subida de stickers de los lunes y jueves (8-dic-2026, pedido de la dueña)
+- La tarea de Windows «Sprinkloud subir stickers» corre un agente de Claude los lunes y jueves a las 15:00 (`herramientas/subir-stickers/`: `correr-oculto.vbs` → `correr.ps1` → `claude -p` con `INSTRUCCIONES.md`). Reemplaza la idea de «se sube los viernes en la noche» de `plan-escenarios.md`.
+- Publica **solo arte** ya revisado: ropa, medallas, stickers y dibujos de regalos de los mapas que ya están en la tienda. Los mapas nuevos, las temporadas (rama `temporadas`), los personajes por temporada y el búho no entran solos.
+- Publica desde copias limpias (`git worktree`), así no se suben cambios a medio hacer de otras sesiones; el servidor (`clasp push`) también.
+- Si la tarea de Gemini (14:30) sigue corriendo, espera hasta 3 horas. Lo que hizo queda en `herramientas/subir-stickers/registro.md` y `tarea.log` (este no va a git).
+- **`arte.py` ya no rehace los amigos** que están en la app: la tarea diaria vuelve a recortar los personajes limpios cada día y el recorte cambia un píxel, y eso rehacía `amigo-*.webp` y sus tamaños sin dibujo nuevo. Con `--amigos` los rehace todos; un amigo nuevo (el búho) entra solo.
+- **Lo publicado:**
+  - (todavía nada; la primera corrida es el jueves 10-dic-2026 a las 15:00).
+
+## Hojas al día con la revisión de los libros (7-dic-2026)
+- Se corrió `herramientas/copiar_motores.py` después de cambiar el sitio. Solo cambiaron `js/motores/hoja.js` y `js/motores/leccion.js`.
+- **`hoja.js`:** tiene ejercicios nuevos en las hojas 27 («¿2ª o 3ª?»), 41 («¿En mayor o en menor?») y 45 («¿El pulso se parte en 2 o en 3?»), y la hoja 48 ya no pide dividir con el metrónomo.
+- **`leccion.js`:** la lección 44 toca las pentatónicas, y las metas 19, 44, 52 y 53 son las del «Lo logré» del libro.
+- El detalle está en `página_Sprinkloud/CLAUDE.md` y en `Libro_Sprinkloud/revision-fuentes-2026-12-07.md`. Falta subirlo («upload»).
+
+## Temas nuevos de los libros y oído de 47 y 49 (8-dic-2026)
+- Se corrió `herramientas/copiar_motores.py` después de los cambios del sitio (`página_Sprinkloud/CLAUDE.md`, 8-dic):
+  - **`hoja.js`:** trae los ejercicios de los temas nuevos (tiempo fuerte, síncopa o contratiempo, invertir intervalos, cadencias, sensible, tresillo y «Sigue los signos») y el 🔊 de «Lee la melodía»;
+  - **`leccion.js`:** las 60 metas son el «Lo logré» del libro;
+  - **`oido.js`:** dos ejercicios nuevos, `dinamicas` y `forma`, ya con la semilla del bosque.
+- **`js/sonido.js`:** `Sonido.tocar` acepta `[notas, duración, volumen, cuánto suena]`, como el entrenador de oído del sitio. Lo usan las dinámicas y el staccato.
+- **`css/app.css`:** estilo del 🔊 dentro de `.hoja-papel`.
+- **Ojo:** el bosque elige la actividad de cada lección con `APPS` (`js/api.js`, copiado de la columna «App para practicar» de `Registro_Sprinkloud/Guia.js`). `Guia.js` no se tocó, así que en el bosque las lecciones 47, 49 y 52 siguen con su actividad de antes. Para usar `oido:dinamicas` y `oido:forma`, la dueña tiene que aprobar el cambio en la guía.
+- Comprobado: `Registro_Sprinkloud/pruebas/juego_test.js` 125/125, y 200 preguntas de cada ejercicio nuevo con la semilla del bosque. Falta subirlo («upload»).
+
+## La hoja en preguntas sueltas (8-dic-2026, idea de la dueña; en todas las lecciones, sin subir)
+- **La idea** (la dueña, viendo Duolingo): «una sola cosa a la vez, la pregunta un amigo, no el osito, la pantalla limpia con una imagen bonita», en vez de la hoja completa. La jugó en la lección 9: «quedó perfecto, me encantó».
+- **Va en todas las lecciones.** `?sueltas=0` muestra la hoja de antes (`hoja` en `js/actividades.js`, que también se usa si una lección no tiene ninguna pregunta que sirva). Para saltar a la hoja en la demo: `bosque-hoy` en `hechas: 1`.
+- **Tocar el pentagrama** («Toca donde va la nota», lecciones 7, 8 y 20 a 23): sin botones; se toca y se corrige al momento (marco verde o rojo). Si falló, la nota buena aparece en verde a la izquierda de la tocada. Para eso la hoja del sitio (`página_Sprinkloud/practica/hojas.html`, `dibujar`) suma a ese campo `limpiar()` y `mostrar()`. El mástil del violín («Toca en el violín y escribe el dedo») todavía no entra (el bosque es de piano; además, en el bosque falta la imagen `images/violin-mastil-h.webp`, que da 404).
+- **Muchas fichas** (escalas de 7 notas): 3 columnas. El globo dice «¿Qué nota falta?» o «¿Qué notas faltan?».
+- **Recorrido automático** de las 60 lecciones de piano (respondiendo al azar, a velocidad rápida): todas terminan, sin errores, sin pantallas vacías, sin opciones repetidas ni preguntas con una sola opción.
+- **De dónde salen las preguntas:** `Hoja.piezas(semana, ins, semilla)` (nuevo en `copiar_motores.py` y `js/motores/hoja.js`): las mismas preguntas de la hoja, sin armarla, con los campos de cada ítem. `Hoja.dibujarCelda(div, celda)` dibuja una figura de ritmo.
+- **Cómo es** (`sueltas` en `js/actividades.js`, estilos `.suelta*`, `.hueco` y `.sueltas-avance` al final de `css/app.css`):
+  - una pregunta por pantalla: arriba la barra de avance, un amigo (conejo, ardilla, zorro, erizo o ratón, otro en cada pregunta; los chicos, más chicos) con la pregunta en una burbuja, la tarjeta con el pentagrama, el ritmo o el texto, y 4 botones grandes. Nada para escribir;
+  - **una casilla:** se corrige al momento (verde la buena, rojo la elegida) y el amigo salta si acierta;
+  - **una casilla dentro de una serie** («Do · Re · ☐»): la serie queda a la vista con un hueco marcado, que se llena al responder (verde o rojo, con la buena debajo). Antes se escondía la serie entera y la dueña vio un cuadro vacío. El globo dice «¿Qué nota falta?» (el título de la hoja, «Completa: do, re, mi», casi daba la respuesta);
+  - **varias casillas** (completar una serie): se llenan con fichas en orden (↩ quita la última) y se corrigen al final, cada casilla verde o roja con la buena debajo (la regla de los ejercicios de secuencia);
+  - las opciones son la buena y hasta 3 que el motor de la hoja da por malas (`opcionesDe`: respuestas de la misma hoja, notas vecinas, números cercanos, sílabas cambiadas), así nunca hay dos buenas;
+  - «¿Qué sílabas son?» lleva las opciones en palabras. Se probó con las figuras dibujadas en cada opción y la dueña lo descartó: «se vuelve muy fácil» (se comparan dibujos);
+  - **sin ejemplo** (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo»). Hasta 3 preguntas por ejercicio y 10 por día; lo fallado vuelve al final (`conCorreccion`); cuentan los aciertos del primer intento;
+  - los ejercicios de tocar el pentagrama («Toca donde va la nota») se dejan fuera.
+- **«Palabras de música» con figuras** (la dueña, 8-dic: «en lugar de la palabra, mejor las figuras»; esto NO depende de `?sueltas=1`): si la pregunta es una figura («Figura que dura 2 pulsos…»), las opciones son las figuras dibujadas que ya conoce (`FIGURA_DUR`, `Hoja.dibujarCelda`; `dibujarOp` en `rondaElegir`, clase `.con-dibujos`). El nombre sale al responder. Las palabras van también **sin ejemplo** (`rondaElegir(…, sinEjemplo)`).
+- **Probado** en la lección 9 de piano a 390×844 y 320×640: el recorrido entero, con la corrección, sin errores de consola. A 320×640 solo queda abajo, con scroll, el enlace «¿Algo está mal?».

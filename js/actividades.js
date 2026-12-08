@@ -531,7 +531,7 @@ window.Actividades = (function () {
   /* ---------- 4d. Rondas de elegir (29-oct): el círculo de quintas, acordes e inversiones, modos griegos y palabras de
      música. Todas igual: un ejemplo resuelto, después las preguntas con botones esponjosos, la regla debajo de cada
      respuesta y la vuelta de corrección. crear(rnd) devuelve { texto, ops, correcta, regla, dibujar(div), sonar() }. ---------- */
-  async function rondaElegir(cont, o, titulo, crear, cuantas) {
+  async function rondaElegir(cont, o, titulo, crear, cuantas, sinEjemplo) {
     const cuenta = el('span', { class: 'contador' });
     const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
     const pedido = el('p', { class: 'pedido-intervalo' });
@@ -547,8 +547,16 @@ window.Actividades = (function () {
       visual.replaceChildren(); if (pr.dibujar) pr.dibujar(visual);
       otraVez.hidden = !pr.sonar; if (pr.sonar) pr.sonar();
     }
-    const botones = (pr, alElegir) => { fila.replaceChildren(); pr.ops.forEach(op => { const b = puff(op, 'papel', () => alElegir(op)); b.dataset.op = op; fila.append(b); }); };
-    await ejemplo(cont, async () => {
+    /* dibujarOp (8-dic-2026): la opción es un dibujo y no una palabra (las figuras en «Palabras de música») */
+    const botones = (pr, alElegir) => {
+      fila.replaceChildren(); fila.classList.toggle('con-dibujos', !!pr.dibujarOp);
+      pr.ops.forEach(op => {
+        const b = puff(pr.dibujarOp ? '' : op, 'papel', () => alElegir(op)); b.dataset.op = op;
+        if (pr.dibujarOp) { b.setAttribute('aria-label', op); pr.dibujarOp(op, b.querySelector('.cara')); }
+        fila.append(b);
+      });
+    };
+    if (!sinEjemplo) await ejemplo(cont, async () => {
       const pr = crear(o.rnd); mostrar(pr); botones(pr, () => { });
       await espera(1600);
       const b = fila.querySelector('[data-op="' + CSS.escape(pr.correcta) + '"]'); if (b) b.classList.add('pista');
@@ -659,12 +667,19 @@ window.Actividades = (function () {
     }, o.cuantas || 6);
   }
   /* ---------- palabras de música (en cualquier lección, hasta la etapa del alumno) ---------- */
+  const FIGURA_DUR = { Redonda: 'w', Blanca: 'h', Negra: 'q', Corchea: '8', Semicorchea: '16' };   // la figura sola, en VexFlow
   function palabras(cont, o) {
     const todas = (window.PALABRAS_MUSICA || []).filter(x => x.e <= (o.etapa || 7));
+    /* las figuras (la dueña, 8-dic-2026: «en lugar de la palabra, mejor las figuras»): si se pregunta por una figura, las
+       opciones son las figuras dibujadas que ya conoce, y el nombre sale al responder */
+    const figuras = [...new Set(todas.map(x => x.p).filter(p => FIGURA_DUR[p]))];
     return rondaElegir(cont, o, 'Palabras de música', rnd => {
       const w = uno(rnd, todas);
+      if (FIGURA_DUR[w.p] && figuras.length >= 2 && window.Hoja.dibujarCelda)
+        return { texto: w.d, correcta: w.p, ops: figuras.length <= 4 ? mezclar(rnd, figuras) : tres(rnd, figuras, w.p), regla: '«' + w.p + '»',
+          dibujarOp: (op, cara) => { const d = el('span', { class: 'figura-hoja' }); window.Hoja.dibujarCelda(d, { f: [FIGURA_DUR[op]] }); cara.append(d); } };
       return { texto: w.d, correcta: w.p, ops: tres(rnd, todas.map(x => x.p), w.p), regla: '«' + w.p + '»' };
-    }, o.cuantas || 5);
+    }, o.cuantas || 5, true);   // sin ejemplo (la dueña, 8-dic)
   }
 
   /* ---------- 5. La hoja de práctica de la lección, resuelta en la pantalla ---------- */
@@ -698,6 +713,186 @@ window.Actividades = (function () {
         acciones.append(puff((r.bien === r.total ? '¡Hoja perfecta! ' : '') + 'Seguir →', 'ocre grande', () => listo({ aciertos: primera.bien, intentos: Math.max(1, primera.total) })));
       });
     });
+  }
+
+  /* ---------- 5b. La hoja en preguntas sueltas (8-dic-2026, idea de la dueña: «como Duolingo: una sola cosa,
+     la pregunta un amigo, no el osito; la pantalla limpia con una imagen bonita»). Las mismas preguntas de la hoja
+     (Hoja.piezas), una por pantalla, con botones en vez de escribir:
+     - una casilla: se corrige al momento (verde la buena, rojo la elegida si falló), como las demás actividades;
+     - varias casillas (completar una serie): se llenan con fichas y se corrigen al final, cada casilla verde o roja con la
+       buena debajo (regla de la dueña para los ejercicios de secuencia);
+     - el primer ítem de cada ejercicio sale resuelto como ejemplo; lo fallado vuelve al final (conCorreccion);
+     - de 8 a 10 preguntas por día (hasta 3 por ejercicio); los ejercicios de tocar el pentagrama se dejan fuera.
+     Va en todas las lecciones; ?sueltas=0 muestra la hoja de antes. ---------- */
+  const AMIGOS_PREGUNTAN = ['conejo', 'ardilla', 'zorro', 'erizo', 'raton'];
+  const NATURALES = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+  const SUELTAS = !/[?&]sueltas=0/.test(location.search);   // 8-dic-2026, la dueña: «quedó perfecto, me encantó» → en todas las lecciones
+  function tituloCorto(t, huecos) {
+    if (/^Escribe las sílabas/.test(t)) return '¿Qué sílabas son?';
+    if (/^Escribe el nombre de cada nota/.test(t)) return '¿Qué nota es?';
+    if (/^Completa:|nota que falta/.test(t)) return huecos > 1 ? '¿Qué notas faltan?' : '¿Qué nota falta?';   // «Completa: do, re, mi» casi daba la respuesta
+    return t.replace(/^Escribe/, 'Completa');
+  }
+  const esLista = c => c.el.tagName === 'SELECT';
+  const buenaDe = c => esLista(c) ? c.solucion : c.muestra;
+  /* las opciones de una casilla: la buena y hasta 3 que el motor de la hoja da por malas (así nunca sale otra buena) */
+  function opcionesDe(c, pool, rnd, celdas) {
+    if (esLista(c)) return [...c.el.options].map(x => x.value).filter(Boolean);
+    const buena = c.muestra, malas = new Set();
+    const prueba = v => { v = String(v); if (v && v !== buena && !malas.has(v) && !c.ok(v)) malas.add(v); };
+    mezclar(rnd, pool).forEach(v => malas.size < 3 && prueba(v));
+    const clase = c.el.className || '';
+    if (/nota/.test(clase) && malas.size < 3) { const i = NATURALES.findIndex(x => String(buena).startsWith(x)); [1, -1, 2, -2, 3].forEach(d => malas.size < 3 && prueba(NATURALES[(i + d + 7) % 7])); }
+    if (/corto/.test(clase)) { const n = Number(String(buena).replace(',', '.')); if (!isNaN(n)) [n + 1, n - 1, n + 2, n * 2, n / 2, n + .5].filter(x => x > 0).forEach(x => malas.size < 3 && prueba(String(x).replace('.', ','))); }
+    const t = String(buena).split(' ');
+    for (let k = 0; k < 20 && malas.size < 3 && t.length > 1; k++) {   // sílabas y listas: otra sílaba en un lugar, o dos cambiadas de lugar
+      const v = t.slice(), j = Math.floor(rnd() * v.length);
+      if (celdas && rnd() < .6) v[j] = uno(rnd, celdas).s; else { const m = Math.floor(rnd() * v.length); [v[j], v[m]] = [v[m], v[j]]; }
+      prueba(v.join(' '));
+    }
+    return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
+  }
+  async function sueltas(cont, o) {
+    const rnd = o.rnd, piezas = window.Hoja.piezas(o.semana, o.ins, o.semillaNum);
+    const pool = {};   // las respuestas de toda la hoja, por tipo de casilla: de ahí salen las fichas que sobran
+    piezas.forEach(p => p.items.forEach(it => it.campos.forEach(c => { if (!esLista(c)) (pool[c.el.className] = pool[c.el.className] || new Set()).add(c.muestra); })));
+    const preguntas = [];
+    for (const p of piezas) {
+      if (preguntas.length >= 10) break;
+      /* tocar el pentagrama entra si es lo único del ítem y se puede mostrar dónde iba (mostrar); el mástil del violín no */
+      if (p.items.some(it => it.campos.some(c => c.dibujo) && (it.campos.length > 1 || !it.campos[0].mostrar))) continue;
+      const usables = p.items.filter(it => it.campos.length && it.campos.length <= 12);
+      if (!usables.length) continue;
+      /* sin ejemplo (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo») */
+      usables.slice(0, Math.min(3, 10 - preguntas.length)).forEach(it => preguntas.push({ sec: p, it }));
+    }
+    if (!preguntas.length) return null;
+    const amigos = mezclar(rnd, AMIGOS_PREGUNTAN);
+    const barra = el('div', { class: 'sueltas-avance', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': preguntas.length, 'aria-valuenow': 0 }, el('i'));
+    const escena = el('div', { class: 'suelta' });
+    const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
+    cont.append(barra, msj, escena);
+    let hechas = 0;
+
+    function montar(q, i, comoEjemplo) {
+      const amigo = amigos[i % amigos.length], tam = (window.BOSQUE_AMIGOS || {})[amigo] || .8;
+      const cara = el('img', { class: 'suelta-amigo', src: 'assets/arte/amigo-' + amigo + '.webp', alt: '' });
+      cara.style.setProperty('--alto', Math.round(124 * (.62 + .38 * tam / .87)) + 'px');   // los más chicos se ven más chicos (la ficha de tamaños)
+      const it = q.it.nodo;
+      it.querySelectorAll(':scope > .num, .etiqueta-ejemplo').forEach(x => x.remove());
+      const tarjeta = el('div', { class: 'suelta-tarjeta' }, q.sec.consigna ? el('p', { class: 'suelta-consigna', text: q.sec.consigna }) : null, it);
+      const botones = el('div', { class: 'respuestas-juego suelta-botones' });
+      escena.classList.toggle('es-ejemplo', !!comoEjemplo);
+      escena.replaceChildren(el('div', { class: 'suelta-quien' }, cara, el('p', { class: 'suelta-burbuja', text: tituloCorto(q.sec.titulo, q.it.campos.length) })), tarjeta, botones);
+      return { cara, botones, it };
+    }
+    const salta = cara => { cara.classList.remove('salta'); void cara.offsetWidth; cara.classList.add('salta'); };
+
+    /* una casilla: se toca la respuesta y se corrige al momento */
+    function una(q, i, comoEjemplo) {
+      const { cara, botones, it } = montar(q, i, comoEjemplo), c = q.it.campos[0];
+      const ops = q.ops || (q.ops = opcionesDe(c, [...(pool[c.el.className] || [])], rnd, q.sec.celdas));
+      const buena = buenaDe(c);
+      /* la casilla sola se esconde; si va dentro de una serie («Do · __ · Mi»), queda la serie con un hueco
+         (8-dic: la dueña vio el cuadro vacío, porque se escondía la serie entera, y no supo qué poner) */
+      const resp = it.querySelector('.respuestas');
+      const enSerie = resp && [...resp.children].some(x => x !== c.el && x !== q.hueco && !x.classList.contains('sep'));
+      let hueco = null;
+      if (enSerie) {
+        hueco = q.hueco || (q.hueco = el('span', { class: 'hueco', 'data-sol': buena }));
+        if (c.el.parentNode) c.el.replaceWith(hueco);
+        hueco.textContent = ''; hueco.className = 'hueco activo';
+      } else if (resp) resp.hidden = true;
+      /* las sílabas van en palabras, sin dibujar las figuras (la dueña, 8-dic: dibujadas «se vuelve muy fácil»: se comparan dibujos) */
+      const bs = ops.map(v => puff('', 'papel', () => elegir(v)));
+      bs.forEach((b, k) => { b.dataset.v = ops[k]; b.querySelector('.cara').textContent = ops[k]; });
+      botones.replaceChildren(...bs);
+      let fin;
+      const hecho = new Promise(r => { fin = r; });
+      function elegir(v) {
+        if (comoEjemplo || !fin) return;
+        const f = fin; fin = null;
+        const ok = esLista(c) ? v === buena : c.ok(v);
+        bs.forEach(b => { b.disabled = true; if (b.dataset.v === buena) b.classList.add('bien'); else if (b.dataset.v === v) b.classList.add('mal'); });
+        if (hueco) { hueco.textContent = v; hueco.className = 'hueco ' + (ok ? 'bien' : 'mal'); }
+        if (ok) { S.acierto(); salta(cara); } else S.error();
+        espera(ok ? 750 : 1500).then(() => f(ok));
+      }
+      if (comoEjemplo) {
+        bs.forEach(b => { b.disabled = true; });
+        return espera(700).then(() => { bs.forEach(b => { if (b.dataset.v === buena) b.classList.add('bien', 'pista'); }); salta(cara); return espera(1700); });
+      }
+      return hecho;
+    }
+    /* varias casillas: se llenan en orden con fichas (↩ quita la última) y se corrigen al final, todas juntas */
+    function varias(q, i, comoEjemplo) {
+      const { cara, botones } = montar(q, i, comoEjemplo);
+      if (!q.huecos) q.huecos = q.it.campos.map(c => { const h = el('span', { class: 'hueco', 'data-sol': buenaDe(c) }); c.el.replaceWith(h); return h; });
+      const huecos = q.huecos, n = huecos.length, puestos = [];
+      huecos.forEach(h => { h.textContent = ''; h.className = 'hueco'; });
+      if (!q.banco) {
+        const s = [];
+        q.it.campos.forEach(c => { if (esLista(c)) s.push(...opcionesDe(c)); else s.push(c.muestra); });
+        const otra = q.it.campos.find(c => !esLista(c));
+        const extra = otra ? opcionesDe(otra, [...(pool[otra.el.className] || [])], rnd, q.sec.celdas).filter(v => !s.includes(v)).slice(0, 2) : [];
+        q.banco = mezclar(rnd, [...new Set(s.concat(extra))]);
+      }
+      const activo = () => huecos.forEach((h, k) => h.classList.toggle('activo', k === puestos.length));
+      if (comoEjemplo) {
+        return espera(600).then(() => { huecos.forEach(h => { h.textContent = h.dataset.sol; h.classList.add('bien'); }); salta(cara); return espera(2000); });
+      }
+      let fin;
+      const hecho = new Promise(r => { fin = r; });
+      const bs = q.banco.map(v => { const b = puff(v, 'papel', () => poner(v)); b.querySelector('.cara').textContent = v; return b; });
+      const quitar = puff('↩', 'papel', () => { if (!fin || !puestos.length) return; puestos.pop(); huecos[puestos.length].textContent = ''; activo(); });
+      quitar.setAttribute('aria-label', 'Quitar la última');
+      botones.replaceChildren(...bs, quitar);
+      activo();
+      function poner(v) {
+        if (!fin || puestos.length >= n) return;
+        huecos[puestos.length].textContent = v; puestos.push(v); activo();
+        if (puestos.length < n) return;
+        const f = fin; fin = null;
+        bs.concat(quitar).forEach(b => { b.disabled = true; });
+        const oks = q.it.campos.map((c, k) => esLista(c) ? puestos[k] === buenaDe(c) : c.ok(puestos[k]));
+        espera(250).then(() => {
+          huecos.forEach((h, k) => h.classList.add(oks[k] ? 'bien' : 'mal'));
+          const ok = oks.every(Boolean);
+          if (ok) { S.acierto(); salta(cara); } else S.error();
+          return espera(ok ? 900 : 2600);
+        }).then(() => f(oks.every(Boolean)));
+      }
+      return hecho;
+    }
+
+    /* tocar el pentagrama donde va la nota: sin botones; al tocar se corrige, y si falló aparece en verde dónde iba */
+    function toque(q, i) {
+      const { cara, botones } = montar(q, i), c = q.it.campos[0], svg = c.el.querySelector('svg');
+      c.limpiar(); c.el.classList.remove('bien', 'mal');
+      botones.replaceChildren();
+      return new Promise(res => {
+        const al = () => {
+          svg.removeEventListener('click', al);
+          const ok = c.ok();
+          c.el.classList.add(ok ? 'bien' : 'mal');
+          if (ok) { S.acierto(); salta(cara); } else { S.error(); c.mostrar(); }
+          espera(ok ? 800 : 2000).then(() => res(ok));
+        };
+        svg.addEventListener('click', al);   // después del de la hoja, que ya marcó la nota tocada
+      });
+    }
+
+    const bien = await conCorreccion(preguntas, async q => {
+      const i = preguntas.indexOf(q), forma = it => it.campos[0].dibujo ? toque : it.campos.length > 1 ? varias : una;
+      if (q.ejemplo && !q.ejemploVisto) { q.ejemploVisto = true; const e = { sec: q.sec, it: q.ejemplo }; await forma(e.it)(e, i, true); }
+      const ok = await forma(q.it)(q, i);
+      if (!q.contada) {
+        q.contada = true; hechas++;
+        barra.firstChild.style.transform = 'scaleX(' + (hechas / preguntas.length) + ')'; barra.setAttribute('aria-valuenow', hechas);
+      }
+      return ok;
+    }, el('span'), msj);
+    return { aciertos: bien, intentos: preguntas.length };
   }
 
   /* ---------- 6. Lectura en voz alta: di el nombre de cada nota (la lectura hablada del sitio) ---------- */
@@ -757,7 +952,7 @@ window.Actividades = (function () {
     const lista = [{ tipo, icono: ICONOS[tipo], correr: cont => correr(tipo, cont, base) }];
     // piano, lecciones de intervalos: primero en el teclado (se ven los semitonos) y después de oído
     if (ins === 'piano' && INTERVALOS_TECLADO[l.semana]) lista.unshift({ tipo: 'teclado', icono: ICONOS.teclado, correr: cont => teclado(cont, base) });
-    if (window.Hoja.tieneHoja(l.semana)) lista.push({ tipo: 'hoja', icono: ICONOS.hoja, correr: cont => hoja(cont, base) });
+    if (window.Hoja.tieneHoja(l.semana)) lista.push({ tipo: 'hoja', icono: ICONOS.hoja, correr: cont => SUELTAS ? sueltas(cont, base).then(r => r || hoja(cont, base)) : hoja(cont, base) });
     // palabras de música, un día sí y otro no, con las palabras hasta su etapa (pedido de la dueña, 29-oct)
     if (l.semana > 6 && rnd() < .5) lista.push({ tipo: 'palabras', icono: ICONOS.palabras, correr: cont => palabras(cont, base) });
     if (l.semana >= 8 && hayVoz()) {

@@ -256,6 +256,10 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .hoja-papel .ejercicio { display: grid; gap: 10px; }
 .hoja-papel .ejercicio h3 { font-size: 1.15rem; color: var(--hoja-tinta); }
 .hoja-papel .ejercicio h3 small { display: none; }
+/* 8-dic-2026: el 🔊 de «Lee la melodía» (toca la melodía; viene de la hoja del sitio, copiada en motores/hoja.js) */
+.hoja-papel .ejercicio h3 .escuchar { margin-left: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--bien-suave, #E1E6CF); box-shadow: 0 3px 0 rgba(72, 89, 47, .3); font-size: 20px; line-height: 1; cursor: pointer; vertical-align: middle; touch-action: manipulation; transition: transform 90ms ease-out, box-shadow 90ms ease-out; }
+.hoja-papel .ejercicio h3 .escuchar:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; transition-duration: 40ms; }
+.hoja-papel .ejercicio h3 .escuchar.sonando { background: #F2EADB; }
 .hoja-papel .consigna { margin: 0; color: var(--hoja-tinta-suave); font-family: var(--f-body); font-size: 1rem; display: block; }
 .hoja-papel .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 10px; }
 .hoja-papel .items.anchos { grid-template-columns: 1fr; }
@@ -842,3 +846,48 @@ dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   :root[data-temporada="navidad"] body::after, :root[data-temporada="navidad"] #app::after, .guirnalda .foco { animation: none; }
 }
+
+/* La hoja en preguntas sueltas (PRUEBA, 8-dic-2026, ?sueltas=1): un amigo pregunta, una sola cosa, la pantalla limpia */
+.sueltas-avance { height: 10px; border-radius: 999px; background: var(--paper-deep); overflow: hidden; flex: none; }
+.sueltas-avance i { display: block; height: 100%; background: var(--moss); border-radius: inherit; transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--ease-out); }
+.suelta { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.suelta-quien { display: flex; align-items: flex-end; gap: 10px; min-height: 128px; }
+.suelta-amigo { height: var(--alto, 124px); width: auto; flex: none; filter: drop-shadow(0 3px 2px rgba(43, 36, 28, .18)); }
+.suelta-amigo.salta { animation: amigo-salta 380ms var(--ease-out); }
+@keyframes amigo-salta { 40% { transform: translateY(-12px); } }
+.suelta-burbuja { position: relative; margin: 0 0 18px; background: var(--papel-claro); color: var(--hoja-tinta); font-family: var(--f-hand); font-size: 1.65rem; line-height: 1.05; padding: 10px 16px; border-radius: 20px; box-shadow: var(--sombra-papel); }
+.suelta-burbuja::before { content: ''; position: absolute; left: -8px; bottom: 12px; width: 16px; height: 16px; background: inherit; transform: rotate(45deg); }
+.suelta-tarjeta { position: relative; background: var(--papel-claro); color: var(--hoja-tinta); border-radius: var(--radio); box-shadow: var(--sombra-papel); padding: 22px 14px; display: grid; place-items: center; gap: 8px; min-height: 160px; }
+.suelta-tarjeta .item { display: grid; gap: 12px; justify-items: center; text-align: center; width: 100%; }
+.suelta-tarjeta .item > div:not(.respuestas):not(.enunciado) { width: 100%; display: grid; place-items: center; }
+.suelta-tarjeta svg { width: min(100%, 280px); height: auto; }
+.suelta-tarjeta .enunciado { font-family: var(--f-display); font-size: 1.5rem; }
+.suelta-tarjeta .respuestas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; font-size: 1.4rem; }
+.suelta-consigna { margin: 0; color: var(--hoja-tinta-suave); text-align: center; }
+.suelta.es-ejemplo .suelta-tarjeta::after { content: 'Ejemplo 👀'; position: absolute; top: -12px; right: 14px; background: var(--ochre-strong); color: var(--cream); font-weight: 800; font-size: .95rem; padding: 4px 12px; border-radius: 999px; }
+.hueco { position: relative; display: inline-grid; place-items: center; min-width: 66px; min-height: 48px; padding: 0 8px; border-radius: 12px; border: 3px dashed var(--hoja-linea); font-family: var(--f-hand); font-size: 1.7rem; transition: border-color 150ms ease, background-color 150ms ease; }
+.hueco.activo { border-color: var(--ochre); border-style: solid; }
+.hueco.bien { border: 3px solid var(--hoja-bien); background: var(--hoja-bien-fondo); color: var(--hoja-bien); }
+.hueco.mal { border: 3px solid var(--hoja-mal); background: var(--hoja-mal-fondo); color: var(--hoja-mal); text-decoration: line-through; }
+.hueco.mal::after { content: attr(data-sol); position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); color: var(--hoja-bien); text-decoration: none; white-space: nowrap; }
+.suelta-tarjeta .respuestas:has(.hueco.mal) { padding-bottom: 34px; }
+.suelta-botones { grid-template-columns: repeat(2, 1fr); }
+.suelta-botones:has(> :nth-child(7)) { grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }   /* muchas fichas (escalas): 3 columnas */
+.suelta-botones:has(> :nth-child(7)) .cara { min-height: 50px; }
+.suelta, .suelta-botones .cara { font-variant-emoji: text; }   /* el ♯ y el ♭ en letra, no como emoji de color */
+.suelta-tarjeta .dibujable { border-radius: 16px; cursor: pointer; transition: box-shadow 150ms ease; }
+.suelta-tarjeta .dibujable.bien { box-shadow: 0 0 0 3px var(--hoja-bien); }
+.suelta-tarjeta .dibujable.mal { box-shadow: 0 0 0 3px var(--hoja-mal); }
+.suelta-tarjeta .item:has(.dibujable) .enunciado { order: -1; font-size: 1.9rem; }
+/* «Palabras de música»: las figuras dibujadas en lugar de su nombre (la dueña, 8-dic-2026) */
+.respuestas-juego.con-dibujos { grid-template-columns: repeat(2, 1fr); }
+.con-dibujos .puff .cara { min-height: 96px; padding-block: 2px; }
+.con-dibujos .figura-hoja svg { height: 96px; width: auto; display: block; overflow: visible; }
+@media (max-height: 700px) {   /* celulares bajitos: todo en una pantalla, sin bajar */
+  .suelta { gap: 10px; }
+  .suelta-quien { min-height: 0; }
+  .suelta-amigo { height: calc(var(--alto, 124px) * .62); }
+  .suelta-burbuja { font-size: 1.4rem; margin-bottom: 8px; }
+  .suelta-tarjeta { min-height: 110px; padding-block: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .suelta-amigo.salta { animation: none; } .sueltas-avance i { transition: none; } }
