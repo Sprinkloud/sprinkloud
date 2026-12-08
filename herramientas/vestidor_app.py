@@ -43,6 +43,10 @@ def main():
         im = Image.open(p).convert('RGBA')
         if im.size != base.size:
             print('OJO: otro tamaño, no se usa:', p.name); continue
+        # 8-dic-2026: el reloj dorado salió vacío (vestidor.py lo borró por tener el color del pelaje). Una prenda sin
+        # dibujo se vendería invisible: no se pasa a la app hasta que se recorte bien.
+        if im.getchannel('A').point(lambda a: 255 if a > 40 else 0).histogram()[255] < 500:
+            print('OJO: prenda vacía (casi sin dibujo), no se usa:', p.name); continue
         achicar(im).save(SALIDA / (p.stem + '.webp'), quality=86, method=6)
         mini(im).save(SALIDA / (p.stem + '-mini.webp'), quality=86, method=6)
         ids.append(p.stem)

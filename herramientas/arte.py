@@ -128,6 +128,14 @@ for id_, n in REGALOS.items():
         print('listo', salida.name)
 # Los amigos: salen de personajes-limpios (ya a escala entre ellos). Cada uno llena su cuadro, y su alto relativo al del
 # osito (con orejas y todo) va a js/arte.js para que la app los dibuje con su tamaño.
+# 8-dic-2026: la tarea diaria de Gemini vuelve a recortar los personajes limpios cada día (personajes_limpios.py) y el
+# recorte cambia un píxel: eso rehacía los amigos y sus tamaños sin que hubiera dibujo nuevo. Ahora un amigo que ya está en
+# la app se queda como está (dibujo y tamaño); solo se pasa uno nuevo (el búho, cuando se apruebe) o, con --amigos, todos.
+import re, sys
+TODOS_LOS_AMIGOS = '--amigos' in sys.argv
+_js = RAIZ / 'js' / 'arte.js'
+_m = re.search(r'BOSQUE_AMIGOS = (\{.*?\});', _js.read_text(encoding='utf-8')) if _js.exists() else None
+amigos_antes = json.loads(_m.group(1)) if _m else {}
 altos = {}
 for n in AMIGOS:
     png, salida = LIBRO / 'personajes-limpios' / f'{n}.png', DESTINO / f'amigo-{n}.webp'
@@ -136,10 +144,14 @@ for n in AMIGOS:
     im = Image.open(png).convert('RGBA')
     figura, caja = cuadro(im, 420, 1.08)
     altos[n] = max(caja[2] - caja[0], caja[3] - caja[1])
+    if salida.exists() and n in amigos_antes and not TODOS_LOS_AMIGOS:
+        continue
     if not al_dia(salida, png):
         con_borde(figura, 6).save(salida, 'WEBP', quality=88, method=6)
         print('listo', salida.name)
 amigos = {n: round(a / altos['osito'], 3) for n, a in altos.items()} if 'osito' in altos else {}
+if not TODOS_LOS_AMIGOS:
+    amigos.update({n: v for n, v in amigos_antes.items() if (DESTINO / f'amigo-{n}.webp').exists()})
 
 # Miniaturas de las páginas del álbum (16-nov-2026, «la carga tiene que ser mínima»): el selector de páginas muestra un
 # circulito de 40 px; con la miniatura no hace falta bajar el paisaje entero de un mapa que el alumno todavía no tiene.

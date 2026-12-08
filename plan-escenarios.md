@@ -12,7 +12,7 @@ Empezó el 12-nov-2026 como «opción 2» (escenarios con stickers) y el 16-nov 
   - **los stickers se mejoran pagando** y desde entonces hacen algo. No todos: solo los que pueden. Algunos preparan un regalo que se le da a un amigo y desaparece;
   - **los amigos son stickers**: aparecen en la bandeja cuando llegan y desaparecen si el alumno deja de practicar.
 - **Cada mapa tiene 30 stickers,** como la casita («me pareció variado y divertido para elegir»).
-- **Un mapa a la vez, con todo su conjunto.** No importa cuánto tarde la tarea diaria de Gemini. Se revisa y se sube los viernes en la noche.
+- **Un mapa a la vez, con todo su conjunto.** No importa cuánto tarde la tarea diaria de Gemini. Desde el 8-dic-2026, el arte nuevo lo revisa y lo sube solo la tarea de los lunes y jueves a las 15:00 (`herramientas/subir-stickers/`); antes era los viernes en la noche. Un mapa nuevo completo se arma con la dueña.
 - **Hay que ir diseñando mejoras** para cada sticker que se pueda, en cada mapa (tabla de abajo).
 - **Sin textos que expliquen nada**, como en todo el juego.
 - **Cámara libre y lápiz** (16-nov, tarde): en lugar de las etiquetas de los cuartos se acerca y se desliza por la página. Tocar una cosa la hace actuar sin elegirla; para mover las calcomanías está el botón del lápiz. Los amigos se mueven siempre. Una cosa que se puede mejorar y todavía no lo está muestra una estrella con su precio.
@@ -204,4 +204,4 @@ Que cada amigo tenga un regalo favorito (el ratón el queso, el conejo la zanaho
 4. Se agrega a `TIENDA` (con `mapa`, `precio` y `tam`) y, si tiene mejora, a `MEJORAS`, en el servidor y en `js/api.js`. Los dos tienen que quedar iguales.
 5. Si su acción es nueva: el movimiento en `MOVIMIENTOS` (`js/app.js`), el sonido en `Sonido.juguete` (`js/sonido.js`) y su dibujito en `ACCION_ICO`. Si prepara un regalo nuevo: `REGALOS` en el servidor y en `js/api.js`, `NOMBRE_REGALO` y el dibujo `regalo-<id>.webp`.
 6. Pruebas: `album_test.js`, `probar_album.js` y mirarlo en el navegador.
-7. Se sube el viernes, con la palabra «upload».
+7. Lo sube la tarea de los lunes y jueves a las 15:00 (`herramientas/subir-stickers/`; la dueña lo pidió el 8-dic-2026).
