@@ -96,6 +96,7 @@
     if (S.pref.musica) S.escena(ESCENA[id] || 'mapa');
     if (id === 'tienda' && (!antes || antes.id !== 'tienda')) { S.campanaPuerta(); S.frase('tienda', 900); }
     if (id === 'logros' && (!antes || antes.id !== 'logros')) S.frase('biblioteca', 500);   // la voz de la dueña, de vez en nunca
+    if (id === 'camino' && !ir.saludo) { ir.saludo = true; S.frase('entrada', 900); }      // la primera vez que entra al bosque
   }
   /* pone los hijos en un elemento y descarta los que no van (null, false): sin esto, el navegador escribe «null» en la
      pantalla (lo vio la dueña el 30-oct en la entrada). Todas las pantallas se llenan con esta función. */
@@ -234,7 +235,7 @@
             : subio ? 'Ahora vas en la ' + l.nivel + ': ' + l.tema + '.'
             : 'Sigues en la ' + l.nivel + ': ' + l.tema + '. Practica un poco más y vuelve a intentarlo en ' + ((estado.prueba && estado.prueba.dias) || 7) + ' días.') }),
           el('div', { class: 'acciones-encuesta' }, puff('🌲 Ir al bosque', 'grande', () => camino())));
-        if (subio) S.festejo();
+        if (subio) { S.festejo(); S.frase('nivel', 1200); } else if (r.repetida) S.frase('animo', 700);
       } catch (e) {
         aviso(e.message || 'No se pudo guardar. Revisa tu internet.');
         llenar(escenario, el('div', { class: 'acciones-encuesta' }, puff('Intentar otra vez', 'ocre', () => terminar(semana, resultado)),
@@ -513,7 +514,7 @@
         !extra && sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => cuenta()) : null,
         puff('🌲 Volver al bosque', 'grande', () => camino())));
     ir('fin');
-    S.festejo(); setTimeout(() => S.fuego(), 500);
+    S.festejo(); setTimeout(() => S.fuego(), 500); S.frase('fin', 1800);
     confeti();
     const premios = [].concat((r && r.insignias) || [], r && r.personaje ? ['amigo:' + r.personaje] : []);
     if (premios.length) setTimeout(() => mostrarPremios(premios), 2200);
@@ -779,7 +780,7 @@
     S.callar();
     dibujo.getAnimations().forEach(a => a.cancel());   // un saludo a medias sí se corta
     const dur = S.juguete(accion);
-    S.frase('juguete', (dur || 1.6) * 1000 + 150);
+    S.frase('juguete:' + accion, (dur || 1.6) * 1000 + 150);
     if (dur > 1.5 && S.pref.musica && S.musica && S.musica.silenciar) S.musica.silenciar(dur * 1000);   // la canción de la casita se calla mientras suena
     const [marcos, op, origen, chispitas, cada] = m(dur || 1.6);
     dibujo.style.transformOrigin = origen;
@@ -834,7 +835,7 @@
       el('span', { class: 'precio', html: MALVAVISCO + m.precio }),
       el('div', { class: 'acciones', style: 'grid-template-columns:1fr' },
         puff(falta > 0 ? 'Faltan ' + falta : '⭐ Mejorar', falta > 0 ? 'plomo' : 'ocre', () => {
-          if (falta > 0) { S.error(); return; }
+          if (falta > 0) { S.error(); S.frase('falta', 500); return; }
           if (ocupado || mejorada(t.id)) return; ocupado = true;
           porDetras(j => { j.malvaviscos -= m.precio; j.mejoras = (j.mejoras || []).concat([t.id]); }, () => Api.mejorar(t.id), festejar);
           S.caja(); S.frase('mejora', 800); cerrar(); listo && listo();
@@ -966,7 +967,7 @@
     }
     const menos = boton(LUPA(false), 'Alejar', () => acercar(1 / 1.5, null, null, true));
     const mas = boton(LUPA(true), 'Acercar', () => acercar(1.5, null, null, true));
-    const lapiz = el('button', { class: 'btn-icono lapiz', type: 'button', 'aria-label': 'Mover las calcomanías', title: 'Mover las calcomanías', 'aria-pressed': 'false', text: '✏️', onclick: () => { S.toque(); editar(!editando); } });
+    const lapiz = el('button', { class: 'btn-icono lapiz', type: 'button', 'aria-label': 'Mover las calcomanías', title: 'Mover las calcomanías', 'aria-pressed': 'false', text: '✏️', onclick: () => { S.toque(); if (editando) S.frase('decorar', 300); editar(!editando); } });
     const punteros = new Map();
     let gesto = null, paneo = false, arrastrando = false;
     const distancia = () => { const [a, b] = [...punteros.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
@@ -1079,7 +1080,7 @@
     function preparar(id) {
       const m = itemDe(id).mejora, jg = estado.juego, ahora = Date.now();
       if (ultimo.id === id && ahora - ultimo.t < 600) return;   // dos toques pegados no cobran dos veces
-      if (jg.malvaviscos < m.uso) { S.error(); aviso('Te faltan ' + (m.uso - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
+      if (jg.malvaviscos < m.uso) { S.error(); S.frase('falta', 500); aviso('Te faltan ' + (m.uso - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
       if (((jg.despensa || {})[m.regalo] || 0) >= 9) {   // la despensa está llena: los amigos piden su parte
         S.error(); const f = bandeja.querySelector('[data-regalo="' + m.regalo + '"]');
         if (f && !quieto()) f.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.14)', 'scale(1)'), { duration: 320 });
@@ -1290,7 +1291,7 @@
     })));
     function comprar(t) {
       const jg = estado.juego;
-      if (jg.malvaviscos < t.precio) { S.error(); aviso('Practica un poco más para juntar ' + (t.precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
+      if (jg.malvaviscos < t.precio) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (t.precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
       if (jg.inventario.includes(t.id)) return;
       porDetras(j => { j.malvaviscos -= t.precio; j.inventario = j.inventario.concat([t.id]); }, () => Api.comprar(t.id),
         r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
@@ -1368,7 +1369,7 @@
     }
     function comprarPrenda(x) {
       const jg = estado.juego;
-      if (jg.malvaviscos < x.precio) { S.error(); aviso('Practica un poco más para juntar ' + (x.precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
+      if (jg.malvaviscos < x.precio) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (x.precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
       if (mia(x.id)) return;
       clearTimeout(guardarRopa);
       porDetras(j => { j.malvaviscos -= x.precio; j.ropa = (j.ropa || []).concat([x.id]); j.puesto = Object.assign({}, j.puesto, { [x.ranura]: x.id }); },

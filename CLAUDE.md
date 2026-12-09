@@ -621,10 +621,15 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
   - lo crudo (webm) va a `crudas/` (fuera de git);
   - ffmpeg corta un paso alto en 80 Hz, quita el silencio del inicio y del final, empareja el volumen (loudnorm −16 LUFS) y deja mono a 96 kbps en `assets/frases/<id>.mp3`.
 - **En la app (8-dic-2026; la dueña: «no quiero que salgan siempre, solo de vez en nunca, así es todo un evento cuando suenan»):** `Sonido.frase(momento, ms)` en `js/sonido.js`.
-  - **Una al día como máximo** (`localStorage` `bosque-frase`).
-  - **Momentos grandes** (`insignia`, `amigo`, `mapa`, `mejora`): suena 1 de cada 3 veces. **Comunes** (`ropa`, `compra`, `juguete`, `tienda`, `biblioteca`): 1 de cada 8.
+  - **Una al día como máximo y nunca dos días seguidos** (`localStorage` `bosque-frase`, con el día en número). Desde la noche del 8-dic; la dueña: «no quiero que suene mi voz demasiado seguido».
+  - **Momentos grandes** (`insignia`, `amigo`, `mapa`, `mejora`, `nivel` = pasó la prueba de nivel, `animo` = no la pasó): suena 1 de cada 3 veces.
+  - **Comunes:** 1 de cada 10.
+    - `fin` de la práctica, `entrada` (la primera vez que va al camino), `ropa`, `compra` y `decorar` (al cerrar el lápiz);
+    - `falta` (no le alcanzan los malvaviscos), `tienda` y `biblioteca`;
+    - `juguete:<accion>` (galletas o cacao → «qué rico», cama → «shhh», piano → «me encanta»; las demás → «qué risa»).
+  - 18 frases grabadas, revisadas con Whisper. Las que están en inglés: «What's up, buddy?», «Good job, buddy!», «Come on, we can do it!», «Mmm… I don't know», «Wow!» y «Oh my goodness!».
   - Nunca la misma dos veces seguidas. Suena por el bus de efectos (`callar` la corta), la música baja mientras habla, y se respeta el botón de sonido.
   - Qué frases van en cada momento: `FRASES` en `js/sonido.js`. Solo van las grabadas; las ideas de `frases.json` se agregan cuando ella las graba.
   - `?frases=1` las hace sonar siempre, para probarlas.
-  - Se llama desde `ir()` (tienda, logros = biblioteca), `mostrarPremios`, la mejora de un sticker, la compra en la tienda, la compra de ropa y la acción de un sticker (después de su sonido).
+  - Se llama desde `ir()` (tienda, logros = biblioteca, el primer camino), `mostrarPremios`, la pantalla final, la prueba de nivel, la mejora de un sticker, las compras, la ropa, el lápiz de la casita, los avisos de «faltan malvaviscos» y la acción de un sticker (después de su sonido).
   - Se revisó con Whisper que cada audio dice su frase.

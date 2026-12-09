@@ -86,14 +86,23 @@ window.Sonido = (function () {
   let jingle = null;
   let escalera = 0;   // aciertos seguidos: cada uno suena un poco más agudo
   const ESCALA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
-  /* qué frases pueden sonar en cada momento (ver api.frase) */
+  /* qué frases pueden sonar en cada momento (ver api.frase). Solo las que ya están grabadas en assets/frases. */
   const FRASES = {
-    insignia: ['oh-my-goodness', 'nooo-me-muero'], amigo: ['me-encanta', 'oh-my-goodness'],
-    mapa: ['nooo-me-muero', 'oh-my-goodness'], mejora: ['oh-my-goodness', 'me-encanta'],
-    ropa: ['me-encanta'], compra: ['me-encanta', 'interesante'], juguete: ['que-risa'],
-    tienda: ['interesante'], biblioteca: ['interesante']
+    insignia: ['oh-my-goodness', 'nooo-me-muero', 'no-lo-puedo-creer', 'lo-lograste', 'good-job-buddy'],
+    amigo: ['ay-que-ternura', 'me-encanta', 'oh-my-goodness'],
+    mapa: ['nooo-me-muero', 'mira-nada-mas', 'no-lo-puedo-creer', 'wow'],
+    mejora: ['oh-my-goodness', 'me-encanta', 'wow'],
+    nivel: ['lo-lograste', 'no-lo-puedo-creer', 'good-job-buddy'],     // pasó la prueba de nivel
+    animo: ['we-can-do-it'],                                           // no la pasó esta vez
+    fin: ['good-job-buddy', 'lo-lograste'],                            // terminó la práctica del día
+    entrada: ['hola', 'whats-up-buddy'],                               // entra al bosque
+    ropa: ['me-encanta', 'wow'], compra: ['me-encanta', 'interesante', 'wow'], decorar: ['que-bonito'],
+    falta: ['we-can-do-it'],                                           // no le alcanzan los malvaviscos
+    tienda: ['interesante', 'i-dont-know'], biblioteca: ['interesante'],
+    juguete: ['que-risa'], 'juguete:hornear': ['que-rico'], 'juguete:servir': ['que-rico'],
+    'juguete:dormir': ['shhh-esta-dormido'], 'juguete:cancion': ['me-encanta'], 'juguete:melodia': ['me-encanta']
   };
-  const GRANDES = ['insignia', 'amigo', 'mapa', 'mejora'], vozCache = {};
+  const GRANDES = ['insignia', 'amigo', 'mapa', 'mejora', 'nivel', 'animo'], vozCache = {};
   const api = {
     get pref() { return pref; },
     despertar() { audio(); },
@@ -306,16 +315,19 @@ window.Sonido = (function () {
     },
     notaRitmo(t, enPulso, dur) { audio(); piano(t, enPulso ? 72 : 67, Math.max(dur * .95, .09), enPulso ? .3 : .24); },
     /* Frases con la voz de la dueña (8-dic-2026: «no quiero que salgan siempre, solo de vez en nunca, así es todo un
-       evento cuando suenan»). Como mucho UNA al día; en un momento grande (insignia, amigo, mapa, mejora) sale 1 de cada
-       3 veces, en uno común 1 de cada 8; nunca la misma dos veces seguidas. La música baja mientras habla.
+       evento cuando suenan»; otra vez esa noche: «no quiero que suene mi voz demasiado seguido»). Como mucho UNA al día y
+       NUNCA dos días seguidos; en un momento grande (insignia, amigo, mapa, mejora, prueba de nivel) sale 1 de cada 3
+       veces, en uno común 1 de cada 10; nunca la misma dos veces seguidas. La música baja mientras habla.
        ?frases=1 las hace sonar siempre (para probarlas). Los audios: assets/frases/<id>.mp3 (herramientas/grabar-frases). */
     frase(momento, despues) {
-      const lista = FRASES[momento];
+      const lista = FRASES[momento] || FRASES[String(momento).split(':')[0]];
       if (!lista || !ok()) return;
-      const prueba = /[?&]frases=1/.test(location.search), hoy = new Date().toDateString();
+      const prueba = /[?&]frases=1/.test(location.search);
+      const d = new Date(), hoy = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;   // día local, en número
       let ultima = {};
       try { ultima = JSON.parse(localStorage.getItem('bosque-frase') || '{}'); } catch (e) { }
-      if (!prueba && (ultima.dia === hoy || Math.random() > (GRANDES.includes(momento) ? 1 / 3 : 1 / 8))) return;
+      const reciente = typeof ultima.dia === 'number' && hoy - ultima.dia < 2;   // hoy o ayer ya sonó una
+      if (!prueba && (reciente || Math.random() > (GRANDES.includes(String(momento).split(':')[0]) ? 1 / 3 : 1 / 10))) return;
       const opciones = lista.length > 1 ? lista.filter(f => f !== ultima.id) : lista;
       const id = opciones[Math.floor(Math.random() * opciones.length)];
       try { localStorage.setItem('bosque-frase', JSON.stringify({ dia: hoy, id })); } catch (e) { }

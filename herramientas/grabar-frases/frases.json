@@ -1,20 +1,127 @@
 [
-  { "id": "oh-my-goodness", "texto": "Oh my goodness!", "cuando": "Insignia nueva, amigo nuevo, mapa nuevo o un sticker mejorado" },
-  { "id": "me-encanta", "texto": "¡Me encanta!", "cuando": "Ropa nueva, un sticker comprado, un amigo nuevo o un sticker mejorado" },
-  { "id": "que-risa", "texto": "¡Qué risa!", "cuando": "Toca un sticker que hace algo (la rana croa, la canoa navega)" },
-  { "id": "nooo-me-muero", "texto": "¡Nooo, me muero!", "cuando": "Insignia nueva o mapa nuevo" },
-  { "id": "interesante", "texto": "Interesante…", "cuando": "Entra a la tienda o a la biblioteca, o compra un sticker" },
-  { "id": "ay-que-ternura", "texto": "¡Ay, qué ternura!", "cuando": "Idea: llega un amigo nuevo", "idea": true },
-  { "id": "que-lindo-te-queda", "texto": "¡Qué lindo te queda!", "cuando": "Idea: el osito se pone ropa nueva", "idea": true },
-  { "id": "que-bonito", "texto": "¡Qué bonito quedó!", "cuando": "Idea: termina de decorar la casita", "idea": true },
-  { "id": "no-lo-puedo-creer", "texto": "¡No lo puedo creer!", "cuando": "Idea: una insignia grande (100 días, 365 días)", "idea": true },
-  { "id": "mira-nada-mas", "texto": "¡Mira nada más!", "cuando": "Idea: abre un mapa nuevo", "idea": true },
-  { "id": "asi-se-hace", "texto": "¡Así se hace!", "cuando": "Idea: termina la práctica del día", "idea": true },
-  { "id": "bravo", "texto": "¡Bravo!", "cuando": "Idea: termina la práctica del día", "idea": true },
-  { "id": "que-rico", "texto": "¡Mmm, qué rico!", "cuando": "Idea: la estufa hornea galletas", "idea": true },
-  { "id": "shhh-esta-dormido", "texto": "Shhh… está dormido", "cuando": "Idea: toca la cama (zzz)", "idea": true },
-  { "id": "a-bailar", "texto": "¡A bailar!", "cuando": "Idea: toca el piano de la casita", "idea": true },
-  { "id": "que-sera", "texto": "Mmm… ¿qué será?", "cuando": "Idea: se acerca a una sorpresa o a algo que todavía no tiene", "idea": true },
-  { "id": "wow", "texto": "¡Wow!", "cuando": "Idea: compra algo en la tienda", "idea": true },
-  { "id": "hola", "texto": "¡Hola, hola!", "cuando": "Idea: entra al bosque", "idea": true }
+  {
+    "id": "oh-my-goodness",
+    "texto": "Oh my goodness!",
+    "cuando": "Insignia nueva, amigo nuevo, mapa nuevo o un sticker mejorado"
+  },
+  {
+    "id": "me-encanta",
+    "texto": "¡Me encanta!",
+    "cuando": "Ropa nueva, una compra, un amigo nuevo, un sticker mejorado o el piano"
+  },
+  {
+    "id": "que-risa",
+    "texto": "¡Qué risa!",
+    "cuando": "Toca un sticker que hace algo (la rana croa, la canoa navega)"
+  },
+  {
+    "id": "nooo-me-muero",
+    "texto": "¡Nooo, me muero!",
+    "cuando": "Insignia nueva o mapa nuevo"
+  },
+  {
+    "id": "interesante",
+    "texto": "Interesante…",
+    "cuando": "Entra a la tienda o a la biblioteca, o compra un sticker"
+  },
+  {
+    "id": "ay-que-ternura",
+    "texto": "¡Ay, qué ternura!",
+    "cuando": "Llega un amigo nuevo"
+  },
+  {
+    "id": "que-bonito",
+    "texto": "¡Qué bonito quedó!",
+    "cuando": "Termina de acomodar la casita (cierra el lápiz)"
+  },
+  {
+    "id": "no-lo-puedo-creer",
+    "texto": "¡No lo puedo creer!",
+    "cuando": "Insignia nueva, mapa nuevo o sube de nivel"
+  },
+  {
+    "id": "mira-nada-mas",
+    "texto": "¡Mira nada más!",
+    "cuando": "Compra un mapa nuevo"
+  },
+  {
+    "id": "que-rico",
+    "texto": "¡Mmm, qué rico!",
+    "cuando": "La tetera hornea galletas o la olla sirve cacao"
+  },
+  {
+    "id": "shhh-esta-dormido",
+    "texto": "Shhh… está dormido",
+    "cuando": "Toca la cama"
+  },
+  {
+    "id": "wow",
+    "texto": "¡Wow!",
+    "cuando": "Compra algo, un mapa o mejora un sticker"
+  },
+  {
+    "id": "hola",
+    "texto": "¡Hola, hola!",
+    "cuando": "Entra al bosque"
+  },
+  {
+    "id": "la-sacaste-del-estadio",
+    "texto": "¡La sacaste del estadio!",
+    "cuando": "Sube de nivel o gana una insignia grande (falta grabarla)"
+  },
+  {
+    "id": "whats-up-buddy",
+    "texto": "What's up, buddy?",
+    "cuando": "Entra al bosque"
+  },
+  {
+    "id": "i-dont-know",
+    "texto": "Mmm… I don't know",
+    "cuando": "Mira algo en la tienda"
+  },
+  {
+    "id": "good-job-buddy",
+    "texto": "Good job, buddy!",
+    "cuando": "Termina la práctica, gana una insignia o sube de nivel"
+  },
+  {
+    "id": "lo-lograste",
+    "texto": "¡Lo lograste!",
+    "cuando": "Termina la práctica, gana una insignia o sube de nivel"
+  },
+  {
+    "id": "we-can-do-it",
+    "texto": "Come on, we can do it!",
+    "cuando": "Le faltan malvaviscos o no pasó la prueba de nivel"
+  },
+  {
+    "id": "que-lindo-te-queda",
+    "texto": "¡Qué lindo te queda!",
+    "cuando": "Idea: el osito se pone ropa nueva",
+    "idea": true
+  },
+  {
+    "id": "asi-se-hace",
+    "texto": "¡Así se hace!",
+    "cuando": "Idea: termina la práctica del día",
+    "idea": true
+  },
+  {
+    "id": "bravo",
+    "texto": "¡Bravo!",
+    "cuando": "Idea: termina la práctica del día",
+    "idea": true
+  },
+  {
+    "id": "a-bailar",
+    "texto": "¡A bailar!",
+    "cuando": "Idea: toca el piano de la casita",
+    "idea": true
+  },
+  {
+    "id": "que-sera",
+    "texto": "Mmm… ¿qué será?",
+    "cuando": "Idea: se acerca a una sorpresa o a algo que todavía no tiene",
+    "idea": true
+  }
 ]
