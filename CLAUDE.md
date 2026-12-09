@@ -564,7 +564,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
 - **Ojo:** el bosque elige la actividad de cada lección con `APPS` (`js/api.js`, copiado de la columna «App para practicar» de `Registro_Sprinkloud/Guia.js`). `Guia.js` no se tocó, así que en el bosque las lecciones 47, 49 y 52 siguen con su actividad de antes. Para usar `oido:dinamicas` y `oido:forma`, la dueña tiene que aprobar el cambio en la guía.
 - Comprobado: `Registro_Sprinkloud/pruebas/juego_test.js` 125/125, y 200 preguntas de cada ejercicio nuevo con la semilla del bosque. Falta subirlo («upload»).
 
-## Revisión de detalles con impeccable (8-dic-2026, pedido de la dueña: «para que la app se vea más profesional»)
+## Revisión de detalles con impeccable (8-dic-2026, pedido de la dueña: «para que la app se vea más profesional»; publicada en 6da3766)
 Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones chicos, desbordes, scroll, letra chica y botones disparejos; también el detector de impeccable. Lo que se cambió, todo en `css/app.css` salvo lo de «Compartir»:
 - **Barras de desplazamiento:** las grises con flechas de Windows (tienda, vestidor, biblioteca, se ven al compartir pantalla) ahora son finas y color madera (`scrollbar-color`). También la selección de texto, el cursor de escribir y las barras deslizables (`accent-color` musgo).
 - **Tiras de lado** (`.pestanas`, `.paginas-album`, `.bandeja-fila`): se desvanecen en el borde derecho (máscara de 28 px, con 28 px de espacio al final para que la última quede limpia).
@@ -576,7 +576,7 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
 - **Portada:** «de Sprinkloud» pasó a `label-ochre`, porque `ochre-deep` daba 3,8:1.
 - **Quedó igual a propósito:** el fondo crema, que el detector marca pero es el papel de acuarela de DESIGN.md; el botón de música de 40 px en la barra a menos de 380 px, que cumple AA (24 px) y deja caber las 5 fichas; y el «Practicar» más grande en la barra de abajo.
 
-## La casita y los mapas de cerca (8-dic-2026, pedido de la dueña)
+## La casita y los mapas de cerca (8-dic-2026, pedido de la dueña; publicado en 6da3766)
 «Que la casita y los diferentes mapas usen la mayor cantidad posible de pantalla… que todo se vea cerca todo el tiempo y, si el alumno quiere una vista alejada, lo scrolea». Y después: «la pantalla primera tiene que verse con los mapas en zoom, y al compartir se comparte el mapa en el tamaño en el que está… porque al compartir de lejos no se aprecia».
 - **El lienzo llena el alto libre** (`.casa-marco`, `flex: 1 1 0`, mínimo 240 px; antes era un cuadrado de `min(100%, 52dvh)`). Mide del 52 % (320 × 640) al 68 % (768 × 1024) de la pantalla, sin scroll.
 - **La página cuadrada cubre el lienzo:** `medir()` le da a `.casa-capa` el lado más largo del lienzo (`lado`) y la centra. `z = 1` es «cubre»; `zMin = lado corto / lado largo` es la página entera (con papel a los lados). `topes()` da el tope de cada eje por separado (`(z − W/lado) × 50`, en % de la página) y `goma(v, tope)` lo usa. Todo lo que antes dividía por el ancho del lienzo divide ahora por `lado`. Un `ResizeObserver` vuelve a medir si cambia el alto (celular girado). **Ojo:** la variable no puede llamarse `S`, que es el módulo de sonidos (`window.Sonido`).
