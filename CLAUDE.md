@@ -399,6 +399,13 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
   - **Al agregar una pista:** nivelarla igual y anotarla en `CREDITOS.md` antes del «upload».
 - **La práctica no cambia** (la dueña: los ejercicios y los ejemplos tienen que oírse fuertes, claros y limpios). `navidad()` en `js/sonido.js` da falso en la pantalla de práctica, así que ahí suenan los sonidos de siempre, sin música ni nieve. Los ejemplos de los libros callan todo (`callar`) y apagan la música antes de sonar, como siempre.
 - **Para la próxima Navidad:** cambiar las fechas en `config.js`.
+- **Stickers de Navidad en la tienda (9-dic-2026, pedido de la dueña):** pestaña «🎄 Navidad», la primera, solo con `NAVIDAD` (en `tienda()`). Arriba va la escena `assets/ilustraciones/navidad-amigos.webp` (cuadrada, `.navidad-vista`); abajo, 12 stickers con `lugar: 'navidad'` y sin mapa, en `TIENDA` del servidor y de `js/api.js`: `navidad-<amigo>` (7, con el búho, a 90) e `invierno-<amigo>` (5, a 70), con `tam`. Fuera de Navidad no se ven en la tienda (tampoco en «Casita»), pero lo comprado queda en la bandeja. El arte lo hace `arte.py` (`TEMPORADA`) desde `Libro_Sprinkloud/img/stickers/sticker-temporada-*.png` y `gemini/temporada-grupo-navidad.jpg`.
+  - **Ojo con `arte.py`:** rehace todo lo que sea más viejo que el propio script. Después de editarlo, `touch -d "<fecha vieja>" herramientas/arte.py` antes de correrlo, para que haga solo lo nuevo.
+
+## Retratos de los amigos (9-dic-2026)
+- `RETRATO(id)` (en `app.js` y `compartir.js`) es el sticker del amigo, `assets/arte/amigo-<id>.webp`, el mismo del álbum. Antes eran los dibujos viejos de cuento (`assets/ilustraciones/<amigo>.webp`), que se borraron junto con `osito-casa.webp` (sin uso).
+- En los círculos (biblioteca, premio, encuesta) se acerca a la cara: `object-fit: contain; transform: scale(1.7); transform-origin: 50% 12%`. La tarjeta para compartir un amigo lo dibuja entero dentro del círculo.
+- `osito-bosque.webp` sigue: es la escena del camino y el osito de las actividades.
 
 ## Prueba de nivel más exigente (25-nov-2026, publicado)
 

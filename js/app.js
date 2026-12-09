@@ -82,7 +82,8 @@
     { id: 'dorm', nombre: 'Dormitorio', x: 53, y: 35, zoom: 3.1 },
     { id: 'jardin', nombre: 'Jardín', x: 48, y: 68, zoom: 1.6 }   // el huerto (x 19) y la fogata (x 76) tienen que verse a la vez
   ];
-  const RETRATO = id => 'assets/ilustraciones/' + (id === 'osito' ? 'osito-bosque' : id) + '.webp';
+  /* los amigos de ahora (los mismos stickers del álbum; 9-dic-2026, antes eran los dibujos viejos de cuento) */
+  const RETRATO = id => 'assets/arte/amigo-' + id + '.webp';
   const primerNombre = n => String(n || '').trim().split(/\s+/)[0];   // el nombre, nunca el apellido
 
   /* ---------- Pantallas ---------- */
@@ -1240,7 +1241,8 @@
     let lugar = filtro || 'todo';   // 'todo' (la casita entera), un cuarto, un mapa, 'mejoras' o 'amigos'
     filtroTienda = lugar;
     const mapas = estado.catalogo.tienda.filter(t => t.tipo === 'mapa');
-    const filtros = CUARTOS.map(c => ({ id: c.id, nombre: c.id === 'todo' ? 'Casita' : c.nombre }))
+    /* 9-dic-2026: en Navidad, la pestaña de los amigos vestidos de Navidad e invierno va primero (después no se ve; lo comprado se queda) */
+    const filtros = (NAVIDAD ? [{ id: 'navidad', nombre: '🎄 Navidad' }] : []).concat(CUARTOS.map(c => ({ id: c.id, nombre: c.id === 'todo' ? 'Casita' : c.nombre })))
       .concat(mapas.map(m => ({ id: m.mapa, nombre: m.nombre })), [{ id: 'mejoras', nombre: '⭐ Mejoras' }, { id: 'amigos', nombre: 'Amigos' }]);
     const lista = el('div', { class: 'tienda' });
     const precio = n => el('span', { class: 'precio', html: MALVAVISCO + n });
@@ -1282,7 +1284,10 @@
         const mias = cat.filter(t => t.mejora && jg.inventario.includes(t.id));
         hijos = mias.length ? mias.sort((a, b) => mejorada(a.id) - mejorada(b.id)).map(tarjeta) : [el('p', { class: 'mano tienda-vacia', text: 'Aquí llegan tus calcomanías que se pueden mejorar ⭐' })];
       } else if (mapas.some(m => m.mapa === lugar)) hijos = [tarjetaMapa(mapas.find(m => m.mapa === lugar))].concat(cat.filter(t => t.mapa === lugar && t.tipo !== 'mapa').map(tarjeta));
-      else hijos = cat.filter(t => !t.mapa && (lugar === 'todo' || t.lugar.startsWith(lugar + '-'))).map(tarjeta);
+      else if (lugar === 'navidad') hijos = [el('div', { class: 'articulo mapa-tienda' },
+        el('img', { class: 'mapa-vista navidad-vista', src: 'assets/ilustraciones/navidad-amigos.webp', alt: 'Los amigos del bosque alrededor del árbol de Navidad' }),
+        el('h3', { text: 'Navidad en el bosque' }))].concat(cat.filter(t => t.lugar === 'navidad').map(tarjeta));
+      else hijos = cat.filter(t => !t.mapa && t.lugar !== 'navidad' && (lugar === 'todo' || t.lugar.startsWith(lugar + '-'))).map(tarjeta);
       llenar(lista, hijos);
     };
     const pestanas = el('div', { class: 'pestanas', role: 'tablist' }, filtros.map(f => el('button', {

@@ -92,7 +92,7 @@ window.Compartir = (function () {
     setTimeout(() => window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'), 600);
   }
 
-  const RETRATO = id => 'assets/ilustraciones/' + (id === 'osito' ? 'osito-bosque' : id) + '.webp';
+  const RETRATO = id => 'assets/arte/amigo-' + id + '.webp';   // el sticker del amigo, el mismo del álbum (9-dic-2026)
   return {
     /* la tarjeta de la racha (26-nov-2026, la dueña: «visualmente limpio, sin explicaciones, sin más objetos, solo una
        imagen limpia y pocas letras», como la pantalla final): papel liso, UNA imagen grande (d.img: lo que logró hoy; o
@@ -141,7 +141,8 @@ window.Compartir = (function () {
     },
     async amigo(estado, id, nombre) {
       const img = await cargar(RETRATO(id));
-      const c = await lienzo(async g => { redondo(g, img, W / 2, 720, 330, .3); textos(g, '¡Llegó un amigo a mi bosque!', nombre, 1200); });
+      /* el amigo entero dentro del círculo (es un sticker de cuerpo entero, sin fondo) */
+      const c = await lienzo(async g => { marco(g, W / 2, 720, 330, g => { if (img) { const k = Math.min(660 / img.width, 660 / img.height) * .92; g.drawImage(img, W / 2 - img.width * k / 2, 720 - img.height * k / 2, img.width * k, img.height * k); } }); textos(g, '¡Llegó un amigo a mi bosque!', nombre, 1200); });
       enviar(c, '¡' + nombre + ' llegó a mi bosque de Sprinkloud por practicar música! 🌲🎶', 'mi-amigo');
     },
     /* pagina: la página del álbum que se comparte ({id, nombre, img}); sin ella, la casita.

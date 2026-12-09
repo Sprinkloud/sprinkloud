@@ -446,6 +446,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .articulo.cerrado .tuya { color: var(--ink-soft); }
 .mapa-tienda { grid-column: 1 / -1; }
 .mapa-vista { width: 100%; aspect-ratio: 16 / 9; max-height: min(240px, 34dvh); object-fit: cover; border-radius: 14px; }   /* en pantallas anchas no se come la tienda */
+.navidad-vista { display: block; width: auto; max-width: 100%; height: min(320px, 42dvh, 75vw); max-height: none; aspect-ratio: 1; margin-inline: auto; }   /* la escena de Navidad es cuadrada: que se vean todos */
 .ahorro { width: 100%; height: 10px; border-radius: 999px; background: var(--paper-deep); overflow: hidden; }
 .ahorro i { display: block; height: 100%; border-radius: inherit; background: var(--ochre); transform-origin: left; }
 .tienda-vacia { grid-column: 1 / -1; text-align: center; font-size: 1.3rem; color: var(--ink-soft); margin: 24px 0; }
@@ -485,7 +486,8 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; }
 .amigo { display: grid; justify-items: center; gap: 6px; font-weight: 800; font-size: .85rem; text-align: center; }
 .amigo .retrato { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: var(--cream); box-shadow: 0 0 0 4px var(--cream), var(--sombra-papel); }
-.amigo .retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; mix-blend-mode: multiply; }
+/* 9-dic-2026: el retrato es el sticker del amigo (assets/arte/amigo-<id>.webp, de cuerpo entero), acercado a la cara */
+.amigo .retrato img, .premio .retrato img, .retrato-encuesta img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.7); transform-origin: 50% 12%; }
 .amigo.bloqueado .retrato img { filter: grayscale(1) blur(5px) opacity(.5); }
 .amigo.bloqueado { color: var(--ink-soft); }
 .numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -600,7 +602,6 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .premio { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 6px 0 4px; }
 .premio .medalla, .premio .retrato { width: 110px; height: 110px; font-size: 3.2rem; }
 .premio .retrato { border-radius: 50%; overflow: hidden; background: var(--cream); }
-.premio .retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; mix-blend-mode: multiply; }
 .premio p { margin: 0; font-family: var(--f-hand); font-size: 1.5rem; }
 .premio .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
 
@@ -752,7 +753,6 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .encuesta h1 { margin: 0; font-size: clamp(1.5rem, 6vw, 2rem); }
 .encuesta .mano { margin: 0; max-width: 32ch; font-size: 1.35rem; color: var(--ink-soft); }
 .retrato-encuesta { width: 120px; height: 120px; border-radius: 50%; overflow: hidden; background: var(--cream); box-shadow: var(--sombra-papel); }
-.retrato-encuesta img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .acciones-encuesta, .respuestas-encuesta { display: grid; gap: 12px; width: 100%; max-width: 420px; }
 .respuestas-encuesta { grid-template-columns: 1fr 1fr; }
 /* al aparecer cada pregunta, 600 ms sin poder tocar (un toque doble de la anterior no responde esta, 4-nov) */

@@ -91,6 +91,10 @@ MAPAS = {
 }
 REGALOS = {'galletas': 'tarro-galletas', 'cacao': 'taza-cacao'}   # lo que preparan la estufa y la olla mejoradas
 AMIGOS = ['osito', 'zorro', 'conejo', 'ardilla', 'erizo', 'raton']
+# 9-dic-2026: los amigos vestidos de Navidad y de invierno (etapa 23 de Libro_Sprinkloud), stickers de la pestaña
+# «🎄 Navidad» de la tienda; y la escena de todos alrededor del árbol, arriba de esa pestaña.
+TEMPORADA = {'navidad': ['osito', 'zorro', 'conejo', 'ardilla', 'erizo', 'raton', 'buho'],
+             'invierno': ['osito', 'conejo', 'ardilla', 'erizo', 'buho']}
 
 
 def cuadro(im, lado_final=360, aire=1.12):
@@ -126,6 +130,16 @@ for id_, n in REGALOS.items():
     if png.exists() and not al_dia(salida, png):
         con_borde(cuadro(Image.open(png).convert('RGBA'), 240)[0]).save(salida, 'WEBP', quality=86, method=6)
         print('listo', salida.name)
+for tem, nombres in TEMPORADA.items():
+    for n in nombres:
+        png, salida = LIBRO / 'stickers' / f'sticker-temporada-{tem}-{n}.png', DESTINO / f'{tem}-{n}.webp'
+        if png.exists() and not al_dia(salida, png):
+            con_borde(cuadro(Image.open(png).convert('RGBA'))[0]).save(salida, 'WEBP', quality=86, method=6)
+            print('listo', salida.name)
+_grupo, _sal = LIBRO / 'gemini' / 'temporada-grupo-navidad.jpg', RAIZ / 'assets' / 'ilustraciones' / 'navidad-amigos.webp'
+if _grupo.exists() and not al_dia(_sal, _grupo):
+    Image.open(_grupo).convert('RGB').resize((768, 768), Image.LANCZOS).save(_sal, 'WEBP', quality=82, method=6)
+    print('listo', _sal.name)
 # Los amigos: salen de personajes-limpios (ya a escala entre ellos). Cada uno llena su cuadro, y su alto relativo al del
 # osito (con orejas y todo) va a js/arte.js para que la app los dibuje con su tamaño.
 # 8-dic-2026: la tarea diaria de Gemini vuelve a recortar los personajes limpios cada día (personajes_limpios.py) y el

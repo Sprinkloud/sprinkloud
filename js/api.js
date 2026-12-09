@@ -182,7 +182,20 @@ window.Api = (function () {
     { id: 'huerto-manzano', mapa: 'huerto', lugar: 'huerto', nombre: 'Manzano', precio: 240, tam: 26 },
     { id: 'huerto-caracol', mapa: 'huerto', lugar: 'huerto', nombre: 'Caracol', precio: 80, tam: 11 },
     { id: 'huerto-topo', mapa: 'huerto', lugar: 'huerto', nombre: 'Topo', precio: 110, tam: 12 },
-    { id: 'huerto-barril-lluvia', mapa: 'huerto', lugar: 'huerto', nombre: 'Barril de lluvia', precio: 100, tam: 14 }
+    { id: 'huerto-barril-lluvia', mapa: 'huerto', lugar: 'huerto', nombre: 'Barril de lluvia', precio: 100, tam: 14 },
+    /* Navidad (9-dic-2026): los amigos vestidos de Navidad y de invierno; la tienda los muestra solo en Navidad */
+    { id: 'navidad-osito', lugar: 'navidad', nombre: 'Osito con su estrella', precio: 90, tam: 15 },
+    { id: 'navidad-zorro', lugar: 'navidad', nombre: 'Zorro con galletas', precio: 90, tam: 14 },
+    { id: 'navidad-conejo', lugar: 'navidad', nombre: 'Conejito con bastón de dulce', precio: 90, tam: 12 },
+    { id: 'navidad-ardilla', lugar: 'navidad', nombre: 'Ardilla con regalo', precio: 90, tam: 13 },
+    { id: 'navidad-erizo', lugar: 'navidad', nombre: 'Erizo con regalo', precio: 90, tam: 13 },
+    { id: 'navidad-raton', lugar: 'navidad', nombre: 'Ratoncito con campana', precio: 90, tam: 10 },
+    { id: 'navidad-buho', lugar: 'navidad', nombre: 'Búho con estrella', precio: 90, tam: 13 },
+    { id: 'invierno-osito', lugar: 'navidad', nombre: 'Osito con chocolate', precio: 70, tam: 15 },
+    { id: 'invierno-conejo', lugar: 'navidad', nombre: 'Conejito y su bola de nieve', precio: 70, tam: 12 },
+    { id: 'invierno-ardilla', lugar: 'navidad', nombre: 'Ardilla y su bola de nieve', precio: 70, tam: 14 },
+    { id: 'invierno-erizo', lugar: 'navidad', nombre: 'Erizo y su bola de nieve', precio: 70, tam: 14 },
+    { id: 'invierno-buho', lugar: 'navidad', nombre: 'Búho y su bola de nieve', precio: 70, tam: 13 }
   ]);
   /* mejoras: un sticker comprado se mejora pagando y desde entonces hace algo; los que tienen `uso` preparan un regalo */
   const MEJORAS = {
