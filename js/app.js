@@ -94,7 +94,8 @@
     document.documentElement.dataset.pantalla = id;   // la nieve de Navidad no cae sobre la práctica (css)
     S.callar(); S.pagina();
     if (S.pref.musica) S.escena(ESCENA[id] || 'mapa');
-    if (id === 'tienda' && (!antes || antes.id !== 'tienda')) S.campanaPuerta();
+    if (id === 'tienda' && (!antes || antes.id !== 'tienda')) { S.campanaPuerta(); S.frase('tienda', 900); }
+    if (id === 'logros' && (!antes || antes.id !== 'logros')) S.frase('biblioteca', 500);   // la voz de la dueña, de vez en nunca
   }
   /* pone los hijos en un elemento y descarta los que no van (null, false): sin esto, el navegador escribe «null» en la
      pantalla (lo vio la dueña el 30-oct en la entrada). Todas las pantallas se llenan con esta función. */
@@ -649,7 +650,7 @@
     if (medallas.length > 2) {
       const otros = lista.filter(x => x.startsWith('amigo:'));
       const nombreDe = id => (estado.catalogo.insignias.find(i => i.id === id) || {}).nombre || '';
-      S.festejo();
+      S.festejo(); S.frase('insignia', 1200);
       let cerrarVarias;
       const varias = el('div', { class: 'premio' },
         el('h2', { text: '¡Ganaste ' + medallas.length + ' medallas!' }),
@@ -661,7 +662,7 @@
     const [x, ...resto] = lista;
     const amigo = x.startsWith('amigo:') ? x.slice(6) : null;
     const nombre = amigo ? (estado.catalogo.personajes.find(p => p.id === amigo) || {}).nombre : (estado.catalogo.insignias.find(i => i.id === x) || {}).nombre;
-    S.festejo();
+    S.festejo(); S.frase(amigo ? 'amigo' : 'insignia', 1200);
     let cerrar;
     const contenido = el('div', { class: 'premio' },
       amigo ? el('div', { class: 'retrato' }, el('img', { src: RETRATO(amigo), alt: '' })) : el('div', { class: 'medalla' }, arte(x)),
@@ -778,6 +779,7 @@
     S.callar();
     dibujo.getAnimations().forEach(a => a.cancel());   // un saludo a medias sí se corta
     const dur = S.juguete(accion);
+    S.frase('juguete', (dur || 1.6) * 1000 + 150);
     if (dur > 1.5 && S.pref.musica && S.musica && S.musica.silenciar) S.musica.silenciar(dur * 1000);   // la canción de la casita se calla mientras suena
     const [marcos, op, origen, chispitas, cada] = m(dur || 1.6);
     dibujo.style.transformOrigin = origen;
@@ -835,7 +837,7 @@
           if (falta > 0) { S.error(); return; }
           if (ocupado || mejorada(t.id)) return; ocupado = true;
           porDetras(j => { j.malvaviscos -= m.precio; j.mejoras = (j.mejoras || []).concat([t.id]); }, () => Api.mejorar(t.id), festejar);
-          S.caja(); cerrar(); listo && listo();
+          S.caja(); S.frase('mejora', 800); cerrar(); listo && listo();
         }))));
   }
 
@@ -1292,7 +1294,7 @@
       if (jg.inventario.includes(t.id)) return;
       porDetras(j => { j.malvaviscos -= t.precio; j.inventario = j.inventario.concat([t.id]); }, () => Api.comprar(t.id),
         r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
-      S.caja();
+      S.caja(); S.frase(t.tipo === 'mapa' ? 'mapa' : 'compra', 800);
       if (t.tipo === 'mapa') { confeti(); aviso('¡' + t.nombre + ' ya es tuyo! 🎉'); }
       else aviso('¡' + t.nombre + ' está en tu bandeja de calcomanías!');
       tienda(lugar);
@@ -1371,7 +1373,7 @@
       clearTimeout(guardarRopa);
       porDetras(j => { j.malvaviscos -= x.precio; j.ropa = (j.ropa || []).concat([x.id]); j.puesto = Object.assign({}, j.puesto, { [x.ranura]: x.id }); },
         () => Api.comprarRopa(x.id), festejar);
-      probando = null; S.caja(); confeti();
+      probando = null; S.caja(); confeti(); S.frase('ropa', 800);
       pintar(); saltito();
       const f = p.querySelector('.cabecera .ficha .num'); if (f) f.textContent = estado.juego.malvaviscos;
     }

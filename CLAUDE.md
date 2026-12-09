@@ -610,3 +610,21 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
   - los ejercicios de tocar el pentagrama («Toca donde va la nota») se dejan fuera.
 - **«Palabras de música» con figuras** (la dueña, 8-dic: «en lugar de la palabra, mejor las figuras»; esto NO depende de `?sueltas=1`): si la pregunta es una figura («Figura que dura 2 pulsos…»), las opciones son las figuras dibujadas que ya conoce (`FIGURA_DUR`, `Hoja.dibujarCelda`; `dibujarOp` en `rondaElegir`, clase `.con-dibujos`). El nombre sale al responder. Las palabras van también **sin ejemplo** (`rondaElegir(…, sinEjemplo)`).
 - **Probado** en la lección 9 de piano a 390×844 y 320×640: el recorrido entero, con la corrección, sin errores de consola. A 320×640 solo queda abajo, con scroll, el enlace «¿Algo está mal?».
+
+## Frases con la voz de la dueña (8-dic-2026)
+- **Pedido:** «quisiera grabar unas frases con mi voz para animar el bosque: oh my goodness!, me encanta, qué risa, nooo me muero, interesante…».
+- **Grabadora:** `herramientas/grabar-frases/`.
+  - `node herramientas/grabar-frases/servidor.js` → http://localhost:8021/. En localhost el navegador deja usar el micrófono.
+  - Toca el botón, habla, vuelve a tocar: se guarda y se escucha enseguida.
+  - La lista está en `frases.json`: id, texto, cuándo sonaría y `idea` para las sugeridas. Desde la página se agregan frases.
+- **Proceso:**
+  - lo crudo (webm) va a `crudas/` (fuera de git);
+  - ffmpeg corta un paso alto en 80 Hz, quita el silencio del inicio y del final, empareja el volumen (loudnorm −16 LUFS) y deja mono a 96 kbps en `assets/frases/<id>.mp3`.
+- **En la app (8-dic-2026; la dueña: «no quiero que salgan siempre, solo de vez en nunca, así es todo un evento cuando suenan»):** `Sonido.frase(momento, ms)` en `js/sonido.js`.
+  - **Una al día como máximo** (`localStorage` `bosque-frase`).
+  - **Momentos grandes** (`insignia`, `amigo`, `mapa`, `mejora`): suena 1 de cada 3 veces. **Comunes** (`ropa`, `compra`, `juguete`, `tienda`, `biblioteca`): 1 de cada 8.
+  - Nunca la misma dos veces seguidas. Suena por el bus de efectos (`callar` la corta), la música baja mientras habla, y se respeta el botón de sonido.
+  - Qué frases van en cada momento: `FRASES` en `js/sonido.js`. Solo van las grabadas; las ideas de `frases.json` se agregan cuando ella las graba.
+  - `?frases=1` las hace sonar siempre, para probarlas.
+  - Se llama desde `ir()` (tienda, logros = biblioteca), `mostrarPremios`, la mejora de un sticker, la compra en la tienda, la compra de ropa y la acción de un sticker (después de su sonido).
+  - Se revisó con Whisper que cada audio dice su frase.

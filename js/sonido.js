@@ -86,6 +86,14 @@ window.Sonido = (function () {
   let jingle = null;
   let escalera = 0;   // aciertos seguidos: cada uno suena un poco más agudo
   const ESCALA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
+  /* qué frases pueden sonar en cada momento (ver api.frase) */
+  const FRASES = {
+    insignia: ['oh-my-goodness', 'nooo-me-muero'], amigo: ['me-encanta', 'oh-my-goodness'],
+    mapa: ['nooo-me-muero', 'oh-my-goodness'], mejora: ['oh-my-goodness', 'me-encanta'],
+    ropa: ['me-encanta'], compra: ['me-encanta', 'interesante'], juguete: ['que-risa'],
+    tienda: ['interesante'], biblioteca: ['interesante']
+  };
+  const GRANDES = ['insignia', 'amigo', 'mapa', 'mejora'], vozCache = {};
   const api = {
     get pref() { return pref; },
     despertar() { audio(); },
@@ -297,6 +305,29 @@ window.Sonido = (function () {
       campana(t, 88, .34, .4);   // corta, para que no se mezcle con el pulso siguiente
     },
     notaRitmo(t, enPulso, dur) { audio(); piano(t, enPulso ? 72 : 67, Math.max(dur * .95, .09), enPulso ? .3 : .24); },
+    /* Frases con la voz de la dueña (8-dic-2026: «no quiero que salgan siempre, solo de vez en nunca, así es todo un
+       evento cuando suenan»). Como mucho UNA al día; en un momento grande (insignia, amigo, mapa, mejora) sale 1 de cada
+       3 veces, en uno común 1 de cada 8; nunca la misma dos veces seguidas. La música baja mientras habla.
+       ?frases=1 las hace sonar siempre (para probarlas). Los audios: assets/frases/<id>.mp3 (herramientas/grabar-frases). */
+    frase(momento, despues) {
+      const lista = FRASES[momento];
+      if (!lista || !ok()) return;
+      const prueba = /[?&]frases=1/.test(location.search), hoy = new Date().toDateString();
+      let ultima = {};
+      try { ultima = JSON.parse(localStorage.getItem('bosque-frase') || '{}'); } catch (e) { }
+      if (!prueba && (ultima.dia === hoy || Math.random() > (GRANDES.includes(momento) ? 1 / 3 : 1 / 8))) return;
+      const opciones = lista.length > 1 ? lista.filter(f => f !== ultima.id) : lista;
+      const id = opciones[Math.floor(Math.random() * opciones.length)];
+      try { localStorage.setItem('bosque-frase', JSON.stringify({ dia: hoy, id })); } catch (e) { }
+      const c = audio();
+      (vozCache[id] = vozCache[id] || fetch('assets/frases/' + id + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok_, mal) => c.decodeAudioData(b, ok_, mal))))
+        .then(buf => api.luego(despues || 0, () => {
+          const s = c.createBufferSource(), g = c.createGain();
+          g.gain.value = 1.15; s.buffer = buf; s.connect(g); g.connect(bus); s.start();
+          if (musica.bajar) musica.bajar(buf.duration * 1000 + 300);
+        }))
+        .catch(() => { delete vozCache[id]; });
+    },
     ahora() { return audio().currentTime; },
     retraso() { const c = audio(); return c.outputLatency || c.baseLatency || 0; },   // lo que tarda en oírse por el parlante
     alternarSonido() { pref.sonido = !pref.sonido; guardar('bosque-sonido', pref.sonido); return pref.sonido; },

@@ -1,0 +1,20 @@
+[
+  { "id": "oh-my-goodness", "texto": "Oh my goodness!", "cuando": "Insignia nueva, amigo nuevo, mapa nuevo o un sticker mejorado" },
+  { "id": "me-encanta", "texto": "¡Me encanta!", "cuando": "Ropa nueva, un sticker comprado, un amigo nuevo o un sticker mejorado" },
+  { "id": "que-risa", "texto": "¡Qué risa!", "cuando": "Toca un sticker que hace algo (la rana croa, la canoa navega)" },
+  { "id": "nooo-me-muero", "texto": "¡Nooo, me muero!", "cuando": "Insignia nueva o mapa nuevo" },
+  { "id": "interesante", "texto": "Interesante…", "cuando": "Entra a la tienda o a la biblioteca, o compra un sticker" },
+  { "id": "ay-que-ternura", "texto": "¡Ay, qué ternura!", "cuando": "Idea: llega un amigo nuevo", "idea": true },
+  { "id": "que-lindo-te-queda", "texto": "¡Qué lindo te queda!", "cuando": "Idea: el osito se pone ropa nueva", "idea": true },
+  { "id": "que-bonito", "texto": "¡Qué bonito quedó!", "cuando": "Idea: termina de decorar la casita", "idea": true },
+  { "id": "no-lo-puedo-creer", "texto": "¡No lo puedo creer!", "cuando": "Idea: una insignia grande (100 días, 365 días)", "idea": true },
+  { "id": "mira-nada-mas", "texto": "¡Mira nada más!", "cuando": "Idea: abre un mapa nuevo", "idea": true },
+  { "id": "asi-se-hace", "texto": "¡Así se hace!", "cuando": "Idea: termina la práctica del día", "idea": true },
+  { "id": "bravo", "texto": "¡Bravo!", "cuando": "Idea: termina la práctica del día", "idea": true },
+  { "id": "que-rico", "texto": "¡Mmm, qué rico!", "cuando": "Idea: la estufa hornea galletas", "idea": true },
+  { "id": "shhh-esta-dormido", "texto": "Shhh… está dormido", "cuando": "Idea: toca la cama (zzz)", "idea": true },
+  { "id": "a-bailar", "texto": "¡A bailar!", "cuando": "Idea: toca el piano de la casita", "idea": true },
+  { "id": "que-sera", "texto": "Mmm… ¿qué será?", "cuando": "Idea: se acerca a una sorpresa o a algo que todavía no tiene", "idea": true },
+  { "id": "wow", "texto": "¡Wow!", "cuando": "Idea: compra algo en la tienda", "idea": true },
+  { "id": "hola", "texto": "¡Hola, hola!", "cuando": "Idea: entra al bosque", "idea": true }
+]
