@@ -505,7 +505,7 @@
       j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días seguidos') + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
       avanceTxt(r && r.avance),
       el('div', { class: 'acciones aparece d4' },
-        puff('📸 Compartir mi logro', 'rosa', () => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes))),
+        puff('📸 Compartir mi logro', 'rosa', () => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes))),
         r && r.avance && r.avance.paso && r.avance.ultima ? puff('⭐ Seguir con el club', 'ocre', () => club('completa'))
           // 2-dic-2026 (la dueña): si quiere avanzar, la lección nueva se abre en ese momento
           : r && r.avance && r.avance.paso && estado.leccion ? puff('🌟 Siguiente lección', 'ocre', () => practicar_(estado.leccion.semana)) : null,
@@ -668,7 +668,7 @@
       el('h2', { text: amigo ? '¡Llegó ' + (amigo === 'ardilla' ? 'la ' : 'el ') + nombre.toLowerCase() + ' a tu bosque!' : '¡Nueva insignia!' }),
       el('p', { text: amigo ? '¡Ya está en tus calcomanías!' : nombre }),
       el('div', { class: 'acciones' },
-        puff('📸 Compartir', 'rosa', () => amigo ? window.Compartir.amigo(estado, amigo, nombre) : window.Compartir.insignia(estado, x, nombre)),
+        puff('📸 Compartir', 'rosa', () => amigo ? window.Compartir.amigo(estado, amigo, nombre) : window.Compartir.insignia(estado, x, nombre)),
         puff('¡Genial!', 'ocre', () => { cerrar(); setTimeout(() => mostrarPremios(resto), 450); })));
     cerrar = cajon(contenido);
   }
@@ -842,7 +842,7 @@
   /* La cámara de cada página (16-nov-2026, pedido de la dueña: «en lugar de las etiquetas de las habitaciones, que se pueda
      hacer zoom y deslizarse por el escenario»): z = cuánto se acerca; tx, ty = corrimiento en % del lienzo. */
   const ZOOM_MAX = 4;
-  const camaras = { casa: { z: 1.3, tx: -1.3, ty: -2.6 } };   // la casita empieza un poco cerca: su dibujo trae mucho margen de bosque
+  const camaras = {};   // dónde quedó la cámara de cada página (mientras la app está abierta)
   const LUPA = mas => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">' +
     '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6' + (mas ? 'M10.5 7.5v6' : '') + '"/></svg>';
 
@@ -897,10 +897,26 @@
     }
 
     /* ---- la cámara: dos dedos o la rueda acercan, un dedo desliza; los botones de lupa hacen lo mismo ---- */
-    const cam = Object.assign({ z: 1, tx: 0, ty: 0 }, camaras[paginaVista]);
-    const tope = () => (cam.z - 1) * 50;   // hasta dónde se corre sin que el dibujo deje un hueco en el lienzo
+    const cam = { z: 1, tx: 0, ty: 0 };
+    /* la primera vez, cada página se abre ya acercada (la dueña, 8-dic: «la pantalla primera tiene que verse con los
+       mapas en zoom»); se aleja con la lupa o con dos dedos. La casita, un poco menos: su dibujo trae margen de bosque
+       y de cerca se ven sus cuartos */
+    const inicial = id => id === 'casa' ? (H > W ? { z: 1.3, tx: -1.3, ty: -2.6 } : { z: 1.15, tx: 0, ty: -2 }) : { z: 1.4, tx: 0, ty: 0 };
+    /* 8-dic: el lienzo llena todo el alto libre de la pantalla y la página (cuadrada) lo cubre entera, con su lado = el
+       lado más largo del lienzo: se ve de cerca y el dedo desliza para recorrerla. z = 1 es «cubre el lienzo»; alejando
+       del todo (zMin) se ve la página completa. tx y ty van en % de la página */
+    let W = 1, H = 1, lado = 1;
+    function medir() {
+      const w = lienzo.clientWidth, h = lienzo.clientHeight;
+      if (!w || !h || (w === W && h === H)) return;
+      W = w; H = h; lado = Math.max(W, H);
+      Object.assign(capa.style, { width: lado + 'px', height: lado + 'px', left: (W - lado) / 2 + 'px', top: (H - lado) / 2 + 'px' });
+    }
+    const zMin = () => Math.min(W, H) / lado;
+    /* hasta dónde se corre sin que el dibujo deje un hueco en el lienzo (si de un lado ya entra entera, queda al centro) */
+    const topes = () => ({ x: Math.max(0, (cam.z - W / lado) * 50), y: Math.max(0, (cam.z - H / lado) * 50) });
     /* pasado el borde, la página cede cada vez menos (como una goma) en vez de chocar contra una pared; al soltar vuelve */
-    const goma = v => { const t = tope(), sobra = Math.abs(v) - t; return sobra <= 0 ? v : Math.sign(v) * (t + sobra / (1 + sobra / 10)); };
+    const goma = (v, t) => { const sobra = Math.abs(v) - t; return sobra <= 0 ? v : Math.sign(v) * (t + sobra / (1 + sobra / 10)); };
     let puesto = {}, relojZoom = null;
     /* lo que depende del zoom y hace recalcular el estilo de todas las calcomanías se escribe solo cuando cambia, y la
        variable --zoom espera a que el gesto descanse (antes iba en cada cuadro del pellizco) */
@@ -913,8 +929,8 @@
     /* modo: false (sigue al dedo), 'suave' (botones de lupa y vuelta del borde) o 'deriva' (la inercia al soltar).
        sinTope: mientras el dedo arrastra, la página puede pasarse un poco del borde */
     function camara(modo, sinTope) {
-      cam.z = entre(cam.z, 1, ZOOM_MAX);
-      if (!sinTope) { const t = tope(); cam.tx = entre(cam.tx, -t, t); cam.ty = entre(cam.ty, -t, t); }
+      cam.z = entre(cam.z, zMin(), ZOOM_MAX);
+      if (!sinTope) { const t = topes(); cam.tx = entre(cam.tx, -t.x, t.x); cam.ty = entre(cam.ty, -t.y, t.y); }
       modo = modo === true ? 'suave' : modo;
       /* antes de pedir una transición, el navegador tiene que haber visto dónde está la página ahora: si el último
          movimiento del dedo y el soltar llegan en el mismo cuadro, sin esto animaría también ese último tramo */
@@ -922,11 +938,11 @@
       capa.classList.toggle('suave', modo === 'suave' && !quieto()); capa.classList.toggle('deriva', modo === 'deriva' && !quieto());
       capa.style.transform = 'translate(' + cam.tx.toFixed(3) + '%, ' + cam.ty.toFixed(3) + '%) scale(' + cam.z.toFixed(4) + ')';
       fijarZoom(!!modo);
-      fijar('cuarto', cam.z < 1.7 ? 'todo' : 'cerca', v => { lienzo.dataset.cuarto = v; });   // de lejos, las calcomanías tienen una zona de toque más grande
-      fijar('toque', cam.z > 1.01 ? 'none' : 'pan-y', v => { lienzo.style.touchAction = v; });   // sin acercar no hay nada que deslizar: el dedo baja la pantalla
-      fijar('menos', cam.z <= 1.01, v => { menos.disabled = v; }); fijar('mas', cam.z >= ZOOM_MAX - .01, v => { mas.disabled = v; });
-      const t = tope();
-      camaras[paginaVista] = { z: cam.z, tx: entre(cam.tx, -t, t), ty: entre(cam.ty, -t, t) };   // cada página recuerda dónde quedó su cámara
+      fijar('cuarto', cam.z * lado < 600 ? 'todo' : 'cerca', v => { lienzo.dataset.cuarto = v; });   // de lejos, las calcomanías tienen una zona de toque más grande
+      const t = topes();
+      fijar('toque', t.x > .01 || t.y > .01 ? 'none' : 'pan-y', v => { lienzo.style.touchAction = v; });   // si la página entra entera no hay nada que deslizar: el dedo baja la pantalla
+      fijar('menos', cam.z <= zMin() + .01, v => { menos.disabled = v; }); fijar('mas', cam.z >= ZOOM_MAX - .01, v => { mas.disabled = v; });
+      camaras[paginaVista] = { z: cam.z, tx: entre(cam.tx, -t.x, t.x), ty: entre(cam.ty, -t.y, t.y) };   // cada página recuerda dónde quedó su cámara
     }
     /* un dedo que cae mientras la cámara todavía se mueve (inercia o lupa) la detiene donde va. Si iba volviendo de
        pasarse del borde, queda en el borde: nunca descansa mostrando un hueco */
@@ -941,8 +957,8 @@
     /* acerca o aleja dejando quieto el punto (px, py) de la pantalla; sin punto, el centro del lienzo */
     function acercar(factor, px, py, suave) {
       const r = lienzo.getBoundingClientRect();
-      const sx = px == null ? 0 : (px - r.left - r.width / 2) / r.width * 100, sy = py == null ? 0 : (py - r.top - r.height / 2) / r.height * 100;
-      const z = entre(cam.z * factor, 1, ZOOM_MAX), k = z / cam.z;
+      const sx = px == null ? 0 : (px - r.left - r.width / 2) / lado * 100, sy = py == null ? 0 : (py - r.top - r.height / 2) / lado * 100;
+      const z = entre(cam.z * factor, zMin(), ZOOM_MAX), k = z / cam.z;
       cam.tx = sx - (sx - cam.tx) * k; cam.ty = sy - (sy - cam.ty) * k; cam.z = z;
       camara(suave);
     }
@@ -969,16 +985,16 @@
       if (e.pointerType === 'mouse' && e.buttons === 0) { punteros.delete(e.pointerId); gesto = null; return; }   // el mouse se soltó fuera del lienzo
       punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (gesto.tipo === 'pellizco' && punteros.size >= 2) {
-        const n = distancia(), r = lienzo.getBoundingClientRect();
-        cam.tx += (n.x - gesto.x) / r.width * 100; cam.ty += (n.y - gesto.y) / r.height * 100;   // los dos dedos también arrastran
+        const n = distancia();
+        cam.tx += (n.x - gesto.x) / lado * 100; cam.ty += (n.y - gesto.y) / lado * 100;   // los dos dedos también arrastran
         acercar(n.d / gesto.d, n.x, n.y);
         Object.assign(gesto, n);
       } else if (gesto.tipo === 'desliza' && gesto.id === e.pointerId) {
         const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
         if (!gesto.activo && Math.hypot(dx, dy) < 5) return;   // un dedo nunca está del todo quieto: menos de 5 px es un toque
         if (!gesto.activo) { gesto.activo = true; paneo = true; try { lienzo.setPointerCapture(e.pointerId); } catch (err) { } }
-        const r = lienzo.getBoundingClientRect(), ahora = performance.now(), tx0 = cam.tx, ty0 = cam.ty;
-        cam.tx = goma(gesto.tx + dx / r.width * 100); cam.ty = goma(gesto.ty + dy / r.height * 100);
+        const t = topes(), ahora = performance.now(), tx0 = cam.tx, ty0 = cam.ty;
+        cam.tx = goma(gesto.tx + dx / lado * 100, t.x); cam.ty = goma(gesto.ty + dy / lado * 100, t.y);
         /* la velocidad del dedo (en % del lienzo por milisegundo), suavizada, para la inercia al soltar */
         const dt = ahora - (gesto.t || ahora);
         if (dt >= 4) { gesto.vx = .6 * (cam.tx - tx0) / dt + .4 * (gesto.vx || 0); gesto.vy = .6 * (cam.ty - ty0) / dt + .4 * (gesto.vy || 0); gesto.t = ahora; }
@@ -997,7 +1013,7 @@
         if (g.tipo === 'desliza' && g.activo) {
           /* al soltar con impulso la página sigue un poco y frena sola; si quedó pasada del borde, vuelve */
           const rapido = g.t && performance.now() - g.t < 90 && Math.hypot(g.vx || 0, g.vy || 0) > .03 && !quieto();
-          const t = tope(), pasada = Math.abs(cam.tx) > t + .01 || Math.abs(cam.ty) > t + .01;
+          const t = topes(), pasada = Math.abs(cam.tx) > t.x + .01 || Math.abs(cam.ty) > t.y + .01;
           if (rapido) { cam.tx += g.vx * 240; cam.ty += g.vy * 240; }
           camara(rapido ? 'deriva' : pasada ? 'suave' : false);   // sin impulso y dentro del borde: se queda donde la dejó el dedo
         } else fijarZoom(true);
@@ -1005,7 +1021,7 @@
     };
     lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
     lienzo.addEventListener('wheel', e => {
-      if (e.deltaY > 0 && cam.z <= 1.01) return;   // ya está lejos del todo: la rueda baja la pantalla
+      if (e.deltaY > 0 && cam.z <= zMin() + .01) return;   // ya está lejos del todo: la rueda baja la pantalla
       e.preventDefault();
       acercar(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY);
     }, { passive: false });
@@ -1182,7 +1198,7 @@
       if (!pg.tengo) { tienda(pg.id); return; }
       if (id === paginaVista) return;
       paginaVista = id; elegir(null); amigoActivo = null;
-      Object.assign(cam, camaras[id] || { z: 1, tx: 0, ty: 0 });
+      Object.assign(cam, camaras[id] || inicial(id));
       fondo.src = pg.img; titulo.textContent = pg.nombre;
       selector.querySelectorAll('.pagina-album').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pagina === id)));
       pintar(); camara(); fijarZoom(true);   // de una página a otra no hay viaje de cámara: la página nueva aparece
@@ -1190,17 +1206,28 @@
     }
     const cabecera = el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), titulo, fichas().children[1]);
     function pintarMonedas() { cabecera.replaceChild(fichas().children[1], cabecera.lastChild); }
-    llenar(p,
-      cabecera, selector, lienzo,
+    /* el marco toma todo el alto libre; el lápiz, las lupas y las herramientas flotan encima del dibujo (así, elegir una
+       calcomanía no achica el lienzo) */
+    const marco = el('div', { class: 'casa-marco' }, lienzo,
       el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, menos, mas)),
-      herramientas,
-      el('h2', { class: 'seccion-titulo', style: 'margin:8px 2px 6px', text: 'Mis calcomanías' }), bandeja,
+      herramientas);
+    llenar(p,
+      cabecera, selector, marco,
+      el('h2',{ class: 'seccion-titulo', style: 'margin:8px 2px 6px', text: 'Mis calcomanías' }), bandeja,
       el('div', { class: 'casa-acciones' },
         puff('🧺 Tienda', 'rosa', () => tienda(paginaVista !== 'casa' ? paginaVista : null)),
-        puff('📸 Compartir', 'cielo', () => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
-          id => tamBase(id, paginaVista), pags.find(x => x.id === paginaVista)))));
+        puff('📸 Compartir', 'cielo', () => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
+          id => tamBase(id, paginaVista), pags.find(x => x.id === paginaVista), vistaActual()))));
+    /* el pedazo de la página que se ve ahora (de 0 a 1): se comparte eso, de cerca, y no la página entera de lejos */
+    function vistaActual() {
+      const u = (d, t) => entre(.5 + (d / lado - t / 100) / cam.z, 0, 1);
+      return { x0: u(-W / 2, cam.tx), x1: u(W / 2, cam.tx), y0: u(-H / 2, cam.ty), y1: u(H / 2, cam.ty) };
+    }
     ir('casita');
+    medir(); Object.assign(cam, camaras[paginaVista] || inicial(paginaVista));
     pintar(); camara();
+    /* si cambia el alto libre (celular girado, ventana más chica), la página vuelve a cubrir el lienzo */
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!lienzo.isConnected) return; medir(); camara(false); }).observe(lienzo);
   }
   const nombreItem = id => id.startsWith('amigo-') ? (estado.catalogo.personajes.find(a => a.id === id.slice(6)) || {}).nombre || id : (itemDe(id) || {}).nombre || id;
 

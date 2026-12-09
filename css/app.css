@@ -66,6 +66,11 @@ body::before {
     radial-gradient(80% 50% at 50% 100%, rgba(232, 116, 42, .14), transparent 65%),
     radial-gradient(100% 60% at 0% 0%, rgba(120, 149, 166, .10), transparent 60%);
 }
+/* 8-dic-2026 (revisión de detalles): lo que dibuja el navegador también lleva los colores del cuento. Las barras de
+   desplazamiento grises con flechas de Windows (tienda, vestidor, biblioteca) se veían caseras al compartir pantalla. */
+* { scrollbar-width: thin; scrollbar-color: var(--wood-soft) transparent; }
+::selection { background: var(--ochre-soft); color: var(--ink); }
+input, textarea { caret-color: var(--wood); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 :focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; border-radius: 12px; }
@@ -335,7 +340,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 
 /* ---------- Casita, tienda y logros ---------- */
 .cabecera { display: flex; align-items: center; gap: 10px; min-height: 52px; }
-.cabecera h1 { font-size: 1.5rem; flex: 1; }
+.cabecera h1 { font-size: clamp(1.2rem, 5.4vw, 1.5rem); flex: 1; text-wrap: balance; }   /* 8-dic: «Tienda del bosque» se partía a 390 px */
 .casa { position: relative; border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra-papel); background: var(--paper-deep); aspect-ratio: 1000 / 718; flex: none; }
 .casa > img { width: 100%; height: 100%; object-fit: cover; }
 :root[data-hora="noche"] .casa > img { filter: brightness(.7) sepia(.2); }
@@ -345,9 +350,16 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .visitas .amigos { width: 100%; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
 .visitas p { margin: 0; font-size: 1.3rem; color: var(--ink-soft); }
 /* Casa de muñecas vista desde arriba: la capa (imagen + lugares) se acerca al cuarto elegido */
-.casa-arriba { aspect-ratio: 1; margin: 0 auto; width: min(100%, max(300px, 52dvh)); background: var(--cream); }
-/* la cámara (16-nov-2026): sigue al dedo sin transición; solo los botones de lupa la mueven con suavidad */
-.casa-capa { position: absolute; inset: 0; transform-origin: 50% 50%; }
+/* 8-dic: el dibujo llena todo el alto libre y se ve de cerca (antes era un cuadrado chico); la página cuadrada cubre el
+   lienzo y se recorre con el dedo. El lápiz, las lupas y las herramientas flotan encima */
+.casa-marco { position: relative; flex: 1 1 0; min-height: 240px; }
+.casa-arriba { position: absolute; inset: 0; aspect-ratio: auto; background: var(--cream); }
+.casa-marco > .controles-album { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; pointer-events: none; }
+.casa-marco > .herramientas-calco { position: absolute; left: 10px; right: 10px; top: 10px; margin: 0; pointer-events: none; }
+.casa-marco .btn-icono { pointer-events: auto; }
+/* la cámara (16-nov-2026): sigue al dedo sin transición; solo los botones de lupa la mueven con suavidad. Su tamaño y
+   lugar los pone medir() en app.js */
+.casa-capa { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 50%; }
 .casa-capa.suave { transition: transform 240ms var(--ease-out); }
 .casa-capa.deriva { transition: transform 480ms var(--ease-out); }   /* la inercia al soltar: un dedo que cae la detiene (detener() en app.js) */
 .casa-arriba { cursor: grab; }
@@ -382,7 +394,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .controles-album { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
 .zoom-album { display: inline-flex; gap: 8px; }
 .controles-album .btn-icono { color: var(--ink); }
-.controles-album .btn-icono:disabled { opacity: .4; }
+.controles-album .btn-icono:disabled { opacity: .55; }
 .lapiz { transition: transform 140ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease; }
 .lapiz[aria-pressed="true"] { background: var(--ochre-strong); box-shadow: 0 0 0 3px var(--ochre-soft), var(--sombra-papel); }
 .calco-bandeja.regalo.armado { box-shadow: 0 0 0 3px var(--ochre-strong), var(--sombra-papel); }
@@ -442,10 +454,16 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .mejora-arte .sello { width: 42px; height: 42px; font-size: 1.35rem; right: -8px; bottom: 0; filter: none; background: var(--ochre-soft); }
 .premio.mejora .precio { font-size: 1.2rem; }
 .pista-casa { text-align: center; font-size: 1.35rem; margin: 10px 0 0; color: var(--ink-soft); }
-.casa-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.casa-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: auto; padding-top: 14px; }   /* 8-dic: abajo, como «Ver mi casita» en la tienda; antes dejaba un hueco vacío debajo */
 .lista-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 2px 12px; }
 .pestanas { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; flex: none; }
 .pestanas::-webkit-scrollbar { display: none; }
+/* 8-dic-2026: las tiras que se deslizan de lado (pestañas de la tienda, páginas del álbum, calcomanías) ya no se cortan en
+   seco en el borde: se desvanecen, y el espacio del final deja la última limpia cuando se llega a ella. */
+.pestanas:not(.cuartos), .paginas-album, .bandeja-fila {
+  padding-right: 28px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
 .pestana { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 44px; background: var(--surface); box-shadow: var(--sombra-papel); font-weight: 800; white-space: nowrap; }
 .pestana[aria-pressed="true"] { background: var(--ochre-strong); color: var(--cream); }   /* 5.3:1 */
 .tienda { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
@@ -590,7 +608,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .entrada { align-items: center; justify-content: center; text-align: center; gap: 18px; }
 .entrada .portada { width: min(86vw, 420px); border-radius: 50% 50% 28px 28px / 38% 38% 28px 28px; overflow: hidden; box-shadow: var(--sombra-papel); }
 .entrada h1 { font-size: clamp(2rem, 8vw, 2.8rem); }
-.entrada h1 span { display: block; font-family: var(--f-hand); color: var(--ochre-deep); font-size: .7em; }
+.entrada h1 span { display: block; font-family: var(--f-hand); color: var(--label-ochre); font-size: .7em; }   /* 8-dic: ochre-deep daba 3,8:1 */
 .entrada p { margin: 0; color: var(--ink-soft); max-width: 30ch; }
 .entrada .puff { width: min(100%, 320px); }
 .cargando { font-family: var(--f-hand); font-size: 1.5rem; color: var(--ink-soft); }
@@ -623,6 +641,17 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
   .pantalla { padding-left: 24px; padding-right: 24px; }
   .heroe { height: min(32dvh, 260px); }
 }
+@media (max-height: 660px) {   /* 8-dic: a 320 × 640 la práctica bajaba 39 px; el pentagrama cede, nunca los botones */
+  .escenario { min-height: 0; gap: 10px; padding-top: 4px; }
+  .pentagrama { min-height: 120px; }
+  .pentagrama svg { max-height: 21dvh; }
+  .paginas-album { padding-bottom: 4px; }
+  #casita .seccion-titulo { margin: 2px 0 2px; }
+  .casa-acciones { padding-top: 6px; }
+  .bandeja-fila { padding-bottom: 2px; }
+}
+/* 8-dic: a 320 px el 📷 de «Compartir» se iba a otra línea y el botón quedaba más alto que «Tienda» */
+.casa-acciones .puff .cara { white-space: nowrap; padding-inline: 10px; }
 @media (max-height: 640px) {
   .heroe { height: 19dvh; }
   .burbuja { font-size: 1.1rem; padding: 6px 10px; }
@@ -752,6 +781,15 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 
 /* Lectura en voz alta en celulares chicos (7-nov): el cuadro no se sale de la pantalla y nada lo ensancha */
 dialog.lh { max-width: calc(100vw - 16px); box-sizing: border-box; }
+/* 8-dic-2026 (revisión de detalles): la lectura hablada viene del sitio con botones planos y la barra azul del
+   navegador; en el bosque lleva su ropa: botones de papel con relieve de madera, el principal en musgo, y la barra verde.
+   Se viste aquí y no en js/motores/lectura.js, que es copia del sitio. */
+input[type="range"] { accent-color: var(--moss); }
+dialog.lh::backdrop { background: var(--velo); }
+dialog.lh button { border-radius: 16px; border-color: var(--line); background: var(--cream); box-shadow: 0 3px 0 var(--wood-soft); transition: transform 140ms var(--ease-out); }
+dialog.lh button.lh-ppal { background: var(--moss); border-color: var(--moss-deep); color: var(--cream); box-shadow: 0 4px 0 var(--moss-deep); }
+dialog.lh button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-soft); transition-duration: 60ms; }
+dialog.lh button.lh-ppal:active { box-shadow: 0 2px 0 var(--moss-deep); }
 dialog.lh .lh-in > * { min-width: 0; }
 dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
 

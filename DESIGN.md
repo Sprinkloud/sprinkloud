@@ -68,6 +68,13 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
   - **Rosa y cielo:** sus caras de botón usan los tonos `-strong` (5,0:1).
   - **De día:** la etiqueta de etapa es `label-ochre` y la racha, `fire-text`. De noche vuelven al ocre y al fuego, que ya contrastan.
   - **Los colores claros** (`ochre`, `rose`, `sky`) quedan para rellenos sin texto: medallas, zonas del camino y fogata.
+- **Lo que dibuja el navegador también va con el cuento** (revisión del 8-dic-2026):
+  - barras de desplazamiento finas color `wood-soft`;
+  - la selección de texto en `ochre-soft`;
+  - el cursor de escribir en `wood`;
+  - las barras deslizables (velocidad) en musgo.
+  - Las tiras que se deslizan de lado (pestañas de la tienda, páginas del álbum, calcomanías) se desvanecen en el borde derecho, en vez de cortarse en seco.
+- **Botones parejos:** los botones que van lado a lado miden lo mismo. Un emoji nunca baja solo a otra línea: va pegado a su palabra con un espacio que no se corta.
 - **Todo color es un token** de `:root`. La hoja de práctica tiene su propia tinta de imprenta (`--hoja-*`). El pentagrama y la hoja son papel: siempre claros (`--papel-claro`), también de noche, sin filtros, porque invertidos no se leían bien (pedido de la dueña, 29-oct).
 - **Un protagonista por pantalla:** el camino, la pregunta, la fogata del final o la casita.
 - **Sin scroll en las pantallas principales.**
@@ -81,6 +88,7 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 - **Día y noche, por la hora real.**
   - De 19:00 a 6:00 el papel se oscurece, aparecen luciérnagas y la fogata ilumina desde abajo. El pentagrama y la hoja de práctica siguen claros.
   - Los colores de noche están en `:root[data-hora="noche"]`.
+- **La casita y los mapas se ven de cerca** (la dueña, 8-dic): el dibujo llena todo el alto libre de la pantalla y se abre ya acercado; para verlo entero se aleja con la lupa o con dos dedos. El lápiz, las lupas y las herramientas flotan sobre el dibujo. «Compartir» manda lo que se ve, no la página entera de lejos.
 - **La casita es un lienzo de calcomanías:**
   - cada dibujo con todos sus colores (recorte con rembg) y un borde blanco de pegatina dibujado en la imagen (`herramientas/arte.py`, 7 px) más una sola sombra suave de CSS; antes eran 5 `drop-shadow`, que pesaban en cada zoom;
   - en «Toda la casa» tocar una calcomanía acerca la cámara a su cuarto; ahí se arrastra;

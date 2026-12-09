@@ -144,16 +144,24 @@ window.Compartir = (function () {
       const c = await lienzo(async g => { redondo(g, img, W / 2, 720, 330, .3); textos(g, '¡Llegó un amigo a mi bosque!', nombre, 1200); });
       enviar(c, '¡' + nombre + ' llegó a mi bosque de Sprinkloud por practicar música! 🌲🎶', 'mi-amigo');
     },
-    /* pagina: la página del álbum que se comparte ({id, nombre, img}); sin ella, la casita */
-    async casa(estado, POS, EMOJI, IMAGENES, tamBase, pagina) {
+    /* pagina: la página del álbum que se comparte ({id, nombre, img}); sin ella, la casita.
+       vista (8-dic, la dueña: «se comparte el mapa en el tamaño en el que está… porque al compartir de lejos no se
+       aprecia»): el pedazo de la página que se ve en la pantalla, {x0, y0, x1, y1} de 0 a 1. Sin ella, la página entera */
+    async casa(estado, POS, EMOJI, IMAGENES, tamBase, pagina, vista) {
       const pg = pagina || { id: 'casa', img: 'assets/ilustraciones/casa-vacia.webp' };
+      const v = vista || { x0: 0, y0: 0, x1: 1, y1: 1 }, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
       const fondo = await cargar(pg.img);
       const c = await lienzo(async g => {
-        const x0 = 60, y0 = 330, w = W - 120, h = w;   // la casa vista desde arriba es cuadrada
-        g.save(); roundRect(g, x0, y0, w, h, 48); g.clip(); if (fondo) g.drawImage(fondo, x0, y0, w, h);
+        /* el cuadro toma la forma de lo que se ve (alto en un celular, ancho en la computadora), hasta 960 de ancho y
+           1000 de alto, para que el título y el logo sigan entrando debajo */
+        const k0 = Math.min(960 / vw, 1000 / vh), w = vw * k0, h = vh * k0, x0 = (W - w) / 2, y0 = 330;
+        const lado = w / vw;   // el lado de la página entera, a la escala de la tarjeta
+        g.save(); roundRect(g, x0, y0, w, h, 48); g.clip();
+        g.fillStyle = '#FFFDF8'; g.fillRect(x0, y0, w, h);
+        if (fondo) g.drawImage(fondo, x0 - v.x0 * lado, y0 - v.y0 * lado, lado, lado);
         const casa = estado.juego.casa;
         for (const id of Object.keys(casa).filter(id => (casa[id].e || 'casa') === pg.id).sort((a, b) => casa[a].z - casa[b].z)) {
-          const k = casa[id], s = w * tamBase(id, pg.id) * k.s / 100, cx = x0 + w * k.x / 100, cy = y0 + h * k.y / 100;
+          const k = casa[id], s = lado * tamBase(id, pg.id) * k.s / 100, cx = x0 + lado * (k.x / 100 - v.x0), cy = y0 + lado * (k.y / 100 - v.y0);
           g.save(); g.translate(cx, cy); if (k.f) g.scale(-1, 1);
           const im = IMAGENES.has(id) ? await cargar('assets/arte/' + id + '.webp') : null;
           if (im) g.drawImage(im, -s / 2, -s / 2, s, s);
@@ -162,7 +170,7 @@ window.Compartir = (function () {
         }
         g.restore(); g.textBaseline = 'alphabetic';
         g.lineWidth = 14; g.strokeStyle = '#FFFDF8'; roundRect(g, x0, y0, w, h, 48); g.stroke();
-        textos(g, pg.id === 'casa' ? 'La casita de mi osito' : pg.nombre + ' de mi bosque', '🔥 ' + estado.juego.racha + ' días · 🏅 ' + estado.juego.insignias.length + ' insignias', y0 + h + 120);
+        textos(g, pg.id === 'casa' ? 'La casita de mi osito' : pg.nombre + ' de mi bosque', '🔥 ' + estado.juego.racha + (estado.juego.racha === 1 ? ' día' : ' días') + ' · 🏅 ' + estado.juego.insignias.length + (estado.juego.insignias.length === 1 ? ' insignia' : ' insignias'), y0 + h + 120);
       });
       enviar(c, '¡Mira la casita que decoré en el bosque de Sprinkloud practicando música! 🏡🎶', 'mi-casita');
     }

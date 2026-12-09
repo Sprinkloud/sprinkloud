@@ -80,7 +80,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       const durante = capa.style.getPropertyValue('--zoom'); await espera(200);
       o.zoomVar = { durante, despues: capa.style.getPropertyValue('--zoom'), z: zoomDe().toFixed(2) };
       // el borde cede como una goma mientras el dedo tira, y al soltar la página vuelve a su tope
-      const txDe = () => Number((cam().match(/translate\(([-\d.]+)%/) || [])[1]), topeAhora = (zoomDe() - 1) * 50;
+      const txDe = () => Number((cam().match(/translate\(([-\d.]+)%/) || [])[1]), topeAhora = Math.max(0, (zoomDe() - q.width / capa.offsetWidth) * 50);   // 8-dic: la página (de lado capa.offsetWidth) cubre el lienzo
       pe(img, 'pointerdown', cx, cy); for (let i = 1; i <= 6; i++) pe(img, 'pointermove', cx + i * q.width, cy);   // un tirón más largo que toda la página
       const tirando = txDe(); pe(img, 'pointerup', cx + 6 * q.width, cy); await espera(450);
       o.goma = { tope: +topeAhora.toFixed(1), tirando: +tirando.toFixed(1), suelta: +txDe().toFixed(1) };
@@ -118,7 +118,12 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       await espera(2500 * 5 + 1500);   // llegan todas las respuestas, en orden
       const g = JSON.parse(localStorage.getItem('bosque-demo'));
       o.guardado = { pedidos: pedidos.join(), mejoras: g.extras.mejoras.join(), despensa: JSON.stringify(g.extras.despensa || {}), cojines: g.inventario.includes('cojines'), malvaviscos: g.malvaviscos, enPantalla: dinero() };
-      // el lago: se ve entero y su cámara es otra
+      // compartir lleva el pedazo que se ve (8-dic): se atrapa lo que recibe la tarjeta
+      const compartirReal = window.Compartir.casa; let recibido = null; window.Compartir.casa = (...a) => { recibido = a; };
+      [...document.querySelectorAll('#casita .puff')].find(b => b.textContent.includes('Compartir')).click(); window.Compartir.casa = compartirReal;
+      o.vista = recibido && recibido[6];
+      o.lienzoAlto = Math.round(document.querySelector('.casa-arriba').getBoundingClientRect().height / innerHeight * 100);
+      // el lago: se abre acercado y su cámara es otra
       [...document.querySelectorAll('.pagina-album')].find(b => b.dataset.pagina === 'lago').click(); await espera(400);
       o.lago = cam() + ' · ' + lienzo.isConnected + ' · ' + document.querySelector('.casa-arriba').style.touchAction;
       [...document.querySelectorAll('.pagina-album')].find(b => b.dataset.pagina === 'casa').click(); await espera(400);
@@ -126,7 +131,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       return o;
     });
     ok(r.pestanas === 0 && r.controles.join() === 'Mover las calcomanías,Alejar,Acercar', 'sin etiquetas de cuartos: lápiz y dos lupas', r.controles);
-    ok(r.miniaturas.join() === 'casa-vacia-mini.webp,escenario-lago-mini.webp', 'el selector de páginas usa miniaturas', r.miniaturas);
+    ok(r.miniaturas.slice(0, 2).join() === 'casa-vacia-mini.webp,escenario-lago-mini.webp' && r.miniaturas.every(m => /-mini\.webp$/.test(m)), 'el selector de páginas usa miniaturas', r.miniaturas);
     ok(r.lapizTrasAmigo === 'false' && r.lapizTrasCosa === 'true' && r.elegidaTrasCosa === 'piano-madera', 'pegar un amigo no enciende el lápiz; pegar una cosa sí, y queda elegida', [r.lapizTrasAmigo, r.lapizTrasCosa, r.elegidaTrasCosa]);
     ok(!r.saleConHerramientas.length && !r.chicos.length, 'con las herramientas a la vista nada se sale y los botones miden 44 px o más', [r.saleConHerramientas, r.chicos]);
     ok(r.lapizApagado === 'false · elegidas 0', 'al apagar el lápiz no queda nada elegido', r.lapizApagado);
@@ -137,7 +142,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
     ok(r.zoomVar.despues === r.zoomVar.z, 'la variable --zoom queda al día cuando el gesto descansa', r.zoomVar);
     ok(r.goma.tirando > r.goma.tope + 1 && r.goma.tirando < r.goma.tope + 12 && Math.abs(r.goma.suelta - r.goma.tope) < .2, 'el borde cede como una goma y la página vuelve al soltar', r.goma);
     ok(r.inercia.detenida < r.inercia.alSoltar - 1 && Math.abs(r.inercia.quieta - r.inercia.detenida) < .6, 'al soltar con impulso la página sigue andando, y un dedo la detiene donde va', r.inercia);
-    ok(/scale\(1\.95/.test(r.lupa) && r.desliza && /scale\((2|3|4)/.test(r.pellizco), 'la lupa acerca, un dedo desliza y dos dedos acercan más', [r.lupa, r.pellizco]);
+    ok((z => Math.abs(z[1] / z[0] - 1.5) < .01)((r.lupa.match(/scale\(([\d.]+)\)/g) || []).map(x => Number(x.slice(6, -1)))) && r.desliza && /scale\((2|3|4)/.test(r.pellizco), 'la lupa acerca, un dedo desliza y dos dedos acercan más', [r.lupa, r.pellizco]);
     ok(r.pianoQuieto && r.camaraSigue && r.pianoCallado, 'jugar: arrastrar desde el piano desliza la cámara; el piano no se mueve ni suena', [r.pianoQuieto, r.camaraSigue, r.pianoCallado]);
     ok(r.ositoSeMueve && r.camaraQuieta, 'jugar: el osito sí se mueve, y la cámara se queda quieta', [r.ositoSeMueve, r.camaraQuieta]);
     ok(!r.sale.length, 'nada se sale de la pantalla (' + r.alto + ')', r.sale);
@@ -147,7 +152,9 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
     ok(r.compra.cobro === 25 && /tuya/.test(r.compra.tarjeta) && r.enBandeja && r.relojSigue, 'sin esperas: comprar se ve al instante y la calcomanía ya está en la bandeja', [r.compra, r.enBandeja, r.relojSigue]);
     ok(r.guardado.pedidos === 'usar,dar,mejorar,comprar' || r.guardado.pedidos === 'usar,dar,mejorar,guardarCasa,comprar' || /^usar,dar,(guardarCasa,)?mejorar,(guardarCasa,)?comprar/.test(r.guardado.pedidos), 'los pedidos salen por detrás y en orden', r.guardado.pedidos);
     ok(/tetera/.test(r.guardado.mejoras) && /reloj-cuco/.test(r.guardado.mejoras) && r.guardado.despensa === '{}' && r.guardado.cojines && r.guardado.malvaviscos === r.guardado.enPantalla, 'al llegar las respuestas, lo guardado es igual a lo que se ve', r.guardado);
-    ok(/scale\(1\)/.test(r.lago) && /pan-y/.test(r.lago) && /scale\((2|3|4)/.test(r.casaRecuerda), 'el lago se ve entero y la casita recuerda dónde quedó su cámara', [r.lago, r.casaRecuerda]);
+    ok(/scale\(1\.4\)/.test(r.lago) && /none$/.test(r.lago) && /scale\((2|3|4)/.test(r.casaRecuerda), 'el lago se abre acercado y la casita recuerda dónde quedó su cámara', [r.lago, r.casaRecuerda]);
+    ok(r.vista && r.vista.x1 - r.vista.x0 < .9 && r.vista.y1 - r.vista.y0 < .9 && r.vista.x0 >= 0 && r.vista.y1 <= 1, 'compartir lleva el pedazo que se ve, de cerca', r.vista);
+    ok(r.lienzoAlto >= 45, 'el dibujo ocupa el alto libre (' + r.lienzoAlto + ' % de la pantalla)', r.lienzoAlto);
     ok(!errores.length, 'sin errores de JavaScript', errores);
     await ctx.close();
   }
