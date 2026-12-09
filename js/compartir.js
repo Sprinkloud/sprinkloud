@@ -145,34 +145,82 @@ window.Compartir = (function () {
       enviar(c, '¡' + nombre + ' llegó a mi bosque de Sprinkloud por practicar música! 🌲🎶', 'mi-amigo');
     },
     /* pagina: la página del álbum que se comparte ({id, nombre, img}); sin ella, la casita.
-       vista (8-dic, la dueña: «se comparte el mapa en el tamaño en el que está… porque al compartir de lejos no se
-       aprecia»): el pedazo de la página que se ve en la pantalla, {x0, y0, x1, y1} de 0 a 1. Sin ella, la página entera */
+       vista: el pedazo de la página que se ve en la pantalla, {x0, y0, x1, y1} de 0 a 1 (8-dic, la dueña: «se comparte
+       el mapa en el tamaño en el que está… porque al compartir de lejos no se aprecia»). Sin ella, la página entera.
+       Como la portada de un juego (8-dic, la dueña: «que la imagen llene la tarjeta… las letras sobre la imagen… que dé
+       ganas de jugar»): el dibujo cubre los 1080 × 1920 sin marco, el nombre del bosque arriba y el lugar abajo, cada uno
+       sobre una franja del mismo dibujo difuminada (como las portadas de Candy Crush o Westland Survival: el estilo del
+       juego se mantiene). Primero probé letras con borde de madera y relleno dorado: «feísima esa tipografía». Los
+       textos quedan dentro de la zona segura de las historias de Instagram (250 px arriba y abajo) */
     async casa(estado, POS, EMOJI, IMAGENES, tamBase, pagina, vista) {
       const pg = pagina || { id: 'casa', img: 'assets/ilustraciones/casa-vacia.webp' };
       const v = vista || { x0: 0, y0: 0, x1: 1, y1: 1 }, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
-      const fondo = await cargar(pg.img);
-      const c = await lienzo(async g => {
-        /* el cuadro toma la forma de lo que se ve (alto en un celular, ancho en la computadora), hasta 960 de ancho y
-           1000 de alto, para que el título y el logo sigan entrando debajo */
-        const k0 = Math.min(960 / vw, 1000 / vh), w = vw * k0, h = vh * k0, x0 = (W - w) / 2, y0 = 330;
-        const lado = w / vw;   // el lado de la página entera, a la escala de la tarjeta
-        g.save(); roundRect(g, x0, y0, w, h, 48); g.clip();
-        g.fillStyle = '#FFFDF8'; g.fillRect(x0, y0, w, h);
-        if (fondo) g.drawImage(fondo, x0 - v.x0 * lado, y0 - v.y0 * lado, lado, lado);
-        const casa = estado.juego.casa;
-        for (const id of Object.keys(casa).filter(id => (casa[id].e || 'casa') === pg.id).sort((a, b) => casa[a].z - casa[b].z)) {
-          const k = casa[id], s = lado * tamBase(id, pg.id) * k.s / 100, cx = x0 + lado * (k.x / 100 - v.x0), cy = y0 + lado * (k.y / 100 - v.y0);
-          g.save(); g.translate(cx, cy); if (k.f) g.scale(-1, 1);
-          const im = IMAGENES.has(id) ? await cargar('assets/arte/' + id + '.webp') : null;
-          if (im) g.drawImage(im, -s / 2, -s / 2, s, s);
-          else { g.font = (s * .8) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EMOJI[id] || '✨', 0, 0); }
-          g.restore();
-        }
-        g.restore(); g.textBaseline = 'alphabetic';
-        g.lineWidth = 14; g.strokeStyle = '#FFFDF8'; roundRect(g, x0, y0, w, h, 48); g.stroke();
-        textos(g, pg.id === 'casa' ? 'La casita de mi osito' : pg.nombre + ' de mi bosque', '🔥 ' + estado.juego.racha + (estado.juego.racha === 1 ? ' día' : ' días') + ' · 🏅 ' + estado.juego.insignias.length + (estado.juego.insignias.length === 1 ? ' insignia' : ' insignias'), y0 + h + 120);
-      });
-      enviar(c, '¡Mira la casita que decoré en el bosque de Sprinkloud practicando música! 🏡🎶', 'mi-casita');
+      /* la ventana de la página que va en la tarjeta (forma 9:16): a medio camino entre recortar los lados de lo que se ve
+         y alejarse para que entre todo su ancho, centrada en lo que se ve y sin salirse de la página */
+      const A = W / H;
+      let ah = Math.min(1, Math.max(vh, Math.sqrt(vh * vw / A))), aw = ah * A;
+      if (aw > 1) { aw = 1; ah = aw / A; }
+      const cx0 = (v.x0 + v.x1) / 2, cy0 = (v.y0 + v.y1) / 2;
+      const wx = Math.min(Math.max(cx0 - aw / 2, 0), 1 - aw), wy = Math.min(Math.max(cy0 - ah / 2, 0), 1 - ah);
+      const lado = W / aw;   // el lado de la página entera, a la escala de la tarjeta
+      const [fondo] = await Promise.all([cargar(pg.img), document.fonts.ready]);
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.fillStyle = '#F6F0E2'; g.fillRect(0, 0, W, H);
+      if (fondo) g.drawImage(fondo, -wx * lado, -wy * lado, lado, lado);
+      /* las calcomanías, con la misma sombra suave que en la app */
+      const casa = estado.juego.casa;
+      for (const id of Object.keys(casa).filter(id => (casa[id].e || 'casa') === pg.id).sort((a, b) => casa[a].z - casa[b].z)) {
+        const k = casa[id], s = lado * tamBase(id, pg.id) * k.s / 100, cx = lado * (k.x / 100 - wx), cy = lado * (k.y / 100 - wy);
+        if (cx + s < 0 || cx - s > W || cy + s < 0 || cy - s > H) continue;
+        g.save(); g.translate(cx, cy); if (k.f) g.scale(-1, 1);
+        g.shadowColor = 'rgba(58, 40, 20, .35)'; g.shadowBlur = s * .05; g.shadowOffsetY = s * .03;
+        const im = IMAGENES.has(id) ? await cargar('assets/arte/' + id + '.webp') : null;
+        if (im) g.drawImage(im, -s / 2, -s / 2, s, s);
+        else { g.font = (s * .8) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EMOJI[id] || '✨', 0, 0); }
+        g.restore();
+      }
+      /* franjas difuminadas (la dueña, 8-dic: «un fondo difuminado para poner las letras encima y no se pierda el
+         estilo»): el mismo dibujo, borroso y aclarado como papel, que se funde con la imagen en sus bordes. El borroso se
+         hace achicando y agrandando (funciona en todos los navegadores, también donde el canvas no tiene filter) */
+      const borroso = document.createElement('canvas'); borroso.width = W; borroso.height = H;
+      const bg = borroso.getContext('2d'), chico = document.createElement('canvas');
+      chico.width = Math.round(W / 18); chico.height = Math.round(H / 18);
+      const cg = chico.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(c, 0, 0, chico.width, chico.height);
+      bg.imageSmoothingQuality = 'high'; bg.drawImage(chico, -8, -8, W + 16, H + 16);
+      bg.fillStyle = 'rgba(255, 251, 240, .62)'; bg.fillRect(0, 0, W, H);
+      const franja = (y0, y1, pluma) => {
+        const f = document.createElement('canvas'); f.width = W; f.height = H;
+        const fg = f.getContext('2d'); fg.drawImage(borroso, 0, 0);
+        fg.globalCompositeOperation = 'destination-in';
+        const gr = fg.createLinearGradient(0, y0, 0, y1), p = pluma / (y1 - y0);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(p, 'rgba(0,0,0,1)'); gr.addColorStop(1 - p, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        fg.fillStyle = gr; fg.fillRect(0, y0, W, y1 - y0);
+        g.drawImage(f, 0, 0);
+      };
+      franja(150, 720, 170); franja(1300, 1800, 150);
+      /* las letras como en la portada de la app: «El bosque de» a mano en ocre y «Sprinkloud» en Fraunces musgo, sin
+         bordes ni brillos; solo un halo de papel que las despega del fondo */
+      const linea = (texto, y, fuente, color, max) => {
+        g.font = fuente; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        const ancho = g.measureText(texto).width, k = ancho > max ? max / ancho : 1;
+        g.save(); g.translate(W / 2, y); g.scale(k, k);
+        g.shadowColor = 'rgba(255, 251, 240, .9)'; g.shadowBlur = 18; g.fillStyle = color; g.fillText(texto, 0, 0);
+        g.restore();
+      };
+      linea('El bosque de', 380, '600 96px Caveat, cursive', '#7E5A1A', 900);
+      linea('Sprinkloud', 560, '600 200px Fraunces, Georgia, serif', '#48592F', 960);
+      const lugar = pg.id === 'casa' ? 'La casita de mi osito' : pg.nombre + ' de mi bosque';
+      linea(lugar, 1490, '600 96px Fraunces, Georgia, serif', '#3A3128', 960);
+      /* la racha y las insignias, en una pastilla de papel como las fichas de la app */
+      const jg = estado.juego, n = jg.insignias.length;
+      const dato = '🔥 ' + jg.racha + (jg.racha === 1 ? ' día' : ' días') + '   🏅 ' + n + (n === 1 ? ' insignia' : ' insignias');
+      g.font = '800 50px "Nunito Sans", system-ui, sans-serif';
+      const pw = g.measureText(dato).width + 96, ph = 96, px = (W - pw) / 2, py = 1550;
+      g.save(); g.shadowColor = 'rgba(58, 40, 20, .25)'; g.shadowBlur = 20; g.shadowOffsetY = 8;
+      roundRect(g, px, py, pw, ph, ph / 2); g.fillStyle = '#FFFDF5'; g.fill(); g.restore();
+      g.fillStyle = '#3A3128'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(dato, W / 2, py + ph / 2 + 3); g.textBaseline = 'alphabetic';
+      enviar(c, '¡Mira ' + (pg.id === 'casa' ? 'la casita que decoré' : pg.nombre.toLowerCase() + ' que decoré') + ' en el bosque de Sprinkloud practicando música! 🏡🎶', 'mi-casita');
     }
   };
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }

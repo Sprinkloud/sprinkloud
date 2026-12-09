@@ -88,7 +88,7 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 - **Día y noche, por la hora real.**
   - De 19:00 a 6:00 el papel se oscurece, aparecen luciérnagas y la fogata ilumina desde abajo. El pentagrama y la hoja de práctica siguen claros.
   - Los colores de noche están en `:root[data-hora="noche"]`.
-- **La casita y los mapas se ven de cerca** (la dueña, 8-dic): el dibujo llena todo el alto libre de la pantalla y se abre ya acercado; para verlo entero se aleja con la lupa o con dos dedos. El lápiz, las lupas y las herramientas flotan sobre el dibujo. «Compartir» manda lo que se ve, no la página entera de lejos.
+- **La casita y los mapas se ven de cerca** (la dueña, 8-dic): el dibujo llena todo el alto libre de la pantalla y se abre ya acercado; para verlo entero se aleja con la lupa o con dos dedos. El lápiz, las lupas y las herramientas flotan sobre el dibujo. «Compartir» manda lo que se ve, no la página entera de lejos, como la portada de un juego: el dibujo llena la tarjeta y encima van «El bosque de Sprinkloud» (como en la portada de la app: a mano en ocre y Fraunces musgo) y el nombre del lugar, cada uno sobre una franja del mismo dibujo difuminada y aclarada. Nada de letras con borde grueso ni brillos dorados.
 - **La casita es un lienzo de calcomanías:**
   - cada dibujo con todos sus colores (recorte con rembg) y un borde blanco de pegatina dibujado en la imagen (`herramientas/arte.py`, 7 px) más una sola sombra suave de CSS; antes eran 5 `drop-shadow`, que pesaban en cada zoom;
   - en «Toda la casa» tocar una calcomanía acerca la cámara a su cuarto; ahí se arrastra;
