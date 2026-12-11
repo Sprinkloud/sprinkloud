@@ -46,7 +46,7 @@
     var VF = Vex.Flow, caja = dlg.querySelector('.lh-papel');
     caja.replaceChildren();
     // 220 (7-nov-2026): con 300 el cuadro se salía de la pantalla en un celular de 320 px
-    var ancho = Math.max(220, caja.clientWidth - 12), alto = est.resultado ? 190 : est.nombres ? 170 : 140;
+    var ancho = Math.max(220, Math.min(dlg.classList.contains('lh-linea') ? 440 : 99999, caja.clientWidth - 12)), alto = est.resultado ? 190 : est.nombres ? 170 : 140;
     var r = new VF.Renderer(caja, VF.Renderer.Backends.SVG);
     r.resize(ancho, alto);
     var ctx = r.getContext();
@@ -267,10 +267,10 @@
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); listo(); },
       function () { dlg.querySelector('.lh-escucho').textContent = 'No se pudo usar el micrófono. Permítelo en el candado de la barra de direcciones.'; });
   }
-  function crear() {
-    var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
-    dlg = document.createElement('dialog');
-    dlg.className = 'lh';
+  function crear(en) {
+    if (!document.getElementById('lh-estilo')) { var s = document.createElement('style'); s.id = 'lh-estilo'; s.textContent = CSS; document.head.appendChild(s); }
+    dlg = document.createElement(en ? 'div' : 'dialog');
+    dlg.className = en ? 'lh lh-linea' : 'lh';
     dlg.setAttribute('aria-labelledby', 'lh-titulo');
     dlg.innerHTML = '<div class="lh-in">' +
       '<h2 id="lh-titulo">Lectura hablada (Dandelot)</h2>' +
@@ -283,7 +283,7 @@
       '<label>Velocidad <input type="range" class="lh-tempo" min="40" max="120" value="60" aria-label="Pulsos por minuto"> <span class="lh-bpm">60</span></label></div>' +
       '<div class="lh-fila"><button type="button" class="lh-nombres" aria-pressed="false">Ver nombres</button>' +
       '<button type="button" class="lh-otra">Otra lectura</button><button type="button" class="lh-cerrar">Cerrar</button></div></div>';
-    document.body.appendChild(dlg);
+    (en || document.body).appendChild(dlg);
     dlg.querySelector('.lh-empezar').addEventListener('click', empezar);
     if (Reconocedor) dlg.querySelector('.lh-mic').addEventListener('click', function (e) { alternarMic(e.currentTarget); });
     dlg.querySelector('.lh-tempo').addEventListener('input', function (e) { est.tempo = Number(e.target.value); dlg.querySelector('.lh-bpm').textContent = est.tempo; });
@@ -294,17 +294,18 @@
   }
   window.SprinkloudLectura = {
     abrir: function (o) {
-      if (!dlg) crear();
+      if (o.en) crear(o.en); else if (!dlg || dlg.tagName !== 'DIALOG') crear();
       est.clave = o.clave || 'treble'; est.pool = o.notas.slice(); est.nombres = false; est.alTerminar = o.alTerminar || null;
       dlg.querySelector('.lh-nombres').setAttribute('aria-pressed', 'false');
       dlg.querySelector('.lh-cuenta').textContent = '';
       dlg.querySelector('.lh-escucho').textContent = '';
       nuevas();
-      dlg.showModal();
+      if (!o.en) dlg.showModal();
       dibujar();
       /* la app del bosque: el micrófono se pide al abrir y queda encendido (sin botón), para que el ejercicio se haga bien */
       if (o.microfono && Reconocedor) { var bm = dlg.querySelector('.lh-mic'); bm.hidden = true; if (!est.mic) alternarMic(bm); }
     },
+    cerrar: function () { if (!dlg) return; parar(); oido.activo = false; if (rec) try { rec.abort(); } catch (x) {} },
     /* para probar sin micrófono */
     _silabas: silabas, _alinear: alinear
   };

@@ -786,12 +786,26 @@ dialog.lh { max-width: calc(100vw - 16px); box-sizing: border-box; }
    Se viste aquí y no en js/motores/lectura.js, que es copia del sitio. */
 input[type="range"] { accent-color: var(--moss); }
 dialog.lh::backdrop { background: var(--velo); }
-dialog.lh button { border-radius: 16px; border-color: var(--line); background: var(--cream); box-shadow: 0 3px 0 var(--wood-soft); transition: transform 140ms var(--ease-out); }
-dialog.lh button.lh-ppal { background: var(--moss); border-color: var(--moss-deep); color: var(--cream); box-shadow: 0 4px 0 var(--moss-deep); }
-dialog.lh button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-soft); transition-duration: 60ms; }
-dialog.lh button.lh-ppal:active { box-shadow: 0 2px 0 var(--moss-deep); }
-dialog.lh .lh-in > * { min-width: 0; }
-dialog.lh h2, dialog.lh p { overflow-wrap: anywhere; }
+.lh button { border-radius: 16px; border-color: var(--line); background: var(--cream); box-shadow: 0 3px 0 var(--wood-soft); transition: transform 140ms var(--ease-out); }
+.lh button.lh-ppal { background: var(--moss); border-color: var(--moss-deep); color: var(--cream); box-shadow: 0 4px 0 var(--moss-deep); }
+.lh button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-soft); transition-duration: 60ms; }
+.lh button.lh-ppal:active { box-shadow: 0 2px 0 var(--moss-deep); }
+.lh .lh-in > * { min-width: 0; }
+.lh h2, .lh p { overflow-wrap: anywhere; }
+/* 10-dic-2026: dentro de la práctica (no como ventana), como un ejercicio más. Se ve como las demás actividades
+   (impeccable polish): sin caja alrededor, el pentagrama en su tarjeta de papel (.pentagrama), la cuenta con la letra
+   del osito (.mensaje, se la pone js/actividades.js) y el botón grande de siempre afuera; el del motor va escondido.
+   Sin título ni instrucciones repetidas, sin velocidad, «Ver nombres», «Otra lectura» ni «Cerrar». */
+.lectura-en-linea { width: 100%; flex: 1; display: flex; flex-direction: column; }   /* como .pentagrama en las demás: el papel crece y el botón queda abajo */
+.lh.lh-linea { display: flex; flex: 1; width: 100%; max-width: none; max-height: none; background: none; box-shadow: none; border-radius: 0; }
+.lh.lh-linea .lh-in { flex: 1; padding: 0; gap: 12px; display: flex; flex-direction: column; }   /* el mensaje va pegado debajo del pentagrama */
+.lh.lh-linea h2, .lh.lh-linea .lh-in > p, .lh.lh-linea .lh-fila { display: none; }
+.lh.lh-linea .lh-papel { background: var(--papel-claro); border: 0; border-radius: 18px; box-shadow: var(--sombra-papel); padding: 6px; display: grid; align-content: center; flex: 1 1 auto; min-height: 150px; max-height: 320px; }
+.lh.lh-linea .lh-papel svg { max-height: 36dvh; }   /* laptops bajas (1280×720, 1024×600): con los nombres debajo, el papel no empuja la pantalla */
+.lh.lh-linea .lh-cuenta.mensaje { font-family: var(--f-hand); font-size: 1.6rem; font-weight: 600; color: var(--ink); line-height: 1.15; text-wrap: balance; }
+.lh.lh-linea .lh-cuenta.bien { color: var(--ok-text); }
+.lh.lh-linea .lh-cuenta.mal { color: var(--mal-text); }
+.lh.lh-linea .lh-escucho { font-size: .9rem; color: var(--ink-soft); text-align: center; text-wrap: balance; }
 
 /* Ordenar sostenidos o bemoles (7-nov; 21-nov: «Tu orden» arriba y «El orden» debajo, para comparar casilla por casilla) */
 .ranuras-orden { display: grid; gap: 8px; max-width: 420px; width: 100%; margin: 0 auto; }

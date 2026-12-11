@@ -905,7 +905,7 @@ window.Actividades = (function () {
     const clave = deFa.length > deSol.length ? 'bass' : 'treble';
     const keys = (clave === 'bass' ? deFa : deSol).map(n => n.key);
     if (keys.length < 2) return null;   // sin notas para leer: se salta
-    cont.append(consigna('Lee las notas en voz alta 🎤'));
+    cont.append(consigna('Di cada nota en voz alta, sin parar 🎤'));
     /* el oído del osito (Vosk): la primera vez se baja (40 MB) y queda guardado en el celular */
     if (window.Voz && window.Voz.soportado() && !window.Voz.listo()) {
       const barra = el('i'), pct = el('span', { text: '0 %' });
@@ -920,22 +920,65 @@ window.Actividades = (function () {
       }
       carga.remove();
     }
-    cont.append(el('div', { class: 'tarjeta', html: '<p class="mano" style="margin:0;font-size:1.4rem">Permite el micrófono, toca ▶ Empezar y di cada nota sin parar.</p>' }));
-    /* Si se equivoca, el cuadro queda abierto con las notas marcadas en rojo y «▶ Empezar» repite LAS MISMAS notas
-       (pedido de la dueña, 7-nov: antes se cerraba solo y no dejaba repetir). Hasta 3 intentos; vale el primero,
-       como en las vueltas de corrección de las otras actividades. Con 8 de 8, o al tercer intento, sigue la práctica. */
+    /* 10-dic-2026 (la dueña vio a una alumna: «se vio como una ventana emergente y cuando terminó no supo si seguir haciendo
+       una nueva o poner cerrar»): la lectura va DENTRO de la práctica, como un ejercicio más, sin «Otra lectura» ni «Cerrar».
+       Con errores quedan las notas rojas y «▶ Otra vez» repite LAS MISMAS notas (7-nov); hasta 3 intentos y vale el primero,
+       como en las vueltas de corrección. Con 8 de 8, o al tercer intento, se ve el resultado un momento y sigue sola.
+       Si no llega nada por el micrófono (bloqueado, sin sonido), después de un rato aparece «Seguir →» para no quedar trabada. */
+    /* impeccable polish (10-dic): se ve como las demás actividades. El pentagrama en su tarjeta de papel, los mensajes con la
+       letra del osito (.mensaje) y el botón grande de siempre (puff ocre). El botón del motor queda escondido: el nuestro
+       lo toca y copia su texto («▶ Empezar» / «■ Parar» / «▶ Otra vez»). La línea «Escucho: …» del motor es técnica:
+       solo se muestra si trae un aviso (micrófono bloqueado, sin micrófono). */
+    const lugar = el('div', { class: 'lectura-en-linea' }), seguir = el('div', { class: 'hoja-acciones', hidden: true });
+    let motor = null;
+    const boton = puff('▶ Empezar', 'ocre grande respira', () => motor && !motor.disabled && motor.click());
+    cont.append(lugar, boton, seguir);
     return new Promise(listo => {
-      let terminado = false, primero = null, intentos = 0;
-      const cerrar = () => { if (terminado) return; terminado = true; const d = document.querySelector('dialog.lh'); if (d && d.open) d.close(); listo(primero); };
-      window.SprinkloudLectura.abrir({ clave, notas: keys, microfono: true, alTerminar: (ok, total) => {
-        intentos++;
+      let terminado = false, primero = null, intentos = 0, vigia = 0, otraVez = false;
+      const L = window.SprinkloudLectura;
+      const fin = () => { if (terminado) return; terminado = true; clearTimeout(vigia); obs.disconnect(); L.cerrar(); listo(primero); };
+      seguir.append(puff('Seguir →', 'papel', fin));
+      /* el motor escribe su propio mensaje justo después de avisar: el nuestro va un instante después y lo reemplaza */
+      L.abrir({ en: lugar, clave, notas: keys, microfono: true, alTerminar: (ok, total) => setTimeout(() => {
+        intentos++; clearTimeout(vigia);
         if (!primero) primero = { aciertos: ok, intentos: total };
-        if (ok >= total || intentos >= 3) { setTimeout(cerrar, 1800); return; }
-        const c = document.querySelector('dialog.lh .lh-cuenta');
-        if (c) c.textContent = ok + ' de ' + total + '. Mira las rojas y toca ▶ Empezar para leerlas otra vez (' + (intentos + 1) + ' de 3).';
-      } });
-      const d = document.querySelector('dialog.lh');
-      d.addEventListener('close', () => { if (!terminado) { terminado = true; listo(primero); } }, { once: true });
+        const c = lugar.querySelector('.lh-cuenta');
+        if (ok >= total || intentos >= 3) {
+          c.textContent = ok >= total ? '¡8 de 8! 🎉' : ok + ' de ' + total;
+          c.classList.toggle('bien', ok >= total);
+          motor.disabled = true; boton.disabled = true; boton.style.visibility = 'hidden';   // ya terminó: sin «Otra vez» apagado; el lugar se guarda para que nada salte
+          setTimeout(fin, 2600);
+          return;
+        }
+        c.textContent = ok + ' de ' + total + ' · otra vez';
+        c.classList.add('mal');
+        otraVez = true; copiar();
+      }, 0) });
+      motor = lugar.querySelector('.lh-empezar');
+      const cuenta = lugar.querySelector('.lh-cuenta'), escucho = lugar.querySelector('.lh-escucho');
+      cuenta.classList.add('mensaje');
+      /* el texto del botón grande sigue al del motor; mientras lee, deja de «respirar» */
+      const copiar = () => {
+        const leyendo = /Parar/.test(motor.textContent);
+        boton.querySelector('.cara').textContent = leyendo ? '■ Parar' : otraVez ? '▶ Otra vez' : '▶ Empezar';
+        boton.classList.toggle('respira', !leyendo && !boton.disabled);
+        if (leyendo) cuenta.classList.remove('bien', 'mal');
+        escucho.hidden = !escucho.textContent || /^(Escuch|Micrófono listo)/.test(escucho.textContent);
+        /* los mensajes largos del motor, cortos y en la voz del osito */
+        if (/^No me llegó nada/.test(cuenta.textContent)) cuenta.textContent = 'No te escuché 👂 Habla más cerca';
+        else if (/^No reconocí/.test(cuenta.textContent)) cuenta.textContent = 'No te entendí 👂 Di: do, re, mi…';
+        else if (/^¿Las dijiste/.test(cuenta.textContent)) cuenta.textContent = '';
+      };
+      const obs = new MutationObserver(copiar);
+      obs.observe(motor, { childList: true, characterData: true, subtree: true });
+      obs.observe(escucho, { childList: true, characterData: true, subtree: true });
+      obs.observe(cuenta, { childList: true, characterData: true, subtree: true });
+      copiar();
+      /* cada vuelta dura 12 pulsos (60 por minuto) más la revisión: si no hubo resultado, se puede seguir */
+      motor.addEventListener('click', () => {
+        clearTimeout(vigia);
+        vigia = setTimeout(() => { if (!terminado) seguir.hidden = false; }, 19000);
+      });
     });
   }
 

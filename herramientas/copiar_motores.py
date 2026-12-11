@@ -119,14 +119,30 @@ reemplazos.append((
     "  var Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;\n",
     "  /* la app del bosque trae su propio oído (js/voz.js, Vosk con las 7 sílabas); si no, el del navegador */\n"
     "  var Reconocedor = window.BosqueReconocedor || window.SpeechRecognition || window.webkitSpeechRecognition;\n"))
+# 10-dic-2026 (la dueña vio a una alumna: «se vio como una ventana emergente y cuando terminó no supo si seguir haciendo
+# una nueva o poner cerrar… debería ser como un ejercicio más que al finalizar continúe al siguiente»): con `en` (un
+# contenedor) el cuadro va DENTRO de la práctica, como un div, en vez de una ventana; `cerrar()` apaga el micrófono.
+reemplazos.append((
+    "  function crear() {\n    var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);\n"
+    "    dlg = document.createElement('dialog');\n    dlg.className = 'lh';\n",
+    "  function crear(en) {\n"
+    "    if (!document.getElementById('lh-estilo')) { var s = document.createElement('style'); s.id = 'lh-estilo'; s.textContent = CSS; document.head.appendChild(s); }\n"
+    "    dlg = document.createElement(en ? 'div' : 'dialog');\n    dlg.className = en ? 'lh lh-linea' : 'lh';\n"))
+reemplazos.append(("    document.body.appendChild(dlg);\n", "    (en || document.body).appendChild(dlg);\n"))
+# en una laptop el papel mide 700 px: dibujado a ese ancho, las notas quedaban chiquitas. Dentro de la práctica se dibuja a
+# 440 como máximo y el SVG (con viewBox) se agranda hasta llenar el papel, como el pentagrama de las demás actividades.
+reemplazos.append(("    var ancho = Math.max(220, caja.clientWidth - 12)",
+                   "    var ancho = Math.max(220, Math.min(dlg.classList.contains('lh-linea') ? 440 : 99999, caja.clientWidth - 12))"))
+reemplazos.append(("      if (!dlg) crear();\n", "      if (o.en) crear(o.en); else if (!dlg || dlg.tagName !== 'DIALOG') crear();\n"))
+reemplazos.append(("    /* para probar sin micrófono */\n",
+    "    cerrar: function () { if (!dlg) return; parar(); oido.activo = false; if (rec) try { rec.abort(); } catch (x) {} },\n"
+    "    /* para probar sin micrófono */\n"))
 reemplazos.append((
     "      nuevas();\n      dlg.showModal();\n      dibujar();\n",
-    "      nuevas();\n      dlg.showModal();\n      dibujar();\n"
+    "      nuevas();\n      if (!o.en) dlg.showModal();\n      dibujar();\n"
     "      /* la app del bosque: el micrófono se pide al abrir y queda encendido (sin botón), para que el ejercicio se haga bien */\n"
     "      if (o.microfono && Reconocedor) { var bm = dlg.querySelector('.lh-mic'); bm.hidden = true; if (!est.mic) alternarMic(bm); }\n"))
-reemplazos.append((
-    "    var ancho = Math.max(300, caja.clientWidth - 12)",
-    "    var ancho = Math.max(220, caja.clientWidth - 12)"))   # 7-nov: con 300 el cuadro se salía de la pantalla en un celular de 320 px
+# (7-nov: el ancho mínimo de 220, para celulares de 320 px, ya viene del sitio)
 for a, b in reemplazos:
     if b in lec and a not in lec:   # el sitio ya trae el arreglo (7-nov: el ancho de 220 se pasó también a página_Sprinkloud)
         continue

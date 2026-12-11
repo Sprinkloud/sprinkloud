@@ -405,7 +405,7 @@
     const p = $('#practica');
     const pasos = el('div', { class: 'pasos' }, lista.map(a => el('span', { class: 'paso', html: '<span style="font-size:1.1rem">' + a.icono + '</span>' })));
     const escenario = el('div', { class: 'escenario' });
-    const cerrar = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver al bosque', text: '✕', onclick: () => { cancelado = true; soltar(); camino(); } });
+    const cerrar = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver al bosque', text: '✕', onclick: () => { cancelado = true; soltar(); if (window.SprinkloudLectura) window.SprinkloudLectura.cerrar(); camino(); } });   // la lectura en voz alta apaga el micrófono
     /* versión libre: la energía baja al empezar cada actividad (2) y con cada error (2 más), mientras se juega. Se cuentan los
        sonidos de acierto y de error de las actividades (no los del ejemplo del osito); al terminar cada actividad, la
        cuenta buena es la del servidor (o del celular), con los aciertos e intentos de la actividad. */
