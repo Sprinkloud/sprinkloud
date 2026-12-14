@@ -562,7 +562,8 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
 - Si la tarea de Gemini (14:30) sigue corriendo, espera hasta 3 horas. Lo que hizo queda en `herramientas/subir-stickers/registro.md` y `tarea.log` (este no va a git).
 - **`arte.py` ya no rehace los amigos** que están en la app: la tarea diaria vuelve a recortar los personajes limpios cada día y el recorte cambia un píxel, y eso rehacía `amigo-*.webp` y sus tamaños sin dibujo nuevo. Con `--amigos` los rehace todos; un amigo nuevo (el búho) entra solo.
 - **Lo publicado:**
-  - (todavía nada; la primera corrida es el jueves 10-dic-2026 a las 15:00).
+  - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
+  - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
 
 ## Hojas al día con la revisión de los libros (7-dic-2026)
 - Se corrió `herramientas/copiar_motores.py` después de cambiar el sitio. Solo cambiaron `js/motores/hoja.js` y `js/motores/leccion.js`.
