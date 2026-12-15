@@ -565,7 +565,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
 
-## Libro 5 sin desfase (15-dic-2026, sin subir)
+## Libro 5 sin desfase (15-dic-2026, publicado)
 Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).
 - `herramientas/copiar_motores.py` corrido: `hoja.js` (las hojas 39 a 43 nuevas), `leccion.js` (la 41 «Progresiones menores») y `oido.js` (`reposo.crear(o)` con la lección).
 - `js/actividades.js`, `oido()`: `opts` lleva `semana: o.semana`, así «¿Tensión o reposo?» de la 38 (y su repaso) toca solo I, IV y V; el vi desde la 39 y el V7 desde la 51.
@@ -665,7 +665,7 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
   - Se llama desde `ir()` (tienda, logros = biblioteca, el primer camino), `mostrarPremios`, la pantalla final, la prueba de nivel, la mejora de un sticker, las compras, la ropa, el lápiz de la casita, los avisos de «faltan malvaviscos» y la acción de un sticker (después de su sonido).
   - Se revisó con Whisper que cada audio dice su frase.
 
-## Lo nuevo apaga lo anterior (15-dic-2026, sin subir)
+## Lo nuevo apaga lo anterior (15-dic-2026, publicado)
 La dueña: «a veces suena algo y cuando se vuelve a poner play o empieza a sonar otra cosa, lo anterior sigue sonando y se mezcla todo». Regla para todo: lo que empieza apaga lo que sonaba o estaba programado, con un fundido corto (30–60 ms, sin clic). Los efectos cortos (acierto, toque) sí pueden sonar sobre la música. Un acorde suena junto a propósito.
 - **Causas encontradas:** el jingle de la pantalla final y el de la medalla (2,2 s después) sonaban a la vez; al salir con ✕ a mitad de una actividad, sus esperas seguían (el pulso seguía programando clics, tics del ejemplo y notas); `Sonido.nota` dejaba sonar la nota anterior; la música de una pantalla se mezclaba 600 ms con la siguiente (y en el iPhone, donde el volumen de html5 no se puede cambiar, sonaban las dos enteras); `silenciar` no callaba en el iPhone; el 🔊 de la hoja sonaba fuera de `Sonido.callar`.
 - **`js/sonido.js`:**
