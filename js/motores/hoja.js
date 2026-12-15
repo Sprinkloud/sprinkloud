@@ -487,10 +487,11 @@ const T = {
   },
   /* los modos (etapa 7, 29-oct): con las teclas blancas, cada tecla de inicio es un modo */
   queModo({ cuales }) {
-    // en la primera lección se aprenden los 7 nombres con su tecla blanca; después, solo los modos ya vistos
-    const preguntas = cuales.length === 1 ? MODOS_HOJA : MODOS_HOJA.filter((_, i) => cuales.includes(i));
+    /* solo los modos ya vistos, en las preguntas y en las opciones (15-dic-2026: antes las opciones eran los 7 nombres,
+       porque la lección 1 los mostraba; ahora la lección 1 es solo el jónico) */
+    const preguntas = MODOS_HOJA.filter((_, i) => cuales.includes(i)), nombres = preguntas.map(x => x.n);
     return ejercicio('¿Qué modo es?', null, mezclar(preguntas).map((m, i) =>
-      item(i, el('div', { class: 'enunciado', text: 'De ' + NOMBRES_BLANCAS[m.b] + ' a ' + NOMBRES_BLANCAS[m.b] }), el('div', { class: 'respuestas' }, eleccion(MODOS_HOJA.map(x => x.n), m.n, 'Modo')))), { papel: 'Hoja rayada' });
+      item(i, el('div', { class: 'enunciado', text: 'De ' + NOMBRES_BLANCAS[m.b] + ' a ' + NOMBRES_BLANCAS[m.b] }), el('div', { class: 'respuestas' }, eleccion(nombres, m.n, 'Modo')))), { papel: 'Hoja rayada' });
   },
   escalaModo({ cuales }) {
     return T.secuencia({ titulo: 'Completa el modo', series: MODOS_HOJA.filter((_, i) => cuales.includes(i)).map(m =>
@@ -1422,8 +1423,9 @@ function ejerciciosDe(s, ins) {
   /* 54 a 59: el nuevo modo y los anteriores; escribirlo desde otras notas y reconocerlo desde Do */
   function modos(k, tonicas) {
     const cuales = Array.from({ length: k + 1 }, (_, j) => j), nombres = MODOS_HOJA.filter((_, j) => cuales.includes(j)).map(m => m.n);
-    return [T.queModo({ cuales }), T.escalaModo({ cuales }), T.notaCaracteristica({ cuales }),
-      T.modoDesde({ modos: [MODOS_HOJA[k].n], tonicas, cant: 2 }), T.queModoDesde({ modos: nombres, cant: Math.min(4, nombres.length) })];
+    /* 15-dic-2026: «La nota característica» desde la lección 3 (mixolidio), donde el libro enseña el término */
+    return [T.queModo({ cuales }), T.escalaModo({ cuales }), k >= 2 ? T.notaCaracteristica({ cuales }) : null,
+      T.modoDesde({ modos: [MODOS_HOJA[k].n], tonicas, cant: 2 }), T.queModoDesde({ modos: nombres, cant: Math.min(4, nombres.length) })].filter(Boolean);
   }
   const lista = (M[s] || (() => []))();
   /* 1-dic-2026 (la dueña): el ritmo se practica siempre. Si la hoja no trae ya «Escribe las sílabas», va un repaso con

@@ -569,6 +569,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
 - `modos()` en `js/actividades.js`: con `modos:1` (la lección 53), la única pregunta es el jónico desde distintas notas, con `Mo.jonicoFalta(rnd)` (texto, opciones ♭ / natural / ♯, la regla T-T-S-T-T-T-S y el sonido). No lleva pentagrama, porque `pentagramaNotas` no dibuja alteraciones. «¿Qué modo es?» usa solo los modos ya aprendidos.
 - `herramientas/copiar_motores.py` exporta también `jonicoFalta` en `js/motores/modos.js`; se volvieron a copiar `modos.js`, `hoja.js` y `leccion.js`.
 - Probado en vivo (`?demo=1&semana=53&ins=piano`, 390 px): el ejemplo del osito y las respuestas funcionan, sin desborde ni errores.
+- **Después, el mismo día (sin subir):** en `modos()`, «¿qué modo es?» (`ver`) ofrece solo los modos aprendidos (antes los 7), y la pista de oído nombra la nota característica desde la lección 55. `hoja.js` copiado de nuevo.
 
 ## Hojas al día con la revisión de los libros (7-dic-2026)
 - Se corrió `herramientas/copiar_motores.py` después de cambiar el sitio. Solo cambiaron `js/motores/hoja.js` y `js/motores/leccion.js`.

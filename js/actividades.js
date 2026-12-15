@@ -659,7 +659,8 @@ window.Actividades = (function () {
       }
       if (tipo === 'ver') {
         const m = uno(rnd, conocidos), e = Mo.escalaBlanca(m);
-        return { texto: 'Desde ' + e.nombres[0] + ', con las teclas blancas: ¿qué modo es?', ops: mezclar(rnd, Mo.MODOS_G.map(x => x.n)).slice(0, 7), correcta: m.n,
+        /* 15-dic-2026: las opciones son solo los modos ya aprendidos (antes los 7) */
+        return { texto: 'Desde ' + e.nombres[0] + ', con las teclas blancas: ¿qué modo es?', ops: mezclar(rnd, conocidos.map(x => x.n)), correcta: m.n,
           regla: e.nombres[0] + ' → ' + m.n.toLowerCase() + ': ' + m.que, dibujar: d => pentagramaNotas(d, e.claves, false) };
       }
       if (tipo === 'car') {
@@ -669,7 +670,7 @@ window.Actividades = (function () {
       }
       const m = uno(rnd, conocidos);
       return { texto: 'Escucha: ¿qué modo es? (todos empiezan en Do)', ops: conocidos.map(x => x.n), correcta: m.n,
-        regla: 'Primero: ¿mayor o menor? Después, la nota característica. ' + m.n + ': ' + m.que + '.',
+        regla: (n > 2 ? 'Primero: ¿mayor o menor? Después, la nota característica. ' : '¿Mayor o menor? ') + m.n + ': ' + m.que + '.',   // 15-dic-2026: la nota característica, desde la lección 3
         sonar: () => { S.callar(); m.st.concat([12]).forEach((st, j) => S.luego(j * 300, () => S.nota(60 + st, .45))); } };
     }, o.cuantas || 6);
   }
