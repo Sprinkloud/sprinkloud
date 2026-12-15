@@ -45,14 +45,34 @@ window.Sonido = (function () {
     });
     lp.connect(out); out.connect(destino || bus);
   }
+  /* 15-dic-2026 (la dueña: «a veces suena algo y cuando empieza a sonar otra cosa, lo anterior sigue sonando y se mezcla
+     todo»). Las notas sueltas (nota) van en una «línea», como una mano en el piano: la nota nueva apaga la anterior con
+     un fundido de 40 ms. Las que empiezan casi juntas (menos de 50 ms) o con «junto» forman un acorde y suenan juntas. */
+  let linea = null;   // { bus, t, nodos[] }: la última nota (o acorde) de la línea
+  function enLinea(t, junto) {
+    const n = ctx.createGain(); n.connect(bus);
+    if (linea && linea.bus === bus && (junto || t - linea.t < .05)) { linea.nodos.push(n); return n; }
+    if (linea && linea.bus === bus) linea.nodos.forEach(v => { v.gain.setValueAtTime(1, t); v.gain.linearRampToValueAtTime(0, t + .04); setTimeout(() => v.disconnect(), (t - ctx.currentTime + .04) * 1000 + 40); });
+    linea = { bus, t, nodos: [n] };
+    return n;
+  }
+  /* el festejo (jingle o campanitas) va en su propio canal: si llega otro festejo, el anterior se apaga (antes, el de la
+     pantalla final y el de la medalla que sale 2 s después sonaban encima) */
+  let fiesta = null;
+  function nuevaFiesta() {
+    if (jingle) { const j = jingle; jingle = null; j.fade(j.volume(), 0, 50); setTimeout(() => { j.stop(); j.unload(); }, 70); }
+    if (fiesta) { const f = fiesta, t = ctx.currentTime; f.gain.setValueAtTime(f.gain.value, t); f.gain.linearRampToValueAtTime(0, t + .04); setTimeout(() => f.disconnect(), 90); }
+    fiesta = ctx.createGain(); fiesta.connect(bus);
+    return fiesta;
+  }
   /* Campanita de madera (marimba): cuerpo corto y redondo */
-  function marimba(t, midi, gain) {
+  function marimba(t, midi, gain, destino) {
     const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o2.type = 'sine';
     o.frequency.setValueAtTime(hz(midi), t); o2.frequency.setValueAtTime(hz(midi) * 4, t);
     const g2 = ctx.createGain(); g2.gain.value = .18;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .005); g.gain.exponentialRampToValueAtTime(0.0001, t + .55);
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bus);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(destino || bus);
     o.start(t); o2.start(t); o.stop(t + .6); o2.stop(t + .6);
   }
   function ruido(t, dur, frecuencia, gain) {
@@ -70,7 +90,7 @@ window.Sonido = (function () {
   const navidad = () => document.documentElement.dataset.temporada === 'navidad' && document.documentElement.dataset.pantalla !== 'practica';
   /* cascabeles: campanitas de metal muy agudas, cortas y algo desafinadas entre sí (no forman una nota, así no se mezclan
      con las notas de los ejercicios). n: cuántas suenan; reparto: en cuántos segundos se reparten */
-  function cascabeles(t, n, reparto, gain) {
+  function cascabeles(t, n, reparto, gain, destino) {
     for (let i = 0; i < n; i++) {
       const t0 = t + (n > 1 ? (i / (n - 1)) * reparto : 0) + Math.random() * .012, base = 3200 + Math.random() * 1800, dur = .07 + Math.random() * .07;
       [[1, 1], [2.71, .35], [4.13, .15]].forEach(([k, a]) => {
@@ -78,12 +98,13 @@ window.Sonido = (function () {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(base * k, t0);
         g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(gain * a, t0 + .002); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-        o.connect(g); g.connect(bus); o.start(t0); o.stop(t0 + dur + .02);
+        o.connect(g); g.connect(destino || bus); o.start(t0); o.stop(t0 + dur + .02);
       });
     }
   }
 
   let jingle = null;
+  const alCallar = [];
   let escalera = 0;   // aciertos seguidos: cada uno suena un poco más agudo
   const ESCALA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93];
   /* qué frases pueden sonar en cada momento (ver api.frase). Solo las que ya están grabadas en assets/frases. */
@@ -111,13 +132,17 @@ window.Sonido = (function () {
        escena no se toca: la maneja Sonido.escena */
     callar() {
       turno++;
-      if (jingle) { jingle.stop(); jingle.unload(); jingle = null; }
+      if (jingle) { const j = jingle; jingle = null; j.fade(j.volume(), 0, 30); setTimeout(() => { j.stop(); j.unload(); }, 50); }   // con fundido, sin clic
+      alCallar.forEach(f => { try { f(); } catch (e) { } });   // lo que suena por fuera (la melodía de la hoja)
       if (!ctx || !bus) return;
       const viejo = bus, t = ctx.currentTime;
       viejo.gain.cancelScheduledValues(t); viejo.gain.setValueAtTime(viejo.gain.value, t); viejo.gain.linearRampToValueAtTime(0, t + .03);
       setTimeout(() => viejo.disconnect(), 80);
       bus = ctx.createGain(); bus.connect(salida);
+      fiesta = null; linea = null;
     },
+    /* algo que suena fuera de este módulo (con su propio audio) y que callar también tiene que apagar */
+    alCallar(f) { if (alCallar.indexOf(f) < 0) alCallar.push(f); },
     /* como setTimeout, pero no pasa nada si antes se llamó a callar (notas que se tocan con un poco de espera) */
     luego(ms, fn) { const mio = turno; return setTimeout(() => { if (mio === turno) fn(); }, ms); },
     /* toque de botón: un «tic» corto y suave, sin nota musical (4-nov, pedido de la dueña). La nota aguda de piano del 3-nov
@@ -163,6 +188,7 @@ window.Sonido = (function () {
     /* festejo de fin de práctica: arpegio y acorde */
     festejo() {
       if (!ok()) return;
+      const f = nuevaFiesta();   // el festejo anterior (si sigue sonando) se apaga
       if (navidad()) {
         /* Navidad: «Jingle bells, jingle bells, jingle all the way» (melodía tradicional, de dominio público) en campanitas,
            con cascabeles en cada tiempo. Dura unos 2,8 s; la música de la escena se baja mientras suena */
@@ -170,22 +196,22 @@ window.Sonido = (function () {
         const t = ctx.currentTime + .08, q = .2;
         const notas = [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, .5], [76, 4]];
         let k = t;
-        notas.forEach(([m, d]) => { campana(k, m, .26, .9); campana(k, m + 12, .06, .5); k += d * q; });
-        for (let i = 0; i < 8; i++) cascabeles(t + i * 2 * q, 4, .05, .03);
-        [84, 88, 91, 96].forEach((m, i) => marimba(k + .05 + i * .08, m, .14));
+        notas.forEach(([m, d]) => { campana(k, m, .26, .9, f); campana(k, m + 12, .06, .5, f); k += d * q; });
+        for (let i = 0; i < 8; i++) cascabeles(t + i * 2 * q, 4, .05, .03, f);
+        [84, 88, 91, 96].forEach((m, i) => marimba(k + .05 + i * .08, m, .14, f));
         return;
       }
       if (window.BOSQUE_JINGLE && window.Howl) {
         // el jingle CC0 (la música de fondo se baja mientras suena) y unas chispitas encima
         musica.bajar(5600);   // la música de la escena se baja mientras suena el jingle
         jingle = new Howl({ src: [window.BOSQUE_JINGLE], volume: .7 }); jingle.play();
-        [84, 88, 91, 96].forEach((m, i) => marimba(ctx.currentTime + .2 + i * .08, m, .12));
+        [84, 88, 91, 96].forEach((m, i) => marimba(ctx.currentTime + .2 + i * .08, m, .12, f));
         return;
       }
       const t = ctx.currentTime + .05;
-      [60, 64, 67, 72, 76, 79].forEach((m, i) => piano(t + i * .09, m, .5, .28));
-      [60, 64, 67, 72].forEach(m => piano(t + .6, m, 1.6, .2));
-      [84, 88, 91, 96].forEach((m, i) => marimba(t + .62 + i * .08, m, .16));
+      [60, 64, 67, 72, 76, 79].forEach((m, i) => piano(t + i * .09, m, .5, .28, f));
+      [60, 64, 67, 72].forEach(m => piano(t + .6, m, 1.6, .2, f));
+      [84, 88, 91, 96].forEach((m, i) => marimba(t + .62 + i * .08, m, .16, f));
     },
     /* tienda: campanita de la puerta al entrar */
     campanaPuerta() {
@@ -288,7 +314,9 @@ window.Sonido = (function () {
       src.connect(f); f.connect(g); g.connect(bus); src.start(t);
       ruido(t + .26, .06, 520, .22);   // la hoja cae
     },
-    nota(midi, dur) { if (!ok()) return; piano(ctx.currentTime, midi, dur || .9, .32); },   // al instante (antes +20 ms)
+    /* al instante (antes +20 ms). La nota anterior se apaga cuando empieza esta (15-dic-2026), salvo junto = true: las notas
+       de un acorde que se toca de abajo hacia arriba siguen sonando juntas */
+    nota(midi, dur, junto) { if (!ok()) return; const t = ctx.currentTime; piano(t, midi, dur || .9, .32, enLinea(t, junto)); },
     /* una nota en un momento exacto del reloj de audio (los ejemplos que suenan de la biblioteca) */
     notaEn(t, midi, dur, gain) { if (!ok()) return; piano(t, midi, dur || .9, gain || .32); },
     /* pasos: [[midis juntos], segundos] (oído). Lo que sonaba antes se calla */
@@ -353,7 +381,7 @@ window.Sonido = (function () {
      mapa: canciones del bosque + pájaros (de día) + la fogata crepitando · tienda: bossa nova + campanita al entrar ·
      casita: guitarra suave + la chimenea · práctica: silencio (los ejercicios de oído y ritmo necesitan escuchar).
      Las canciones cambian con un fundido. Archivos CC0 en assets/musica (CREDITOS.md). */
-  const M = 'assets/musica/';
+  const M = 'assets/musica/', SOLTAR = 350;   // ms del fundido con que se apaga una canción
   const ESCENAS = {
     mapa: { pistas: (window.BOSQUE_MUSICA || []), ambiente: 'pajaros', fuego: .5 },
     tienda: { pistas: [M + 'tienda.mp3'] },
@@ -376,18 +404,23 @@ window.Sonido = (function () {
       if (!pref.musica || !window.Howl) { this.parar(true); return; }
       this.sonando = true;
       if (!misma) {
+        /* 15-dic-2026: la canción de la pantalla anterior se apaga ANTES de que empiece la nueva (antes se cruzaban 600 ms,
+           y en el iPhone, que no deja bajar el volumen de estos audios, sonaban las dos enteras hasta cortarse) */
+        const habia = !!(this.howl || this.esperando);
         this.soltar(this.howl);
         this.howl = null;
+        clearTimeout(this.esperando); this.esperando = null;
         if (e.pistas.length) {
           let k = Math.floor(Math.random() * e.pistas.length);
           const sonar = () => {
+            this.esperando = null;
             const h = new Howl({ src: [e.pistas[k]], volume: 0, html5: true, loop: e.pistas.length === 1,
               onend: () => { if (e.pistas.length > 1 && this.howl === h) { k = (k + 1) % e.pistas.length; h.unload(); sonar(); } } });
             this.howl = h; h.play(); h.fade(0, this.vol, 900);
           };
-          sonar();
+          if (habia) this.esperando = setTimeout(sonar, SOLTAR + 40); else sonar();
         }
-      } else if (this.howl && !this.howl.playing()) { this.howl.play(); this.howl.fade(0, this.vol, 600); }
+      } else if (this.howl && !this.howl.playing()) { clearTimeout(this.vuelve); clearTimeout(this.pausa); this.howl.play(); this.howl.fade(0, this.vol, 600); }
       // ambiente: pájaros de día en el mapa
       const pajaros = e.ambiente === 'pajaros' && document.documentElement.dataset.hora !== 'noche';
       if (pajaros && !this.amb) { this.amb = new Howl({ src: [M + 'pajaros.mp3'], loop: true, volume: 0 }); this.amb.play(); this.amb.fade(0, .22, 1200); }
@@ -395,16 +428,20 @@ window.Sonido = (function () {
       // la fogata crepita (más fuerte de noche)
       this.fuego(e.fuego ? e.fuego * (document.documentElement.dataset.hora === 'noche' ? 1.4 : 1) : 0);
     },
-    soltar(h) { if (!h) return; const v = h.volume(); h.fade(v, 0, 600); setTimeout(() => h.unload(), 650); },
-    /* los ejemplos del libro: la música se calla del todo mientras suenan y vuelve despacio */
+    soltar(h) { if (!h) return; const v = h.volume(); h.fade(v, 0, SOLTAR - 20); setTimeout(() => { h.stop(); h.unload(); }, SOLTAR); },
+    /* los ejemplos del libro: la música se calla del todo mientras suenan y vuelve despacio. 15-dic-2026: además se pausa
+       (el iPhone no deja bajar el volumen de los audios html5 y la canción seguía sonando encima del ejemplo) */
     silenciar(ms) {
       const h = this.howl; if (!h) return;
-      clearTimeout(this.vuelve); h.fade(h.volume(), 0, 150);
-      this.vuelve = setTimeout(() => { if (this.howl === h) h.fade(0, this.vol, 1500); }, ms);
+      clearTimeout(this.vuelve); clearTimeout(this.pausa);
+      h.fade(h.volume(), 0, 150);
+      this.pausa = setTimeout(() => { if (this.howl === h) h.pause(); }, 170);
+      this.vuelve = setTimeout(() => { if (this.howl === h && this.sonando) { h.volume(0); if (!h.playing()) h.play(); h.fade(0, this.vol, 1500); } }, ms);
     },
     bajar(ms) { if (!this.howl) return; const h = this.howl; h.fade(this.vol, .05, 300); setTimeout(() => { if (this.howl === h) h.fade(.05, this.vol, 1200); }, ms); },
     parar(dejarEscena) {
       this.sonando = false;
+      clearTimeout(this.esperando); this.esperando = null; clearTimeout(this.vuelve); clearTimeout(this.pausa);
       this.soltar(this.howl); this.howl = null;
       this.soltar(this.amb); this.amb = null;
       this.fuego(0);
@@ -429,13 +466,13 @@ window.Sonido = (function () {
     s.buffer = n; f.type = 'bandpass'; f.frequency.value = frecuencia; f.Q.value = 1.2; g.gain.value = gain;
     s.connect(f); f.connect(g); g.connect(destino || bus); s.start(t);
   }
-  function campana(t, midi, gain, dur) {
+  function campana(t, midi, gain, dur, destino) {
     dur = dur || 1.4;
     [[1, 1], [2.76, .35], [5.4, .12]].forEach(([k, a]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(hz(midi) * k, t);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain * a, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-      o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + .1);
+      o.connect(g); g.connect(destino || bus); o.start(t); o.stop(t + dur + .1);
     });
   }
   api.musica = musica;

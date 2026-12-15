@@ -31,7 +31,7 @@
     '.lh-cuenta{font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:700;color:var(--gold-ink,#8F6A2A);min-height:28px}' +
     '.lh-escucho{font-size:14px;color:var(--ink-2,#6D6152);min-height:20px}';
   var dlg, est = { clave: 'treble', pool: [], notas: [], nombres: false, tempo: 60, mic: false, resultado: null },
-    timers = [], audio = null, marca = null, xs = [], rec = null, oido = { activo: false, texto: '' };
+    timers = [], audio = null, sesion = null, marca = null, xs = [], rec = null, oido = { activo: false, texto: '' };
 
   function nota(k) { return NOMBRES[k.charAt(0)]; }
   function nuevas() {
@@ -226,10 +226,17 @@
     var o = audio.createOscillator(), g = audio.createGain();
     o.frequency.value = fuerte ? 1500 : 1000;
     g.gain.setValueAtTime(fuerte ? .5 : .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
-    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .07);
+    o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .07);
   }
+  /* 15-dic-2026 (la dueña: lo anterior seguía sonando): los 12 clics se programan de una vez; al parar (■ Parar, Otra
+     lectura, Cerrar) se apagan también los que faltaban, con un fundido corto */
   function parar() {
     timers.forEach(clearTimeout); timers = [];
+    if (sesion) {
+      var s = sesion, ahora = audio.currentTime; sesion = null;
+      try { s.gain.cancelScheduledValues(ahora); s.gain.setValueAtTime(s.gain.value, ahora); s.gain.linearRampToValueAtTime(0, ahora + .04); } catch (x) {}
+      setTimeout(function () { try { s.disconnect(); } catch (x) {} }, 100);
+    }
     if (marca) marca.setAttribute('opacity', '0');
     dlg.querySelector('.lh-empezar').textContent = '▶ Empezar';
   }
@@ -237,6 +244,9 @@
     if (timers.length) { parar(); oido.activo = false; if (rec) try { rec.abort(); } catch (x) {} dlg.querySelector('.lh-cuenta').textContent = ''; return; }
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === 'suspended') audio.resume();
+    if (window.SprinkloudSonido) SprinkloudSonido.callarTodo();   /* lo que sonaba en la app (una nota) no se mezcla con la cuenta */
+    if (window.Sonido && window.Sonido.callar) window.Sonido.callar();   /* lo mismo en la app del bosque */
+    sesion = audio.createGain(); sesion.connect(audio.destination);
     if (est.resultado) { est.resultado = null; dibujar(); }
     var pulso = 60 / est.tempo, t0 = audio.currentTime + .15, cuenta = dlg.querySelector('.lh-cuenta');
     dlg.querySelector('.lh-escucho').textContent = '';

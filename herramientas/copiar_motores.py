@@ -33,6 +33,24 @@ DESTINO.mkdir(parents=True, exist_ok=True)
 # 1. Hoja de práctica: de la guía hasta tieneHoja (sin la página que la arma e imprime)
 h = lineas('hojas.html')
 codigo = entre(h, '/* ---------- La guía (semana', 'const tieneHoja', incluir_hasta=True)
+# 15-dic-2026 (la dueña: «lo anterior sigue sonando y se mezcla todo»): el 🔊 de «Lee la melodía» tiene su propio audio. En
+# la app, empezar la melodía calla lo demás (Sonido.callar), y Sonido.callar (otra pregunta, otra actividad, salir) la
+# apaga con un fundido corto: cada melodía va por su propio volumen (sesionHoja), que se baja a 0 en 30 ms.
+for a, b in [
+    # el sitio ya usa sonido-comun.js (SprinkloudSonido), que el bosque no carga: aquí va por Sonido.callar
+    ("  if (window.SprinkloudSonido) SprinkloudSonido.callarTodo(); else sonidosHoja.forEach(o => { try { o.stop(); } catch (e) {} });\n  sonidosHoja = [];\n",
+     "  if (window.Sonido) { Sonido.alCallar(callarHoja); Sonido.callar(); } else callarHoja();\n"
+     "  botonHoja = boton || null; sesionHoja = audioHoja.createGain(); sesionHoja.connect(audioHoja.destination);\n"),
+    ("      g.connect(salidaHoja(ac));\n", "      g.connect(sesionHoja);\n"),
+    ("let audioHoja = null, sonidosHoja = [], finHoja = 0;\n",
+     "let audioHoja = null, sonidosHoja = [], finHoja = 0, sesionHoja = null, botonHoja = null;\n"
+     "function callarHoja() {\n"
+     "  if (sesionHoja) { const s = sesionHoja, t = audioHoja.currentTime; s.gain.setValueAtTime(1, t); s.gain.linearRampToValueAtTime(0, t + 0.03); setTimeout(() => s.disconnect(), 80); sesionHoja = null; }\n"
+     "  sonidosHoja = []; clearTimeout(finHoja); if (botonHoja) botonHoja.classList.remove('sonando');\n"
+     "}\n"),
+]:
+    assert codigo.count(a) == 1, a[:60]
+    codigo = codigo.replace(a, b)
 escribir('hoja.js', AVISO.format('hojas.html') + """window.Hoja = (function () {
 'use strict';
 """ + codigo + """

@@ -70,7 +70,7 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Escala menor natural","d":"Escala con la fórmula tono, semitono, tono, tono, semitono, tono, tono. Suena más oscura que la mayor.","e":5},
   {"p":"Improvisar","d":"Inventar música en el momento, mientras se toca.","e":5},
   {"p":"Modular","d":"Cambiar de tonalidad dentro de una canción.","e":5},
-  {"p":"Pentatónica","d":"Escala de 5 notas. Es tan fácil de usar que casi no tiene notas «equivocadas».","e":5},
+  {"p":"Pentatónica","d":"Escala de 5 notas, sin semitonos.","e":5},
   {"p":"Progresión","d":"Una serie de acordes que se repite para acompañar una canción.","e":5},
   {"p":"Relativa menor","d":"La escala menor que tiene las mismas notas que una mayor. La de Do mayor es La menor.","e":5},
   {"p":"Reposo","d":"La sensación de llegar a casa al final de una frase musical.","e":5},

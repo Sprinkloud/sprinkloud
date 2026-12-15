@@ -565,6 +565,14 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
 
+## Libro 5 sin desfase (15-dic-2026, sin subir)
+Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).
+- `herramientas/copiar_motores.py` corrido: `hoja.js` (las hojas 39 a 43 nuevas), `leccion.js` (la 41 «Progresiones menores») y `oido.js` (`reposo.crear(o)` con la lección).
+- `js/actividades.js`, `oido()`: `opts` lleva `semana: o.semana`, así «¿Tensión o reposo?» de la 38 (y su repaso) toca solo I, IV y V; el vi desde la 39 y el V7 desde la 51.
+- `js/actividades.js`, `circulo()`: pregunta nueva `iivi` («¿Cuál es el ii de ii – V – I en Sol mayor?», la regla dice que el ii es la relativa del IV), que el libro enseña en la 42.
+- Comprobado: sintaxis, en la demo (`?demo=1&semana=42`) las piezas de la hoja 42 traen los 3 tipos nuevos, y 200 preguntas de reposo con la lección 38 sin vi. `Registro_Sprinkloud/pruebas/juego_test.js` 126/126.
+- **Lo que faltaba (mismo día):** `copiar_motores.py` trajo «¿Punto final o coma?» (38), «Las notas de cada acorde» (39) y «Las vecinas» (42). En `sueltas()` (`js/actividades.js`) los ítems ahora se reparten por turnos entre los ejercicios (hasta 3 por ejercicio y 10 en total, en el orden de la hoja): antes se tomaban 3 del primero, 3 del segundo… y en la 38 y la 42 lo último de la hoja (cadencias, punto final o coma, los 6 acordes, ii – V – I, la vecina) nunca salía. Probado con Chrome propio (sin el navegador de la dueña) a 320 y 390 px: los 3 aparecen, con 2 a 5 opciones y sin dos buenas; 0 errores; la 9 sigue igual. `juego_test.js` 126/126.
+
 ## Lección 53: «¿qué nota falta?» en el jónico (15-dic-2026, publicado en b0144f0)
 - `modos()` en `js/actividades.js`: con `modos:1` (la lección 53), la única pregunta es el jónico desde distintas notas, con `Mo.jonicoFalta(rnd)` (texto, opciones ♭ / natural / ♯, la regla T-T-S-T-T-T-S y el sonido). No lleva pentagrama, porque `pentagramaNotas` no dibuja alteraciones. «¿Qué modo es?» usa solo los modos ya aprendidos.
 - `herramientas/copiar_motores.py` exporta también `jonicoFalta` en `js/motores/modos.js`; se volvieron a copiar `modos.js`, `hoja.js` y `leccion.js`.
@@ -656,3 +664,16 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
   - `?frases=1` las hace sonar siempre, para probarlas.
   - Se llama desde `ir()` (tienda, logros = biblioteca, el primer camino), `mostrarPremios`, la pantalla final, la prueba de nivel, la mejora de un sticker, las compras, la ropa, el lápiz de la casita, los avisos de «faltan malvaviscos» y la acción de un sticker (después de su sonido).
   - Se revisó con Whisper que cada audio dice su frase.
+
+## Lo nuevo apaga lo anterior (15-dic-2026, sin subir)
+La dueña: «a veces suena algo y cuando se vuelve a poner play o empieza a sonar otra cosa, lo anterior sigue sonando y se mezcla todo». Regla para todo: lo que empieza apaga lo que sonaba o estaba programado, con un fundido corto (30–60 ms, sin clic). Los efectos cortos (acierto, toque) sí pueden sonar sobre la música. Un acorde suena junto a propósito.
+- **Causas encontradas:** el jingle de la pantalla final y el de la medalla (2,2 s después) sonaban a la vez; al salir con ✕ a mitad de una actividad, sus esperas seguían (el pulso seguía programando clics, tics del ejemplo y notas); `Sonido.nota` dejaba sonar la nota anterior; la música de una pantalla se mezclaba 600 ms con la siguiente (y en el iPhone, donde el volumen de html5 no se puede cambiar, sonaban las dos enteras); `silenciar` no callaba en el iPhone; el 🔊 de la hoja sonaba fuera de `Sonido.callar`.
+- **`js/sonido.js`:**
+  - `nota(midi, dur, junto)` usa una línea (`enLinea`): cada nota nueva apaga la anterior en 40 ms; si llega a menos de 50 ms de la otra, o con `junto`, es parte del mismo acorde.
+  - El festejo y el jingle van por su propio canal (`nuevaFiesta`): un festejo nuevo apaga el anterior (el jingle se funde en 50 ms y se descarga).
+  - `callar()` también funde el jingle y llama lo registrado con `Sonido.alCallar(fn)` (para sonidos que no pasan por el bus, como el 🔊 de la hoja).
+  - Música: sin fundido cruzado. La canción vieja se funde en 330 ms y se descarga; la nueva entra después (`SOLTAR`). `silenciar` hace pausa de verdad al terminar su fundido (funciona en el iPhone) y la devuelve solo si la escena sigue sonando.
+- **`js/actividades.js`:** `Actividades.cortar()` (la llama `ir()` de `app.js` al salir de la práctica): las esperas de la actividad dejan de resolverse, así nada sigue programando sonidos. En el pulso, los tiempos van con `S.luego`. Los acordes arpegiados usan `junto`.
+- **`herramientas/copiar_motores.py`:** parcha `tocarMelodia` de la hoja: sus notas van por un nodo propio que `Sonido.callar()` apaga en 30 ms, y al empezar calla todo lo demás. (`hojas.html` del sitio no se tocó: lo estaba editando otra sesión.)
+- **Prueba:** `node herramientas/probar_sonidos.js` (con el servidor en 8020; `BOSQUE=<url>` para otra dirección). Usa el contador de `página_Sprinkloud/pruebas/contar_sonidos.js`, que cuenta las fuentes de audio que todavía llegan a los parlantes. Revisa 8 casos: nota sobre nota, acorde junto, oído dos veces, ejemplo sobre ejemplo, festejo sobre festejo, jingle sobre jingle, ✕ a mitad del pulso (0 sonidos nuevos en 4 s) y música (como mucho 1 canción a la vez). Local: 8/8. La app publicada: falla en 4 (nota, festejo, salir del pulso, dos canciones a la vez).
+- **Al terminar la revisión del libro 5** se volvió a correr `copiar_motores.py` con todo terminado. El sitio ya usa `sonido-comun.js` en `tocarMelodia`, y el parche busca las líneas nuevas (`SprinkloudSonido.callarTodo` y `salidaHoja(ac)`).

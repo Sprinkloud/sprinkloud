@@ -93,6 +93,8 @@
     const antes = document.querySelector('.pantalla.activa');
     document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
     document.documentElement.dataset.pantalla = id;   // la nieve de Navidad no cae sobre la práctica (css)
+    /* 15-dic-2026: al salir de la práctica, la actividad que quedó a medias deja de sonar y de programar sonidos */
+    if (antes && antes.id === 'practica' && id !== 'practica' && window.Actividades) window.Actividades.cortar();
     S.callar(); S.pagina();
     if (S.pref.musica) S.escena(ESCENA[id] || 'mapa');
     if (id === 'tienda' && (!antes || antes.id !== 'tienda')) { S.campanaPuerta(); S.frase('tienda', 900); }

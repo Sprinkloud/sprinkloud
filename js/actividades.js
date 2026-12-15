@@ -24,7 +24,12 @@ window.Actividades = (function () {
     return el('button', { class: 'puff ' + (clase || 'papel'), type: 'button', onclick: e => { S.toque(); onclick && onclick(e); } },
       el('span', { class: 'borde' }), el('span', { class: 'cara', html: texto }));
   }
-  const espera = ms => new Promise(r => setTimeout(r, ms));
+  /* 15-dic-2026 (la dueña: lo anterior seguía sonando): al salir de la práctica (✕, sin energía, otra pantalla) app.js
+     llama a cortar(). Las esperas que estaban pendientes ya no terminan, así la actividad que quedó a medias se detiene ahí
+     y no sigue tocando (antes, el pulso seguía programando clics en el camino y los ejemplos seguían con sus notas). */
+  let vuelta = 0;
+  const espera = ms => { const mia = vuelta; return new Promise(r => setTimeout(() => { if (mia === vuelta) r(); }, ms)); };
+  function cortar() { vuelta++; S.callar(); }
   function semillaDe(texto) { let h = 2166136261; for (const c of texto) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function azarCon(semilla) {   // mulberry32
     let a = semilla >>> 0;
@@ -254,13 +259,13 @@ window.Actividades = (function () {
       luces.querySelectorAll('i').forEach(i => { i.className = ''; });
       const t0 = S.ahora() + .3;
       for (let b = 0; b < 4 + golpes; b++) S.clic(t0 + b * beat, b % 4 === 0);
-      for (let b = 0; b < 4; b++) setTimeout(() => { msj.textContent = String(b + 1); }, (t0 - S.ahora() + b * beat) * 1000);
+      for (let b = 0; b < 4; b++) S.luego((t0 - S.ahora() + b * beat) * 1000, () => { msj.textContent = String(b + 1); });
       for (let b = 0; b < golpes; b++) {
-        setTimeout(() => {
+        S.luego((t0 - S.ahora() + (4 + b) * beat) * 1000, () => {
           msj.textContent = '';
           luces.children[b].classList.add('ya');
           if (automatico) { S.tambor(S.ahora()); tambor.classList.add('golpe'); setTimeout(() => tambor.classList.remove('golpe'), 90); }
-        }, (t0 - S.ahora() + (4 + b) * beat) * 1000);
+        });
       }
       await espera((t0 - S.ahora() + (4 + golpes) * beat) * 1000 + 300);
       let bien = 0;
@@ -296,7 +301,8 @@ window.Actividades = (function () {
     const [, modo, nivel] = (o.app || 'oido:sube').split(':');
     const M = window.Oido.MODOS[modo] || window.Oido.MODOS.sube;
     window.Oido.sembrar(o.rnd);
-    const opts = { nivel: nivel || 'segundas y terceras', forma: M.opciones && M.opciones.forma ? M.opciones.forma[0] : '' };
+    /* semana (15-dic-2026, libro 5 sin desfase): «¿Tensión o reposo?» usa solo los acordes ya aprendidos en esa lección */
+    const opts = { nivel: nivel || 'segundas y terceras', forma: M.opciones && M.opciones.forma ? M.opciones.forma[0] : '', semana: o.semana };
     const cuantas = o.cuantas || 6;
     const cuenta = el('span', { class: 'contador' });
     const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
@@ -385,7 +391,7 @@ window.Actividades = (function () {
       if (ns) { msj.textContent = '1 · ' + ns.join(', ') + ' = ' + ns.length + ' notas → ' + numero; await espera(2200); }
       for (let k = 1; k <= pr.st; k++) { teclas[pr.desde + k].append(el('span', { class: 'cuenta-st', text: String(k) })); S.toque(); await espera(260); }
       teclas[pr.desde + pr.st].classList.add('llega');
-      S.nota(60 + pr.desde); await espera(380); S.nota(60 + pr.desde + pr.st);
+      S.nota(60 + pr.desde); S.luego(380, () => S.nota(60 + pr.desde + pr.st)); await espera(380);
       msj.textContent = (ns ? '2 · ' + semis(pr.st) + ' → ' + (tipo.join(' ') || numero) + ': ¡' : '¡') + NOMBRE_INT[pr.st].charAt(0).toUpperCase() + NOMBRE_INT[pr.st].slice(1) + '!';
       await espera(2200); msj.textContent = ''; limpiar(); pedido.textContent = '';
     });
@@ -621,11 +627,13 @@ window.Actividades = (function () {
   function circulo(cont, o) {
     const C = window.Circulo;
     return rondaElegir(cont, o, 'Círculo de quintas', rnd => {
-      const i = uno(rnd, C.PREGUNTABLES), tipo = uno(rnd, ['v', 'iv', 'relativa', 'alt', 'acordes']), M = C.C_MAYORES, m = C.C_MENORES;
+      const i = uno(rnd, C.PREGUNTABLES), tipo = uno(rnd, ['v', 'iv', 'relativa', 'alt', 'acordes', 'iivi']), M = C.C_MAYORES, m = C.C_MENORES;
       const base = { dibujar: d => circuloMini(d, i) };
       if (tipo === 'v') return Object.assign(base, { texto: '¿Cuál es el V de ' + M[i] + ' mayor? (su vecina de la derecha)', correcta: M[C.vecina(i, 1)], ops: tres(rnd, M, M[C.vecina(i, 1)]), regla: C.reglaAcordes(i) });
       if (tipo === 'iv') return Object.assign(base, { texto: '¿Cuál es el IV de ' + M[i] + ' mayor? (su vecina de la izquierda)', correcta: M[C.vecina(i, -1)], ops: tres(rnd, M, M[C.vecina(i, -1)]), regla: C.reglaAcordes(i) });
       if (tipo === 'relativa') return Object.assign(base, { texto: '¿Cuál es la relativa menor de ' + M[i] + ' mayor?', correcta: m[i], ops: tres(rnd, m, m[i]), regla: 'Justo adentro, con la misma armadura: ' + M[i] + ' → ' + m[i] });
+      /* 15-dic-2026 (libro 5 sin desfase): ii – V – I, que el libro enseña en esta lección: el ii es la relativa menor del IV */
+      if (tipo === 'iivi') return Object.assign(base, { texto: '¿Cuál es el ii de ii – V – I en ' + M[i] + ' mayor?', correcta: m[C.vecina(i, -1)], ops: tres(rnd, m, m[C.vecina(i, -1)]), regla: 'ii – V – I: ' + m[C.vecina(i, -1)] + ' → ' + M[C.vecina(i, 1)] + ' → ' + M[i] + ' (el ii es la relativa del IV)' });
       if (tipo === 'alt') { const t = C.altTexto(i); return Object.assign(base, { texto: '¿Cuántas alteraciones tiene ' + M[i] + ' mayor?', correcta: t, ops: tres(rnd, C.PREGUNTABLES.map(C.altTexto), t), regla: 'Cada paso hacia la derecha suma un sostenido; hacia la izquierda, un bemol.' }); }
       const fuera = C.PREGUNTABLES.map(k => M[k]).filter(x => ![M[i], M[C.vecina(i, -1)], M[C.vecina(i, 1)]].includes(x));
       const intrusa = uno(rnd, fuera);
@@ -637,7 +645,7 @@ window.Actividades = (function () {
     const A = window.Acordes;
     return rondaElegir(cont, o, 'Acordes e inversiones', rnd => {
       const a = uno(rnd, A.ACORDES), inv = Math.floor(rnd() * 3), claves = A.clavesDe(a, inv), tipo = uno(rnd, ['inversion', 'nombre', 'barra']);
-      const base = { dibujar: d => pentagramaNotas(d, claves, true), sonar: () => { S.callar(); claves.forEach((k, j) => S.luego(j * 110, () => S.nota(midiDeClave(k), 1.4))); } };
+      const base = { dibujar: d => pentagramaNotas(d, claves, true), sonar: () => { S.callar(); claves.forEach((k, j) => S.luego(j * 110, () => S.nota(midiDeClave(k), 1.4, j > 0))); } };
       if (tipo === 'inversion') return Object.assign(base, { texto: '¿Qué inversión es?', ops: A.INVERSIONES.slice(), correcta: A.INVERSIONES[inv], regla: A.reglaDe(a, inv) });
       if (tipo === 'nombre') { const c = A.nombreAcorde(a); return Object.assign(base, { texto: '¿Qué acorde es?', correcta: c, ops: tres(rnd, A.ACORDES.map(A.nombreAcorde), c), regla: 'En terceras: ' + A.notasDe(a, 0).map(l => A.NOTAS_ES[l]).join('-') + ' → ' + c }); }
       const c = A.conBarra(a, inv);
@@ -764,16 +772,20 @@ window.Actividades = (function () {
     const rnd = o.rnd, piezas = window.Hoja.piezas(o.semana, o.ins, o.semillaNum);
     const pool = {};   // las respuestas de toda la hoja, por tipo de casilla: de ahí salen las fichas que sobran
     piezas.forEach(p => p.items.forEach(it => it.campos.forEach(c => { if (!esLista(c)) (pool[c.el.className] = pool[c.el.className] || new Set()).add(c.muestra); })));
-    const preguntas = [];
+    /* sin ejemplo (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo»).
+       15-dic-2026: los ítems se reparten por turnos (uno de cada ejercicio, después el segundo…, hasta 3 por ejercicio y 10
+       en total) y quedan en el orden de la hoja. Antes se tomaban 3 del primero, 3 del segundo… y en las hojas con muchos
+       ejercicios (38 y 42) los últimos, que son lo nuevo del libro, nunca salían. */
+    const grupos = [];
     for (const p of piezas) {
-      if (preguntas.length >= 10) break;
       /* tocar el pentagrama entra si es lo único del ítem y se puede mostrar dónde iba (mostrar); el mástil del violín no */
       if (p.items.some(it => it.campos.some(c => c.dibujo) && (it.campos.length > 1 || !it.campos[0].mostrar))) continue;
       const usables = p.items.filter(it => it.campos.length && it.campos.length <= 12);
-      if (!usables.length) continue;
-      /* sin ejemplo (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo») */
-      usables.slice(0, Math.min(3, 10 - preguntas.length)).forEach(it => preguntas.push({ sec: p, it }));
+      if (usables.length) grupos.push({ p, usables, n: 0 });
     }
+    let total = 0;
+    for (let vuelta = 0; vuelta < 3 && total < 10; vuelta++) grupos.forEach(g => { if (total < 10 && g.usables.length > vuelta) { g.n++; total++; } });
+    const preguntas = grupos.flatMap(g => g.usables.slice(0, g.n).map(it => ({ sec: g.p, it })));
     if (!preguntas.length) return null;
     const amigos = mezclar(rnd, AMIGOS_PREGUNTAN);
     const barra = el('div', { class: 'sueltas-avance', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': preguntas.length, 'aria-valuenow': 0 }, el('i'));
@@ -1021,5 +1033,5 @@ window.Actividades = (function () {
     }
     return lista;
   }
-  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon };
+  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar };
 })();

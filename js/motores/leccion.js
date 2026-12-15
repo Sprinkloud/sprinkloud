@@ -43,7 +43,7 @@ window.Leccion = (function () {
     ['Centro tonal y reposo', 'Encontrar la tónica y la dominante, decir dónde hay reposo y nombrar las cadencias, y reconocer el reposo de oído.'],
     ['Progresiones mayores: I, IV, V y vi', 'Escribir progresiones con I, IV, V y vi en Do y en Sol mayor.'],
     ['Las escalas menores: natural, armónica y melódica', 'Escribir las escalas menores natural, armónica y melódica, encontrar la relativa menor y la sensible, y distinguir mayor y menor de oído.'],
-    ['Progresiones menores y escala menor armónica', 'Escribir la menor armónica y la progresión i – iv – V – i de una tonalidad menor.'],
+    ['Progresiones menores', 'Escribir la progresión i – iv – V – i de una tonalidad menor y decir si una canción está en mayor o en menor.'],   // 15-dic-2026: el «Lo logré» nuevo del libro (la menor armónica es de la 40)
     ['Círculo de quintas: mayores, menores y sus acordes', 'Usar el círculo para ubicar una tonalidad, su armadura, su relativa menor y sus acordes.'],
     ['Escala pentatónica', 'Construir la pentatónica mayor y la menor quitando 2 notas de su escala.'],
     ['Improvisar con la pentatónica', 'Reconocer una pregunta y una respuesta y saber qué notas usar y dónde terminar.'],   // 7-dic-2026: el «Lo logré» del libro

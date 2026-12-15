@@ -53,11 +53,15 @@ const MODOS = {
   reposo: {
     nombre: '¿Tensión o reposo?', guia: 'Etapa 5 · Lección 1 y Etapa 6 · Lección 5.',
     pregunta: () => '¿El final suena a reposo (llegó a casa) o a tensión (pide seguir)?',
-    crear() {
+    /* 15-dic-2026 (libro 5 sin desfase): solo los acordes ya aprendidos. En la lección 38 son I, IV y V; el vi llega en la
+       39 y el V7 en la 51. o.semana es la lección que abrió la app (el sitio con ?semana o ?etapa&leccion, y el bosque);
+       sin lección, suenan todos, como antes */
+    crear(o) {
       const t = azar(55, 62), I = [t, t + 4, t + 7], IV = [t + 5, t + 9, t + 12], V = [t + 7, t + 11, t + 14], V7 = [t + 7, t + 11, t + 14, t + 17], vi = [t + 9, t + 12, t + 16];
+      const s = o && o.semana, conVi = !s || s >= 39, conV7 = !s || s >= 51;
       const reposo = rnd() < .5;
-      const final = reposo ? I : uno([V, V7]);
-      const pasos = [[I, .8], [uno([IV, vi]), .8], [V7, .8], [final, 1.6]].map(([n, d]) => [n.concat([n[0] - 12]), d]);
+      const final = reposo ? I : conV7 ? uno([V, V7]) : V;
+      const pasos = [[I, .8], [conVi ? uno([IV, vi]) : IV, .8], [conV7 ? V7 : V, .8], [final, 1.6]].map(([n, d]) => [n.concat([n[0] - 12]), d]);
       return { pasos, notas: final, correcta: reposo ? 'Reposo' : 'Tensión', opciones: ['Reposo', 'Tensión'], detalle: reposo ? 'termina en el acorde I' : 'termina en el acorde V' };
     }
   },
