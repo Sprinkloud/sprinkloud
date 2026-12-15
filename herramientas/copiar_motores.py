@@ -203,7 +203,7 @@ def datos(archivo, desde, nombre, exporta):
              '\nreturn { ' + ', '.join(exporta[1]) + ' };\n})();\n')
 datos('circulo.html', 'const C_MAYORES = ', 'circulo.js', ('Circulo', ['C_MAYORES', 'C_MENORES', 'C_ALT', 'vecina', 'acordesDe', 'reglaAcordes', 'PREGUNTABLES', 'altTexto']))
 datos('acordes.html', 'const LETRAS = ', 'acordes.js', ('Acordes', ['NOTAS_ES', 'ACORDES', 'INVERSIONES', 'nombreAcorde', 'notasDe', 'conBarra', 'clavesDe', 'reglaDe']))
-datos('modos.html', 'const MODOS_G = ', 'modos.js', ('Modos', ['MODOS_G', 'BLANCAS_ES', 'escalaBlanca', 'ORDINAL']))
+datos('modos.html', 'const MODOS_G = ', 'modos.js', ('Modos', ['MODOS_G', 'BLANCAS_ES', 'escalaBlanca', 'ORDINAL', 'jonicoFalta']))
 
 # 8. Palabras de música: el archivo entero (lo genera Libro_Sprinkloud/herramientas/palabras.js)
 escribir('palabras.js', AVISO.format('palabras-datos.js') + (SITIO / 'palabras-datos.js').read_text(encoding='utf-8'))

@@ -647,11 +647,18 @@ window.Actividades = (function () {
   /* ---------- modos griegos (lecciones 53 a 60; modos:N = los N primeros) ---------- */
   function modos(cont, o) {
     const Mo = window.Modos, n = Math.max(1, Math.min(7, Number((o.app || '').split(':')[1]) || 7)), conocidos = Mo.MODOS_G.slice(0, n);
-    const tipos = n === 1 ? ['ver'] : n === 2 ? ['ver', 'oido'] : ['ver', 'car', 'oido'];
+    /* lección 1 (15-dic-2026, pedido de la dueña): solo el jónico desde distintas notas («¿qué nota falta?»); antes
+       preguntaba los 7 modos, que se aprenden uno por lección */
+    const tipos = n === 1 ? ['falta'] : n === 2 ? ['ver', 'oido'] : ['ver', 'car', 'oido'];
     return rondaElegir(cont, o, 'Modos griegos', rnd => {
       const tipo = uno(rnd, tipos);
+      if (tipo === 'falta') {
+        const f = Mo.jonicoFalta(rnd);
+        return { texto: f.notas[0].nombre + ' jónico: ' + f.linea + '. ¿Qué nota falta?', ops: f.ops, correcta: f.correcta, regla: f.regla,
+          sonar: () => { S.callar(); f.notas.forEach((x, j) => S.luego(j * 300, () => S.nota(60 + f.raiz + [0, 2, 4, 5, 7, 9, 11, 12][j], .45))); } };
+      }
       if (tipo === 'ver') {
-        const m = n === 1 ? uno(rnd, Mo.MODOS_G) : uno(rnd, conocidos), e = Mo.escalaBlanca(m);
+        const m = uno(rnd, conocidos), e = Mo.escalaBlanca(m);
         return { texto: 'Desde ' + e.nombres[0] + ', con las teclas blancas: ¿qué modo es?', ops: mezclar(rnd, Mo.MODOS_G.map(x => x.n)).slice(0, 7), correcta: m.n,
           regla: e.nombres[0] + ' → ' + m.n.toLowerCase() + ': ' + m.que, dibujar: d => pentagramaNotas(d, e.claves, false) };
       }

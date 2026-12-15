@@ -112,9 +112,9 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Dórico","d":"Modo menor con la sexta mayor. Desde Re, con las notas naturales.","e":7},
   {"p":"Eólico","d":"El modo menor natural. Desde La, con las notas naturales.","e":7},
   {"p":"Frigio","d":"Modo menor con la segunda menor. Desde Mi, con las notas naturales.","e":7},
-  {"p":"Jónico","d":"El modo mayor: la escala mayor de siempre. Desde Do, con las notas naturales.","e":7},
+  {"p":"Jónico","d":"El modo mayor: la escala mayor de siempre (T-T-S-T-T-T-S). Con las notas naturales, desde Do; con su receta, desde cualquier nota.","e":7},
   {"p":"Lidio","d":"Modo mayor con la cuarta aumentada. Desde Fa, con las notas naturales.","e":7},
   {"p":"Locrio","d":"El modo más oscuro: segunda menor y quinta disminuida. Desde Si, con las notas naturales.","e":7},
   {"p":"Mixolidio","d":"Modo mayor con la séptima menor. Desde Sol, con las notas naturales.","e":7},
-  {"p":"Modo","d":"Una escala que usa las mismas notas que otra pero con otra nota casa.","e":7},
+  {"p":"Modo","d":"Una receta de tonos y semitonos con su nota casa. Con las notas naturales, cada nota casa da un modo distinto, y cada modo se puede armar desde cualquier nota.","e":7},
   {"p":"Nota característica","d":"La nota que hace único a un modo: la que lo diferencia de la escala mayor o de la menor.","e":7}];

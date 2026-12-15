@@ -18,5 +18,21 @@ function escalaBlanca(m) {
   return { claves, nombres };
 }
 const ORDINAL = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª', '7ª'];
-return { MODOS_G, BLANCAS_ES, escalaBlanca, ORDINAL };
+/* 15-dic-2026 (la dueña: la lección 1 es el jónico desde distintas notas, para interiorizarlo): el jónico desde una nota
+   (raíz en semitonos desde Do: 7 = Sol, 10 = Si♭) con sus nombres bien escritos, y la pregunta «¿qué nota falta?»:
+   las opciones son la misma letra con ♭, natural y ♯. Lo usan la app (lección 53) y el bosque. */
+const JONICO_RAICES = [7, 2, 9, 5, 10, 3];   // Sol, Re, La, Fa, Si♭, Mi♭: hasta 3 alteraciones
+function jonicoDesde(raiz) {
+  const letra = [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][raiz % 12], nat = [0, 2, 4, 5, 7, 9, 11], mayor = [0, 2, 4, 5, 7, 9, 11, 12];
+  return mayor.map((d, k) => {
+    const l = (letra + k) % 7, real = raiz + d, oct = 4 + Math.round((real - nat[l]) / 12), alt = real - (nat[l] + 12 * (oct - 4));
+    return { nombre: BLANCAS_ES[l] + { '-1': '♭', 0: '', 1: '♯' }[alt], letra: BLANCAS_ES[l], clave: BLANCAS_VF[l] + { '-1': 'b', 0: '', 1: '#' }[alt] + '/' + oct, alt };
+  });
+}
+function jonicoFalta(azar) {
+  const raiz = JONICO_RAICES[Math.floor(azar() * JONICO_RAICES.length)], notas = jonicoDesde(raiz), k = 1 + Math.floor(azar() * 6), l = notas[k].letra;
+  return { raiz, notas, k, correcta: notas[k].nombre, ops: [l + '♭', l, l + '♯'],
+    linea: notas.map((n, j) => j === k ? '?' : n.nombre).join(' · '), regla: 'T-T-S-T-T-T-S: ' + notas.map(n => n.nombre).join(' · ') };
+}
+return { MODOS_G, BLANCAS_ES, escalaBlanca, ORDINAL, jonicoFalta };
 })();
