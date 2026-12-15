@@ -565,7 +565,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
 
-## Lección 53: «¿qué nota falta?» en el jónico (15-dic-2026, sin subir)
+## Lección 53: «¿qué nota falta?» en el jónico (15-dic-2026, publicado en b0144f0)
 - `modos()` en `js/actividades.js`: con `modos:1` (la lección 53), la única pregunta es el jónico desde distintas notas, con `Mo.jonicoFalta(rnd)` (texto, opciones ♭ / natural / ♯, la regla T-T-S-T-T-T-S y el sonido). No lleva pentagrama, porque `pentagramaNotas` no dibuja alteraciones. «¿Qué modo es?» usa solo los modos ya aprendidos.
 - `herramientas/copiar_motores.py` exporta también `jonicoFalta` en `js/motores/modos.js`; se volvieron a copiar `modos.js`, `hoja.js` y `leccion.js`.
 - Probado en vivo (`?demo=1&semana=53&ins=piano`, 390 px): el ejemplo del osito y las respuestas funcionan, sin desborde ni errores.
