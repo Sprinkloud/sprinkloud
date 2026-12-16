@@ -1375,7 +1375,11 @@ function ejerciciosDe(s, ins) {
     /* 4 y 5 (27-nov-2026): sin pentagrama, que se enseña en la lección 7; como los ejercicios del libro */
     4: () => [T.elegir({ titulo: '¿Agudo o grave?', ops: ['Agudo', 'Grave'], cant: 5, items: [['el «iii» de un ratoncito', 'Agudo'], ['el «ooo» de un oso', 'Grave'], ['el pío de un pajarito', 'Agudo'],
       ['un tambor muy grande', 'Grave'], ['un silbato', 'Agudo'], ['un trueno', 'Grave'], ['una campanita', 'Agudo'], ['la bocina de un barco', 'Grave']] }), T.subeBajaEscalera({}), T.escalera({})],
-    5: () => [T.elegir({ titulo: 'Sol o mi', ops: ['Sol', 'Mi'], items: [['¿Cuál es más aguda?', 'Sol'], ['¿Cuál es más grave?', 'Mi'], ['¿Cuál se escribe más arriba?', 'Sol'], ['¿Cuál se escribe más abajo?', 'Mi']] }),
+    /* 16-dic-2026 (libro de violín): el alumno de violín todavía no conoce el pentagrama; en vez de «¿cuál se escribe más
+       arriba/abajo?», lo que enseña su «En el violín»: en la cuerda Re, mi es el dedo 1 y sol el dedo 3 */
+    5: () => [T.elegir({ titulo: 'Sol o mi', ops: ['Sol', 'Mi'], items: [['¿Cuál es más aguda?', 'Sol'], ['¿Cuál es más grave?', 'Mi']].concat(ins === 'violin'
+        ? [['En la cuerda Re, ¿cuál es el dedo 1?', 'Mi'], ['En la cuerda Re, ¿cuál es el dedo 3?', 'Sol']]
+        : [['¿Cuál se escribe más arriba?', 'Sol'], ['¿Cuál se escribe más abajo?', 'Mi']]) }),
       T.elegir({ titulo: '¿Sube, baja o se queda igual?', ops: ['Sube', 'Baja', 'Se queda igual'], cant: 3, items: [['sol → mi', 'Baja'], ['mi → sol', 'Sube'], ['mi → mi', 'Se queda igual'], ['sol → sol', 'Se queda igual']] }),
       T.melodiaDescrita({ notas: [nota(2), nota(4)], movs: [['sube', 1], ['baja', -1], ['se queda igual', 0]] }), T.contarNotas({ notas: [nota(4), nota(2)] })],
     6: () => [T.ostinato({ celdas: K2, tipo: 'es' }), T.ostinato({ celdas: K2, tipo: 'medir', cant: 2 }), T.ostinato({ celdas: K2, tipo: 'continuar' }), T.verdaderoFalso({ frases: VF_FRASES[6], cant: 3 })],
@@ -1502,7 +1506,10 @@ function ejerciciosDe(s, ins) {
   if (s >= 2 && !lista.some(e => (e.querySelector && e.querySelector('h3') || {}).textContent?.startsWith('Escribe las sílabas')))
     lista.push(T.silabas({ celdas: celdasHasta(s), cant: 2, cifra: s >= 12 }));
   /* y en violín, cada hoja termina con «Toca en el violín»: dónde está cada nota que ya conoce y con qué dedo */
-  if (ins === 'violin') lista.push(T.enElViolin({ s }));
+  /* 16-dic-2026 (la dueña): no en el libro 1 (lecciones 1 a 6). «La hoja tiene el diapasón, me parece innecesario»: en
+     el libro 1 el violín se practica en su app (las cuerdas, la escala de Do, sol y mi), y las notas en el diapasón vuelven
+     con el pentagrama, en el libro 2 (lección 7), para que se relacionen. */
+  if (ins === 'violin' && s >= 7) lista.push(T.enElViolin({ s }));
   return lista;
 }
 /** Semanas sin hoja (no tienen entrada en ejerciciosDe). Desde el 7-nov-2026, ninguna. */
