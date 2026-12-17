@@ -1451,13 +1451,19 @@
   function logros() {
     const p = $('#logros'), j = estado.juego;
     const actual = estado.leccion ? estado.leccion.etapa : 1;
-    const estante = el('div', { class: 'estante' }, (estado.biblioteca || []).map(b => {
-      const lomo = el('button', { class: 'lomo lomo-' + LOMOS[b.etapa - 1] + (b.abierto ? '' : ' cerrado') + (b.etapa === actual ? ' actual' : ''), type: 'button',
+    /* 16-dic-2026: los libros vuelven a estar de lomo (la dueña prefiere así), pero como libros de verdad: ver «Biblioteca» en app.css.
+       Los 7 en una sola repisa, cada uno con su grosor y su alto. */
+    const lomo = b => {
+      const cerrado = !b.abierto && !b.amazon;
+      const boton = el('button', { class: 'lomo lomo-' + LOMOS[b.etapa - 1] + (b.abierto ? '' : cerrado ? ' cerrado' : ' amazon') + (b.etapa === actual ? ' actual' : ''), type: 'button',
         'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + ', en Amazon' : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
-        onclick: () => b.abierto ? abrirLibro(b, lomo) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
-        el('span', { class: 'lomo-num', text: b.abierto ? String(b.etapa) : '🔒' }), el('span', { class: 'lomo-titulo', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }));
-      return lomo;
-    }));
+        onclick: () => b.abierto ? abrirLibro(b, boton) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
+        el('span', { class: 'lomo-num', 'aria-hidden': 'true', text: b.abierto ? String(b.etapa) : '🔒' }),
+        el('span', { class: 'lomo-titulo', 'aria-hidden': 'true', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }),
+        el('span', { class: 'lomo-adorno', 'aria-hidden': 'true' }));
+      return boton;
+    };
+    const estante = el('div', { class: 'estante' }, el('div', { class: 'balda' }, (estado.biblioteca || []).map(lomo)));
     const numeros = el('div', { class: 'numeros' },
       el('div', { class: 'numero', html: '<b>' + j.mejor + '</b><span>mejor racha</span>' }),
       el('div', { class: 'numero', html: '<b>' + j.dias + '</b><span>días de práctica</span>' }),

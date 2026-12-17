@@ -12,7 +12,7 @@ window.BOSQUE_CLUB = {
   renovar: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, quiero renovar mi app El bosque de Sprinkloud 🌲'),
   // un ex alumno que quiere volver al club
   volver: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, quiero volver al Club musical Sprinkloud 🎶'),
-  amazon: 'https://www.amazon.com/s?k=' + encodeURIComponent('Aprendo música con Sprinkloud') + '&i=digital-text',
+  amazon: 'https://www.amazon.com/dp/B0HQ1SMLFN',   // la página de la serie en Amazon (16-dic-2026)
   sitio: 'https://sprinkloud.vercel.app'
 };
 /* «Guardar mi progreso con Google» (versión libre): ID de cliente OAuth del proyecto «Bosque Sprinkloud» de Google Cloud

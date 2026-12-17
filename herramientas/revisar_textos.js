@@ -66,7 +66,7 @@ async (page) => {
   await page.goto('http://localhost:8020/?demo=1&semana=20'); await page.waitForTimeout(700);
   await tocar('text=/Entrar al bosque/'); await page.waitForTimeout(1200);
   await tocar('[aria-label="Biblioteca"]'); await page.waitForTimeout(1000); await revisar('biblioteca');
-  await tocar('.lomo:not(.cerrado)'); await page.waitForTimeout(2500); await revisar('libro hoja 1');
+  await tocar('.lomo:not(.cerrado):not(.amazon)'); await page.waitForTimeout(2500); await revisar('libro hoja 1');
   for (let k = 0; k < 6; k++) { await tocar('[aria-label="Página siguiente"]'); await page.waitForTimeout(500); await revisar('libro hoja ' + (k + 2)); }
   return { hallazgos: [...new Set(hallazgos)].slice(0, 60), errores: [...new Set(errores)].slice(0, 20) };
 }
