@@ -36,6 +36,49 @@
     '<path class="llama" d="M32 8c6 10 14 16 14 26a14 14 0 0 1-28 0c0-6 4-10 6-14 1 5 3 7 5 7-2-7 0-13 3-19z" fill="#E8742A"/>' +
     '<path class="llama dos" d="M32 22c4 6 8 9 8 15a8 8 0 0 1-16 0c0-4 3-7 4-9 1 3 2 4 3 4-1-4 0-7 1-10z" fill="#FFC75A"/>' +
     '</svg>';
+  /* Íconos de la barra del camino (16-dic-2026, pedido de la dueña: «mejorar los íconos de los botones del mapa»).
+     Dibujos planos con el mismo trazo café oscuro, para que se lean sobre madera, cielo, rosa y ocre. */
+  const T_ = 'stroke="#3B2716" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+  const ICONOS = {
+    casita: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<rect x="25" y="6" width="5" height="9" rx="1" fill="#A4552F" ' + T_ + '/>' +
+      '<rect x="9" y="18" width="22" height="16" rx="1.5" fill="#F3DFB8" ' + T_ + '/>' +
+      '<path d="M5 20 20 6.5 35 20Z" fill="#D2553E" ' + T_ + '/>' +
+      '<path d="M11 15.5 20 7.8" stroke="#F08A6E" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<rect x="12.5" y="23" width="6" height="11" rx="3" fill="#8A5A35" ' + T_ + '/>' +
+      '<rect x="22" y="22.5" width="6" height="5.5" rx="1" fill="#FFD36B" ' + T_ + '/>' +
+      '<path d="M25 22.5v5.5M22 25.2h6" stroke="#3B2716" stroke-width="1.2"/></svg>',
+    vestidor: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<path d="M20 9.5c0-3 3.6-3 3.6-.6" fill="none" ' + T_ + '/>' +
+      '<path d="M16 12.5 12.5 11 5 16l3.5 6.5 3-1.5V34h17V21l3 1.5L35 16l-7.5-5-3.5 1.5c-1 2.4-6.8 2.4-8 0Z" fill="#D9573F" ' + T_ + '/>' +
+      '<path d="M11.5 30.5h17" stroke="#F3DFB8" stroke-width="2.6"/>' +
+      '<path d="M16 12.5c1.2 2.4 7 2.4 8 0" fill="none" stroke="#F3DFB8" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M20 20.5c-1.6-2-4.4-.4-3 1.8L20 25l3-2.7c1.4-2.2-1.4-3.8-3-1.8Z" fill="#FFD36B" stroke="#3B2716" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    tienda: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<path d="M10.5 18c0-11 19-11 19 0" fill="none" stroke="#3B2716" stroke-width="5.2" stroke-linecap="round"/>' +
+      '<path d="M10.5 18c0-11 19-11 19 0" fill="none" stroke="#E8B26A" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8 17.5h24l-4 13h-16Z" fill="#F4F0E6" ' + T_ + '/>' +
+      '<path d="M12 17.5l2 6.5M20 17.5v6.5M28 17.5l-2 6.5M10 21h20" stroke="#D2553E" stroke-width="2.2"/>' +
+      '<path d="M6 22.5h28l-3.2 11.5H9.2Z" fill="#E8B26A" ' + T_ + '/>' +
+      '<path d="M8 27.5h24M13 22.5l1 11.5M20 22.5v11.5M27 22.5l-1 11.5" stroke="#9C6A3A" stroke-width="1.3"/></svg>',
+    biblioteca: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<rect x="6" y="11" width="8" height="23" rx="1.5" fill="#6E8A4A" ' + T_ + '/>' +
+      '<path d="M8.5 15h3M8.5 30h3" stroke="#F3DFB8" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<rect x="14" y="7" width="8" height="27" rx="1.5" fill="#D2553E" ' + T_ + '/>' +
+      '<path d="M16.5 11h3M16.5 30h3" stroke="#FFD36B" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<rect x="24" y="11" width="8" height="23" rx="1.5" fill="#F2B84B" transform="rotate(12 28 34)" ' + T_ + '/>' +
+      '<path d="M26.2 15.3l3 .6" stroke="#8A5A35" stroke-width="1.6" stroke-linecap="round" transform="rotate(12 28 34)"/>' +
+      '<path d="M4 34.5h32" stroke="#3B2716" stroke-width="2" stroke-linecap="round"/></svg>',
+    jugar: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<path d="M14 8.6c0-2.3 2.5-3.7 4.4-2.5l15 10.6c1.8 1.2 1.8 3.8 0 5L18.4 32.4c-2 1.3-4.4-.2-4.4-2.5Z" fill="#FFF6E3" ' + T_ + '/></svg>',
+    energia: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<path d="M23 4 9 22.5h9.5L15.5 36 31 16.5h-9.5Z" fill="#FFD36B" ' + T_ + '/>' +
+      '<path d="M21 9.5 14.5 18" stroke="#FFF6E3" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    estrella: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
+      '<path d="M20 4.5l4.6 9.6 10.4 1.3-7.7 7.2 2 10.4L20 27.9l-9.3 5.1 2-10.4L5 15.4l10.4-1.3Z" fill="#FFD36B" ' + T_ + '/>' +
+      '<path d="M17.2 12.8 15.8 16" stroke="#FFF6E3" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  };
+  const icono = nombre => '<span class="ico">' + ICONOS[nombre] + '</span>';
   const fogata = (estadoFuego, clase) => '<span class="fogata ' + (clase || '') + '" data-estado="' + estadoFuego + '">' + SVG_FOGATA + '<span class="humo"></span><span class="humo"></span><span class="humo"></span></span>';
   const MALVAVISCO = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="9" width="24" height="24" rx="9" fill="#FFF4EC" stroke="#E6B98A" stroke-width="2"/>' +
     '<path d="M9 17c3-2 19-2 22 0" stroke="#E6B98A" stroke-width="2" fill="none"/><ellipse cx="20" cy="13" rx="9" ry="3.4" fill="#E6B98A" opacity=".8"/>' +
@@ -155,6 +198,7 @@
        mira la portada; al tocar «Entrar» casi siempre ya llegó. Si ese pedido falló, se vuelve a pedir. */
     let pedido = Api.cargar();
     pedido.catch(() => { });
+    window.Avisos.iniciar();   // 16-dic-2026: el service worker de los avisos (y, si ya dio permiso, su suscripción al día)
     const ENTRAR = (NAVIDAD ? '🎄' : '🌲') + ' Entrar al bosque';
     const boton = puff(ENTRAR, 'grande respira', async () => {
       S.despertar();
@@ -296,20 +340,20 @@
       el('h2', { html: '<small>Etapa ' + etapaVista + '</small>' + (nombre || '') }),
       el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa siguiente', disabled: etapaVista >= etapas[etapas.length - 1], onclick: () => { etapaVista++; camino(); }, text: '▶' }));
     const mapa = el('div', { class: 'mapa' }, dibujarMapa(paradas));
-    const practicar = puff('<span class="ico">' + (sinEnergia ? '⚡' : j.hoy.terminada ? '🌟' : '▶') + '</span>', 'grande ' + (j.hoy.terminada || sinEnergia ? '' : 'ocre respira'),
+    const practicar = puff(icono(sinEnergia ? 'energia' : j.hoy.terminada ? 'estrella' : 'jugar'), 'grande ' + (j.hoy.terminada || sinEnergia ? '' : 'ocre respira'),
       () => lb && lb.completa ? club('completa') : practicar_(estado.leccion.semana));
     practicar.setAttribute('aria-label', j.hoy.terminada ? 'Practicar más' : 'Practicar');
     if (!l) practicar.disabled = true;
     /* solo los dibujos, sin palabras (pedido de la dueña, 29-oct); el nombre queda para los lectores de pantalla */
     const conNombre = (b, nombre) => { b.setAttribute('aria-label', nombre); b.title = nombre; return b; };
     const nav = el('div', { class: 'nav' },
-      conNombre(puff('<span class="ico">🏡</span>', 'madera', () => casita()), 'Mi casita'),
-      conNombre(puff('<span class="ico">👕</span>', 'cielo', () => vestidor()), 'Vestidor'),   // 26-nov-2026: el vestidor del osito
+      conNombre(puff(icono('casita'), 'madera', () => casita()), 'Mi casita'),
+      conNombre(puff(icono('vestidor'), 'cielo', () => vestidor()), 'Vestidor'),   // 26-nov-2026: el vestidor del osito
       practicar,
-      conNombre(puff('<span class="ico">🧺</span>', 'rosa', () => tienda()), 'Tienda'),
-      conNombre(puff('<span class="ico">📚</span>', 'cielo', () => logros()), 'Biblioteca'));
+      conNombre(puff(icono('tienda'), 'rosa', () => tienda()), 'Tienda'),
+      conNombre(puff(icono('biblioteca'), 'cielo', () => logros()), 'Biblioteca'));
     const reporte = el('button', { class: 'enlace-texto reportar', type: 'button', text: '💬 Reportar un error o reclamo', onclick: () => { S.toque(); reportar({ pantalla: 'camino' }); } });
-    llenar(p, fichas(), heroe, zona, mapa, nav, reporte);
+    llenar(p, fichas(), heroe, window.Avisos.cajaFijar(), zona, mapa, nav, reporte);   // 16-dic-2026: el cuadro para fijar la app
     ir('camino');
     const actual = mapa.querySelector('.parada.actual');
     // centrar la parada de hoy solo dentro del mapa (scrollIntoView también correría la página entera)
@@ -509,6 +553,7 @@
       el('div', { class: 'ganado aparece d2', html: MALVAVISCO + '+' + ganados }),
       j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días seguidos') + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
       avanceTxt(r && r.avance),
+      extra ? null : window.Avisos.pregunta(),   // 16-dic-2026: «¿Te aviso para no perder tu fogata?»
       el('div', { class: 'acciones aparece d4' },
         puff('📸 Compartir mi logro', 'rosa', () => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes))),
         r && r.avance && r.avance.paso && r.avance.ultima ? puff('⭐ Seguir con el club', 'ocre', () => club('completa'))

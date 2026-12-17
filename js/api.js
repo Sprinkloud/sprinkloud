@@ -728,6 +728,8 @@ window.Api = (function () {
     nivel: semana => LOCAL ? local(() => porInstrumento(demo.nivel(semana))) : post({ accion: 'nivelJuego', semana }),
     /* reportar un error o un reclamo (llega a la hoja «Reportes» del sistema); en la prueba (?demo=1) no se manda */
     reporte: datos => DEMO ? local(() => ({ ok: true })) : post(Object.assign({ accion: 'reporteJuego' }, datos)),
+    /* los avisos del bosque (16-dic-2026, js/avisos.js): el celular queda en la hoja «Avisos»; en la prueba no se manda */
+    avisar: (sub, zona) => LOCAL ? local(() => ({ ok: true })) : post({ accion: 'avisoSuscribir', sub, zona }),
     /* «Guardar mi progreso con Google»: el servidor revisa el token, pasa lo jugado en este celular (solo la primera vez)
        y devuelve la clave del bosque de esa persona; desde ahí la app entra con esa clave, como un alumno */
     async entrarGoogle(credencial) {

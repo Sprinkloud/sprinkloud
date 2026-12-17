@@ -78,6 +78,25 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 - **Altura mínima** del mapa: 190 px; de la zona de ejercicios: 380 px.
 - Probado en 1280×560 y con el celular acostado (740×360): todos los botones se alcanzan.
 
+## Avisos en el celular y el cuadro para fijar la app (16-dic-2026, sin subir)
+La dueña: «crea notificaciones para la app… y un cuadro con las explicaciones de forma muy corta y clara de cómo fijar la app en la pantalla de inicio». Hora elegida: 17:00 en el país de cada alumno.
+- **`js/avisos.js`** (`window.Avisos`):
+  - `iniciar()` (al abrir la página): registra `sw.js` y, si ya dio permiso, deja su suscripción al día en el servidor (`Api.avisar`; se reenvía si cambia el celular o la zona, o cada 7 días). Guarda `bosque-aviso` en el celular.
+  - `cajaFijar()` (en `camino()`, bajo la ilustración): «📌 Tenlo en tu pantalla». No sale con la app fijada (`display-mode: standalone`), después de 7 días desde la primera vez (`bosque-fijar-desde`) ni el día que tocó ✕ (`bosque-fijar-cerrado`). Con `beforeinstallprompt` (Chrome), un botón «📲 Instalar»; iPhone, 3 pasos; otro Android, 2; computadora sin ese botón, nada. Mientras está, el mapa baja a 110 px de alto mínimo; en pantallas de 700 px o menos, más apretado.
+  - `pregunta()` (en `fin()`, no en «Practicar más»): «¿Te aviso para no perder tu fogata?». Solo si el permiso está sin decidir; en el iPhone, solo con la app fijada; «Ahora no» la calla 7 días (`bosque-avisos-no`). El permiso se pide dentro del toque (lo exige el iPhone).
+  - La llave pública VAPID va escrita en el archivo; la privada solo está en Vercel y en `Registro_Sprinkloud/.claves-avisos.json` (fuera de git).
+  - Prueba: `?demo=1&fijar=boton|iphone|android` muestra el cuadro y `&avisos=1` la pregunta (en la prueba no se manda nada al servidor).
+- **`sw.js`** (raíz, alcance `./`): solo `push` (muestra el aviso con `assets/icono-192.png`) y `notificationclick` (trae al frente el bosque o lo abre; la clave está guardada en el celular). **Sin `fetch` ni caché**, a propósito: una versión nueva de la app nunca queda atrapada.
+- `index.html`: `worker-src 'self' blob:` en la CSP (sin eso el navegador bloquea `sw.js`) y `<script src="js/avisos.js">`. `js/api.js`: `Api.avisar(sub, zona)` (acción `avisoSuscribir`).
+- **Quién recibe qué** lo decide el servidor (`Registro_Sprinkloud/maestros`, sección 9g) y lo manda la función de Vercel del sitio (`página_Sprinkloud/api/avisos.js`). Ver esos `CLAUDE.md`.
+- **La tarea de los stickers** corre `herramientas/subir-stickers/avisar_stickers.js` cuando publica algo para comprar (paso 7b de `INSTRUCCIONES.md`): esa tarde llega «🧺 ¡Llegaron stickers nuevos!».
+- **Probado:** el cuadro a 320×640, 320×568, 360×740, 390×844, 1024×600, 1366×768 y 1920×1080 (sin scroll lateral, el ✕ no tapa nada, los botones de abajo a la vista); la pregunta a 320, 390 y 1366 (botones de 46 a 48 px), «Ahora no» y ✕ guardan el día; un aviso real por el servidor de Google llegó al service worker y se mostró.
+
+## Íconos de la barra del camino (16-dic-2026, pedido de la dueña)
+- Los 5 botones de abajo (casita, vestidor, practicar, tienda, biblioteca) ya no son emojis: son dibujos SVG propios (`ICONOS` e `icono()` en `js/app.js`, junto a `SVG_FOGATA`), planos, con el mismo trazo café oscuro (`T_`) para que se lean sobre madera, cielo, rosa, ocre y el rojo de Navidad: cabaña con techo rojo y ventana encendida, chompa roja en su gancho, canasta de picnic con mantel a cuadros, tres libros de colores; el botón grande lleva ▶ crema, ⚡ sin energía o ⭐ con la práctica hecha.
+- Tamaño en `css/app.css` (`.nav .ico svg`): 40 px (46 el grande); a 360 px o menos, 34 (40). Sin animación propia (se usan decenas de veces al día).
+- Probado a 320×640, 390×844 y 1366×768: sin scroll lateral, la barra a la vista, sin errores.
+
 ## Marcar el pulso (tambor)
 - **El golpe cuenta al presionar** (`pointerdown`), no al soltar, así que responde al instante.
 - **Margen flexible:** un golpe vale si cae a ±220 ms del clic, descontando lo que tarda el sonido en salir del parlante (`S.retraso()` = `outputLatency`), porque se toca cuando se oye (pedido de la dueña, 29-oct).

@@ -187,6 +187,40 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .zona h2 small { display: block; font-family: var(--f-body); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--label-ochre); }
 .mapa { flex: 1 1 0; min-height: 190px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); }
 .mapa::-webkit-scrollbar { display: none; }
+/* el cuadro para fijar la app (16-dic-2026, js/avisos.js): una tira corta bajo la ilustración, con ✕ */
+.fijar {
+  position: relative; flex: none; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 10px 48px 10px 14px; border-radius: 18px; background: var(--cream); border: 1px solid var(--line); box-shadow: var(--sombra-papel);
+}
+.fijar-titulo { margin: 0; font-weight: 800; }
+.fijar-pasos { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; counter-reset: paso; }
+.fijar-pasos li {
+  counter-increment: paso; display: inline-flex; align-items: center; gap: 6px; min-height: 30px;
+  padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--ochre-soft); color: var(--ink); font-size: .92rem;
+}
+.fijar-pasos li::before {
+  content: counter(paso); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--ochre-strong); color: #FFFDF8; font-weight: 800; font-size: .8rem;
+}
+.fijar .puff { min-height: 44px; }
+/* mientras está el cuadro, el mapa cede (a 320 × 640 empujaba los botones fuera de la pantalla); en pantallas bajitas, más apretado */
+.fijar ~ .mapa { min-height: 110px; }
+@media (max-height: 700px) {
+  .fijar { margin-top: 6px; padding: 6px 44px 6px 10px; gap: 4px 8px; }
+  .fijar-titulo { font-size: .92rem; }
+  .fijar-pasos li { min-height: 26px; font-size: .85rem; padding-block: 2px; }
+}
+.fijar-cerrar {
+  position: absolute; top: 50%; right: 2px; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: none; color: var(--ink-soft); font: inherit; font-size: 1.05rem; cursor: pointer;
+}
+/* «¿Te aviso para no perder tu fogata?» al terminar la práctica */
+.avisar {
+  display: grid; gap: 12px; width: min(100%, 360px); padding: 14px; border-radius: var(--radio);
+  background: var(--cream); border: 1px solid var(--line); box-shadow: var(--sombra-papel);
+}
+.avisar-texto { margin: 0; font-weight: 800; font-size: 1.1rem; }
+.avisar-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mapa svg { display: block; width: 100%; margin: 0 auto; height: auto; overflow: visible; }   /* tan ancho como la ilustración: el dibujo se arma con ese ancho (dibujarMapa) */
 .mapa .fondo-zona { opacity: .55; }
 :root[data-hora="noche"] .mapa .fondo-zona { opacity: .07; }
@@ -201,9 +235,12 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .parada text { font-family: var(--f-display); font-weight: 700; }
 .nav { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; gap: 8px; align-items: end; padding-top: 10px; }
 .nav .puff .cara { flex-direction: column; gap: 0; padding: 8px 4px 10px; min-height: 56px; }
-.nav .puff .cara .ico { font-size: 1.9rem; line-height: 1; }   /* solo el dibujo */
+.nav .puff .cara .ico { font-size: 1.9rem; line-height: 1; display: grid; place-items: center; }   /* solo el dibujo */
+.nav .puff .cara .ico svg { width: 40px; height: 40px; display: block; filter: drop-shadow(0 1.5px 0 rgba(30, 18, 8, .22)); }
 .nav .puff.grande .cara { min-height: 64px; }
 .nav .puff.grande .cara .ico { font-size: 2.2rem; }
+.nav .puff.grande .cara .ico svg { width: 46px; height: 46px; }
+@media (max-width: 360px) { .nav .puff .cara .ico svg { width: 34px; height: 34px; } .nav .puff.grande .cara .ico svg { width: 40px; height: 40px; } }
 .hecho-hoy { text-align: center; font-family: var(--f-hand); font-size: 1.35rem; color: var(--ok-text); margin-top: 6px; }
 
 /* ---------- Práctica ---------- */
