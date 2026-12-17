@@ -78,7 +78,7 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 - **Altura mínima** del mapa: 190 px; de la zona de ejercicios: 380 px.
 - Probado en 1280×560 y con el celular acostado (740×360): todos los botones se alcanzan.
 
-## Avisos en el celular y el cuadro para fijar la app (16-dic-2026, sin subir)
+## Avisos en el celular y el cuadro para fijar la app (16-dic-2026, publicado en 645a443; faltan las variables de Vercel)
 La dueña: «crea notificaciones para la app… y un cuadro con las explicaciones de forma muy corta y clara de cómo fijar la app en la pantalla de inicio». Hora elegida: 17:00 en el país de cada alumno.
 - **`js/avisos.js`** (`window.Avisos`):
   - `iniciar()` (al abrir la página): registra `sw.js` y, si ya dio permiso, deja su suscripción al día en el servidor (`Api.avisar`; se reenvía si cambia el celular o la zona, o cada 7 días). Guarda `bosque-aviso` en el celular.
