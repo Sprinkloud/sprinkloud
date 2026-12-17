@@ -19,10 +19,15 @@ window.Api = (function () {
      ?demo=1&libre=1 la prueba con su propio guardado. */
   const LIBRE = q.has('libre') || (!DEMO && !clave);
   const LOCAL = DEMO || LIBRE;   // todo pasa en el navegador, con las mismas reglas del servidor
+  /* la app de Android (17-dic-2026, js/config.js): mientras no haya cobro con Google Play, la versión libre es la app
+     completa (las 60 lecciones, sin energía). El servidor hace lo mismo con quien guardó su avance con Google. */
+  const PLAY = !!window.BOSQUE_PLAY;
+  const GRATIS = LIBRE && PLAY && !!window.BOSQUE_PLAY_GRATIS;
+  const TOPE = GRATIS ? 60 : 0;   // hasta dónde llega la versión libre (0: ULTIMA_LIBRE, que se define más abajo)
   /* cada actividad gasta 2 y cada error 2 más; se recarga a medianoche. Una práctica del día trae de 18 a 30 preguntas
      (4 actividades): sin errores gasta 8 y alcanza; con muchos errores se acaba antes (pedido de la dueña, 30-oct) */
   const ENERGIA_DIA = 20, COSTO_ACTIVIDAD = 2, COSTO_ERROR = 2;
-  const ULTIMA_LIBRE = 27;   // la versión libre llega hasta el final de la etapa 3 (6 + 8 + 13 lecciones)
+  const ULTIMA_LIBRE = TOPE || 27;   // la versión libre llega hasta el final de la etapa 3 (6 + 8 + 13 lecciones); en Android gratis, hasta la 60
   const PARA_PASAR = .7;   // con el 70 % de aciertos en una práctica, se abre la lección siguiente (17-nov-2026: antes 80 %; desde el 2-dic-2026 en el momento; igual que el servidor)
   const gasto = (aciertos, intentos) => intentos ? COSTO_ACTIVIDAD + COSTO_ERROR * (intentos - aciertos) : 0;
 
@@ -42,13 +47,13 @@ window.Api = (function () {
     return d;
   }
   async function get() {
-    const r = await fetch(window.BOSQUE_API + '?api=juego&k=' + encodeURIComponent(clave));
+    const r = await fetch(window.BOSQUE_API + '?api=juego&k=' + encodeURIComponent(clave) + (PLAY ? '&play=1' : ''));
     const d = await r.json();
     if (d.error) throw new Error(d.error);
     return porInstrumento(d);
   }
   async function post(cuerpo) {
-    const r = await fetch(window.BOSQUE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: clave }, cuerpo)) });
+    const r = await fetch(window.BOSQUE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: clave }, PLAY ? { play: true } : null, cuerpo)) });
     const d = await r.json();
     if (d.error) throw new Error(d.error);
     return porInstrumento(d);
@@ -501,14 +506,17 @@ window.Api = (function () {
           insignias: j.insignias, casa: ex.casa, inventario: j.inventario, personajes: ex.personajes, amistad: ex.amistad, mejoras: ex.mejoras, despensa: ex.despensa,
           ropa: ex.ropa, puesto: ex.puesto,
           hoy: { terminada: !!h.terminada, actividades: h.actividades || 0, ganados: h.ganados || 0 },
-          energia: LIBRE ? { max: ENERGIA_DIA, queda: Math.max(0, ENERGIA_DIA - (h.gastada || 0)), error: COSTO_ERROR } : null
+          energia: LIBRE && !GRATIS ? { max: ENERGIA_DIA, queda: Math.max(0, ENERGIA_DIA - (h.gastada || 0)), error: COSTO_ERROR } : null
         },
-        libre: LIBRE ? { ultima: ULTIMA_LIBRE, paso: !!j.libre.paso, completa: !!j.libre.completa, cuenta: false, motivo: q.get('motivo') || '' } : null,   // ?motivo=vencida|exalumno para probar
+        // gratis: la app completa de Android (sin energía ni candados), guardada en el celular
+        libre: LIBRE ? { ultima: ULTIMA_LIBRE, paso: !!j.libre.paso, completa: !!j.libre.completa, cuenta: false, motivo: GRATIS ? '' : q.get('motivo') || '', gratis: GRATIS } : null,   // ?motivo=vencida|exalumno para probar
         encuesta: LIBRE ? !j.libre.nivelado : q.has('encuesta'),   // la prueba de nivel (en la prueba sin libre: ?demo=1&encuesta)
         // repetir la prueba desde la biblioteca; en la prueba sin libre se puede siempre (?demo=1&prueba=no para verla bloqueada)
         prueba: LIBRE ? pruebaDe(j.libre) : q.has('encuesta') ? null : q.get('prueba') === 'no' ? { puede: false, desde: demo.hoy(), dias: DIAS_REPETIR_PRUEBA } : { puede: true, desde: demo.hoy(), dias: DIAS_REPETIR_PRUEBA },
         cuenta: LIBRE ? false : undefined,
-        biblioteca: ETAPAS.map((nombre, i) => ({ etapa: i + 1, nombre, abierto: !LIBRE && i + 1 <= et.etapa, amazon: LIBRE })),
+        borrar: LIBRE ? 'local' : 'cuenta',   // «Borrar mi cuenta» (17-dic-2026); en la prueba sin libre se ve como una cuenta
+        // en Android gratis, los libros de sus etapas se abren al guardar su avance con Google (salen del servidor con su clave)
+        biblioteca: ETAPAS.map((nombre, i) => ({ etapa: i + 1, nombre, abierto: !LIBRE && i + 1 <= et.etapa, amazon: LIBRE && !GRATIS, guardar: GRATIS && i + 1 <= et.etapa })),
         catalogo: { tienda: CATALOGO_TIENDA, lugares: ['sala-pared', 'sala-sillon', 'sala-alfombra', 'sala-musica', 'sala-mesa', 'cocina-estufa', 'cocina-ventana', 'cocina-mesa', 'cocina-repisa', 'dorm-cama', 'dorm-mesita', 'dorm-pared', 'jardin-banca', 'jardin-flores', 'jardin-fogata'], personajes: PERSONAJES, insignias: INSIGNIAS.map(i => ({ id: i.id, nombre: i.nombre, grupo: i.grupo })), ropa: ROPA, ranuras: RANURAS }
       };
     },
@@ -520,7 +528,7 @@ window.Api = (function () {
       let avance = null;
       if (LIBRE) {
         // cierre: la práctica se cierra sin respuestas (la última actividad se saltó): no gasta ni cuenta para pasar
-        if (!x.cierre && (j.hoy.gastada || 0) >= ENERGIA_DIA) throw sinEnergia();
+        if (!GRATIS && !x.cierre && (j.hoy.gastada || 0) >= ENERGIA_DIA) throw sinEnergia();
         if (!x.cierre) j.hoy.gastada = (j.hoy.gastada || 0) + gasto(x.aciertos, x.intentos);
         // cada práctica completa cuenta para pasar, también «Practicar más» (2-dic-2026; igual que el servidor: ra/ri)
         if (j.hoy.ra == null) { j.hoy.ra = j.hoy.terminada ? 0 : j.hoy.aciertos || 0; j.hoy.ri = j.hoy.terminada ? 0 : j.hoy.intentos || 0; }
@@ -698,9 +706,9 @@ window.Api = (function () {
      herramientas/libros_demo.js y no se sube a GitHub. Cada libro se baja una sola vez por visita. */
   const libros = {};
   async function bajarLibro(n) {
-    if (LIBRE) throw new Error('Este libro está en Amazon 📚');
+    if (LIBRE) throw new Error(GRATIS ? 'Guarda tu progreso con Google para abrir tus libros 📚' : 'Este libro está en Amazon 📚');
     const url = DEMO ? 'demo-libros/piano-' + n + '.json'   // por ahora el bosque es de piano para todos
-      : window.BOSQUE_API + '?api=libro&k=' + encodeURIComponent(clave) + '&etapa=' + n;
+      : window.BOSQUE_API + '?api=libro&k=' + encodeURIComponent(clave) + '&etapa=' + n + (PLAY ? '&play=1' : '');
     let d;
     try { d = await (await fetch(url)).json(); } catch (e) { throw new Error(DEMO ? 'En la prueba faltan los libros: corre node herramientas/libros_demo.js' : 'No se pudo abrir el libro. Revisa tu internet.'); }
     if (d.error) throw new Error(d.error);
@@ -712,6 +720,8 @@ window.Api = (function () {
   return {
     demo: DEMO,
     libre: LIBRE,
+    play: PLAY,
+    gratis: GRATIS,
     energia: { max: ENERGIA_DIA, error: COSTO_ERROR, gasto },
     tieneClave: () => LOCAL || !!clave,
     cargar: () => LOCAL ? local(() => porInstrumento(demo.estado())) : get(),
@@ -730,6 +740,13 @@ window.Api = (function () {
     reporte: datos => DEMO ? local(() => ({ ok: true })) : post(Object.assign({ accion: 'reporteJuego' }, datos)),
     /* los avisos del bosque (16-dic-2026, js/avisos.js): el celular queda en la hoja «Avisos»; en la prueba no se manda */
     avisar: (sub, zona) => LOCAL ? local(() => ({ ok: true })) : post({ accion: 'avisoSuscribir', sub, zona }),
+    /* «Borrar mi cuenta» (17-dic-2026, lo pide Google Play): con cuenta, la borra el servidor al instante; sin cuenta, el
+       avance solo está en este celular. Después se borra lo guardado aquí y la app vuelve a empezar, como la primera vez. */
+    async borrar(soloGoogle) {
+      if (!LOCAL) await post({ accion: 'borrarCuenta' });
+      if (soloGoogle) return;   // un alumno del club que quita su cuenta de Google: su enlace sigue en este celular
+      try { ['bosque-clave', 'bosque-libre', 'bosque-hoy', 'bosque-demo'].forEach(x => localStorage.removeItem(x)); } catch (e) { }
+    },
     /* «Guardar mi progreso con Google»: el servidor revisa el token, pasa lo jugado en este celular (solo la primera vez)
        y devuelve la clave del bosque de esa persona; desde ahí la app entra con esa clave, como un alumno */
     async entrarGoogle(credencial) {

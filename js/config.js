@@ -19,6 +19,26 @@ window.BOSQUE_CLUB = {
    (cuenta del club). No es secreto. Orígenes autorizados: https://sprinkloud.github.io y http://localhost:8020. El mismo ID
    está en GOOGLE_CLIENT_ID (Registro_Sprinkloud/maestros/Código.js). */
 window.BOSQUE_GOOGLE_ID = '219016713423-ut0n7sbdjhepmdhdua98a0mqkc5ndi4n.apps.googleusercontent.com';
+/* La app de Android (Google Play, 17-dic-2026; App_Bosque_Play). Abre el bosque con ?play=1; si entra por el enlace de un
+   alumno, Android la abre con el referrer android-app://com.sprinkloud.bosque. Se recuerda en sessionStorage (solo esa
+   ventana): Chrome y la app comparten lo guardado del sitio, y la web no tiene que quedar en modo Android. ?play=0 lo quita.
+   En Android: nada de WhatsApp ni Amazon (Google no deja mandar a pagar fuera de Play), un filtro para adultos antes de
+   salir de la app, compartir, reportar o entrar con Google (la app es también para niños: política de Familias).
+   BOSQUE_PLAY_GRATIS (la dueña, 17-dic: «si no se puede comprar ahorita, deja la app libre a todo el mundo»): mientras no
+   esté el cobro con Google Play, en Android la versión libre es la app completa. El mismo PLAY_GRATIS está en el servidor
+   (Registro_Sprinkloud/maestros/Código.js, 9h). */
+window.BOSQUE_PLAY = (function () {
+  const q = new URLSearchParams(location.search);
+  let si = q.get('play') === '1' || /^android-app:\/\/com\.sprinkloud\.bosque/.test(document.referrer);
+  try {
+    if (q.get('play') === '0') { sessionStorage.removeItem('bosque-play'); si = false; }
+    else if (si) sessionStorage.setItem('bosque-play', '1');
+    else si = sessionStorage.getItem('bosque-play') === '1';
+  } catch (e) { }
+  if (si) document.documentElement.dataset.play = '1';
+  return si;
+})();
+window.BOSQUE_PLAY_GRATIS = true;
 /* Jingle del festejo al terminar la práctica (CC0) */
 window.BOSQUE_JINGLE = 'assets/musica/festejo.mp3';
 /* Modo Navidad (25-nov-2026, pedido de la dueña): entre estas fechas (día del celular), la app usa el osito navideño, nieve,

@@ -857,6 +857,13 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .tipos-reporte { flex-wrap: wrap; justify-content: center; }
 .reporte-texto { width: 100%; box-sizing: border-box; min-height: 96px; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; resize: vertical; }
 .reporte-texto:focus { outline: 3px solid var(--ochre); outline-offset: 1px; }
+/* Solo para adultos (17-dic-2026, app de Android): la cuenta grande y su casilla, con el teclado de números del celular */
+.premio .adulto-pregunta { margin: 4px 0 0; font-family: var(--f-display, inherit); font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.adulto-campo { width: 8ch; box-sizing: border-box; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 1.6rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; justify-self: center; }
+.adulto-campo:focus { outline: 3px solid var(--ochre); outline-offset: 1px; }
+/* Borrar mi cuenta (17-dic-2026): al final de la biblioteca, sin llamar la atención */
+.enlace-texto.borrar-cuenta { display: block; margin: 22px auto 8px; font-size: .9rem; font-weight: 600; }
 .puntos-encuesta { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .puntos-encuesta i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .puntos-encuesta i.hecho { background: var(--moss); }

@@ -181,7 +181,7 @@
       el('span', { class: 'ficha', title: 'Días seguidos de práctica', html: fogata(j.fogata) + '<span class="num">' + j.racha + '</span>' }),
       el('span', { class: 'ficha', title: 'Malvaviscos', html: MALVAVISCO + '<span class="num">' + j.malvaviscos + '</span>' }),
       j.energia ? el('span', { class: 'ficha energia' + (j.energia.queda ? '' : ' vacia'), title: 'Energía de hoy', html: '<span class="rayo" aria-hidden="true">⚡</span><span class="num">' + j.energia.queda + '</span>' }) : null,
-      estado.libre ? el('button', { class: 'btn-icono club-btn', type: 'button', 'aria-label': 'Club musical Sprinkloud', title: 'Club musical Sprinkloud', text: '⭐', onclick: () => { S.toque(); club(); } }) : null,
+      estado.libre && !estado.libre.gratis ? el('button', { class: 'btn-icono club-btn', type: 'button', 'aria-label': 'Club musical Sprinkloud', title: 'Club musical Sprinkloud', text: '⭐', onclick: () => { S.toque(); club(); } }) : null,
       el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Música', text: S.pref.musica ? '🎵' : '🔇', onclick: e => { const on = S.alternarMusica(); e.currentTarget.textContent = on ? '🎵' : '🔇'; } }));
   }
 
@@ -293,7 +293,8 @@
 
   /* ---------- Reportar un error o un reclamo (30-oct): llega a la hoja «Reportes» del sistema ---------- */
   const TIPOS_REPORTE = ['Error en un ejercicio', 'La app no funciona', 'Reclamo', 'Idea'];
-  function reportar(contexto) {
+  function reportar(contexto) { adulto(() => escribirReporte(contexto)); }   // en Android, antes pasa un adulto (17-dic-2026)
+  function escribirReporte(contexto) {
     contexto = contexto || {};
     let tipo = contexto.actividad ? TIPOS_REPORTE[0] : '', cerrar;
     const chips = el('div', { class: 'pestanas tipos-reporte', role: 'group', 'aria-label': 'Qué pasó' }, TIPOS_REPORTE.map(t => el('button', {
@@ -324,7 +325,7 @@
     precargarAlbum();
     const lb = estado.libre, sinEnergia = j.energia && !j.energia.queda;
     const saludo = !l ? '¡Terminaste toda la guía! 🎉'
-      : lb && lb.completa ? '¡Terminaste la versión libre! 🎉 Sigue con un plan del club'
+      : lb && lb.completa ? (lb.gratis ? '¡Terminaste toda la guía! 🎉' : Api.play ? '¡Terminaste la etapa 3! 🎉' : '¡Terminaste la versión libre! 🎉 Sigue con un plan del club')
       : sinEnergia ? '¡Se acabó tu energía de hoy! Vuelve mañana ⚡'
       : j.hoy.terminada ? '¡Ya practicaste hoy! 🌙'   // 2-dic-2026: «Practicar más» también cuenta para pasar de lección
       /* 26-nov-2026 (la dueña): solo «¡Hola, Lena!»; con el tema de la lección la burbuja crecía y tapaba al osito */
@@ -555,8 +556,8 @@
       avanceTxt(r && r.avance),
       extra ? null : window.Avisos.pregunta(),   // 16-dic-2026: «¿Te aviso para no perder tu fogata?»
       el('div', { class: 'acciones aparece d4' },
-        puff('📸 Compartir mi logro', 'rosa', () => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes))),
-        r && r.avance && r.avance.paso && r.avance.ultima ? puff('⭐ Seguir con el club', 'ocre', () => club('completa'))
+        puff('📸 Compartir mi logro', 'rosa', () => adulto(() => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes)))),
+        r && r.avance && r.avance.paso && r.avance.ultima ? Api.play ? null : puff('⭐ Seguir con el club', 'ocre', () => club('completa'))
           // 2-dic-2026 (la dueña): si quiere avanzar, la lección nueva se abre en ese momento
           : r && r.avance && r.avance.paso && estado.leccion ? puff('🌟 Siguiente lección', 'ocre', () => practicar_(estado.leccion.semana)) : null,
         !extra && sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => cuenta()) : null,
@@ -577,7 +578,7 @@
         : '💪 ' + a.pct + ' % de aciertos. Para pasar de lección necesitas ' + PCT_PASAR + ' % en ' + a.necesita + ' prácticas.';
       return el('p', { class: 'avance-txt aparece d3' + (a.pct >= PCT_PASAR ? ' bien' : ''), text: t });
     }
-    const texto = a.paso && a.ultima ? '🎉 ¡Completaste la etapa 3 con ' + a.pct + ' %! Terminaste la versión libre.'
+    const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + a.pct + ' %!' : '🎉 ¡Completaste la etapa 3 con ' + a.pct + ' %!' + (Api.play ? '' : ' Terminaste la versión libre.'))
       : a.paso ? '⭐ ¡' + a.pct + ' % de aciertos! Lección lograda.'
       : '💪 ' + a.pct + ' % de aciertos. Con ' + PCT_PASAR + ' % pasas a la lección siguiente.';
     return el('p', { class: 'avance-txt aparece d3' + (a.paso ? ' bien' : ''), text: texto });
@@ -593,8 +594,30 @@
     exalumno: ['¡Te extrañamos en el club! 🌲', 'Tu avance sigue guardado. Vuelve al club para seguir con todo.'],
     vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir con las 60 lecciones y tus libros.']
   };
+  /* En Android (17-dic-2026): nada de WhatsApp ni Amazon (Google Play no deja mandar a pagar afuera; la dueña eligió
+     dejar solo la compra en Play). Mientras no esté el cobro, la app de Android es gratis y completa: este espacio lo ve
+     solo quien entra con un enlace que el servidor deja en la versión de prueba (un ex alumno). */
+  const MOTIVOS_PLAY = {
+    energia: ['¡Se acabó tu energía de hoy! ⚡', 'Mañana se recarga. Tu fogata te espera.'],
+    leccion: ['Esta lección todavía no se abre 🔒', 'Sigue practicando: tu avance queda guardado.'],
+    libro: ['Este libro todavía no se abre 📚', 'Sigue practicando: tu avance queda guardado.'],
+    completa: ['¡Terminaste! 🎉', 'Puedes repasar cualquier lección del camino.'],
+    exalumno: ['¡Te extrañamos en el bosque! 🌲', 'Tu avance sigue guardado.'],
+    vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado.']
+  };
+  function clubPlay(motivo) {
+    const [titulo, sub] = MOTIVOS_PLAY[motivo] || ['El bosque de Sprinkloud 🌲', 'Practica unos minutos cada día.'];
+    let cerrar;
+    cerrar = cajon(el('div', { class: 'premio club' },
+      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      el('h2', { text: titulo }), el('p', { text: sub }),
+      el('div', { class: 'acciones' },
+        sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => { cerrar(); setTimeout(cuenta, 420); }) : null,
+        puff('Seguir', 'papel', () => cerrar()))));
+  }
   function club(motivo) {
     const origen = estado && estado.libre && estado.libre.motivo;   // ex alumno o app vencida
+    if (Api.play) { clubPlay(motivo || origen); return; }
     const [titulo, sub] = MOTIVOS[motivo || origen] || ['Club musical Sprinkloud ⭐', 'Aprende música con tu maestra, tu app y tus libros.'];
     const pedir = origen === 'vencida' ? ['🌲 Renovar mi app', window.BOSQUE_CLUB.renovar] : origen === 'exalumno' ? ['💬 Volver al club', window.BOSQUE_CLUB.volver] : ['💬 Quiero un plan', window.BOSQUE_CLUB.planes];
     const abrir = url => { S.toque(); window.open(url, '_blank', 'noopener'); };
@@ -629,7 +652,8 @@
       document.head.append(s);
     }));
   }
-  function cuenta(volver) {
+  function cuenta(volver) { adulto(() => cuentaGoogle(volver)); }   // en Android, antes pasa un adulto
+  function cuentaGoogle(volver) {
     let cerrar;
     const lugar = el('div', { class: 'google-boton' }, el('p', { class: 'cargando', text: 'Abriendo Google…' }));
     const contenido = el('div', { class: 'premio club' },
@@ -651,6 +675,62 @@
       lugar.replaceChildren();
       google.accounts.id.renderButton(lugar, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: Math.min(300, lugar.clientWidth || 280) });
     }).catch(e => llenar(lugar, el('p', { class: 'cargando', text: e.message })));
+  }
+
+  /* ---------- Solo para adultos (17-dic-2026, app de Android: la política de Familias de Google Play) ----------
+     La app también es para niños. En Android, antes de compartir, escribirnos o entrar con Google, un adulto resuelve una
+     multiplicación (dos cifras por una: difícil para un niño chico, fácil para un adulto). Borrar la cuenta la pide siempre,
+     también en la web. Si se equivoca, otra cuenta. */
+  function adulto(seguir, siempre) {
+    if (!Api.play && !siempre) { seguir(); return; }
+    let a = 0, b = 0, cerrar;
+    const pregunta = el('p', { class: 'adulto-pregunta', 'aria-live': 'polite' });
+    const nueva = () => { a = 11 + Math.floor(Math.random() * 9); b = 3 + Math.floor(Math.random() * 7); pregunta.textContent = a + ' × ' + b + ' = ?'; };
+    const campo = el('input', { class: 'adulto-campo', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '3', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Resultado' });
+    const listo = () => {
+      const v = campo.value.trim();
+      if (v && Number(v) === a * b) { cerrar(); setTimeout(seguir, 420); return; }
+      if (v) { aviso('Esa no es. Prueba con esta 🙂'); nueva(); } else aviso('Escribe el resultado ✏️');
+      campo.value = ''; campo.focus();
+    };
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); listo(); } });
+    nueva();
+    cerrar = cajon(el('div', { class: 'premio club adulto' },
+      el('h2', { text: 'Solo para adultos 🔑' }),
+      el('p', { text: 'Resuelve para seguir.' }),
+      pregunta, campo,
+      el('div', { class: 'acciones' }, puff('Seguir', 'ocre', listo), puff('Cancelar', 'papel', () => cerrar()))));
+    setTimeout(() => campo.focus({ preventScroll: true }), 60);
+  }
+
+  /* ---------- «Borrar mi cuenta» (17-dic-2026: lo pide Google Play; la dueña: «que la borre al instante») ----------
+     Al final de la biblioteca. Después del filtro para adultos y de confirmar, el servidor la borra en ese momento
+     (Registro_Sprinkloud/maestros, 9h) y el celular olvida todo: el bosque vuelve a empezar como la primera vez.
+     estado.borrar: 'local' (versión libre sin cuenta: solo el celular), 'cuenta' o 'google' (un alumno del club quita su
+     cuenta de Google; su bosque del club sigue). */
+  const TEXTOS_BORRAR = {
+    local: ['Borrar mi avance', '¿Borrar tu avance? 🗑️', 'Se borran de este celular tus lecciones, tus malvaviscos y tu casita. No se puede deshacer.', 'Sí, borrar todo'],
+    google: ['Borrar mi cuenta de Google', '¿Borrar tu cuenta de Google? 🗑️', 'Se quita tu cuenta de Google del bosque y tus avisos. Tu avance del club sigue con tu maestra.', 'Sí, borrarla'],
+    cuenta: ['Borrar mi cuenta', '¿Borrar tu cuenta? 🗑️', 'Se borran tu cuenta, tus lecciones, tus malvaviscos y tu casita. No se puede deshacer.', 'Sí, borrar todo']
+  };
+  function borrarCuenta() {
+    const tipo = TEXTOS_BORRAR[estado.borrar] ? estado.borrar : 'cuenta', [, titulo, texto, si] = TEXTOS_BORRAR[tipo];
+    adulto(() => {
+      let cerrar;
+      const boton = puff(si, 'rosa', async () => {
+        boton.disabled = true; boton.querySelector('.cara').textContent = 'Borrando…';
+        try {
+          await Api.borrar(tipo === 'google');
+          cerrar();
+          aviso(tipo === 'google' ? 'Listo: quitamos tu cuenta de Google' : 'Listo: borramos todo 🌱');
+          // vuelve a empezar: sin la clave en la dirección (en la prueba se queda en la prueba)
+          setTimeout(() => tipo === 'google' ? location.reload() : location.replace(location.pathname + (Api.demo ? location.search : '')), 1400);
+        } catch (e) { boton.disabled = false; boton.querySelector('.cara').textContent = si; aviso(e.message || 'No se pudo borrar. Revisa tu internet.'); }
+      });
+      cerrar = cajon(el('div', { class: 'premio club' },
+        el('h2', { text: titulo }), el('p', { text: texto }),
+        el('div', { class: 'acciones' }, boton, puff('No, volver', 'papel', () => cerrar()))));
+    }, true);
   }
 
   function confeti() {
@@ -718,7 +798,7 @@
       el('h2', { text: amigo ? '¡Llegó ' + (amigo === 'ardilla' ? 'la ' : 'el ') + nombre.toLowerCase() + ' a tu bosque!' : '¡Nueva insignia!' }),
       el('p', { text: amigo ? '¡Ya está en tus calcomanías!' : nombre }),
       el('div', { class: 'acciones' },
-        puff('📸 Compartir', 'rosa', () => amigo ? window.Compartir.amigo(estado, amigo, nombre) : window.Compartir.insignia(estado, x, nombre)),
+        puff('📸 Compartir', 'rosa', () => adulto(() => amigo ? window.Compartir.amigo(estado, amigo, nombre) : window.Compartir.insignia(estado, x, nombre))),
         puff('¡Genial!', 'ocre', () => { cerrar(); setTimeout(() => mostrarPremios(resto), 450); })));
     cerrar = cajon(contenido);
   }
@@ -1267,8 +1347,8 @@
       el('h2',{ class: 'seccion-titulo', style: 'margin:8px 2px 6px', text: 'Mis calcomanías' }), bandeja,
       el('div', { class: 'casa-acciones' },
         puff('🧺 Tienda', 'rosa', () => tienda(paginaVista !== 'casa' ? paginaVista : null)),
-        puff('📸 Compartir', 'cielo', () => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
-          id => tamBase(id, paginaVista), pags.find(x => x.id === paginaVista), vistaActual()))));
+        puff('📸 Compartir', 'cielo', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
+          id => tamBase(id, paginaVista), pags.find(x => x.id === paginaVista), vistaActual())))));
     /* el pedazo de la página que se ve ahora (de 0 a 1): se comparte eso, de cerca, y no la página entera de lejos */
     function vistaActual() {
       const u = (d, t) => entre(.5 + (d / lado - t / 100) / cam.z, 0, 1);
@@ -1454,10 +1534,11 @@
     /* 16-dic-2026: los libros vuelven a estar de lomo (la dueña prefiere así), pero como libros de verdad: ver «Biblioteca» en app.css.
        Los 7 en una sola repisa, cada uno con su grosor y su alto. */
     const lomo = b => {
-      const cerrado = !b.abierto && !b.amazon;
+      /* b.guardar (Android gratis, 17-dic-2026): un libro de su etapa que se abre al guardar su avance con Google */
+      const cerrado = !b.abierto && !b.amazon && !b.guardar;
       const boton = el('button', { class: 'lomo lomo-' + LOMOS[b.etapa - 1] + (b.abierto ? '' : cerrado ? ' cerrado' : ' amazon') + (b.etapa === actual ? ' actual' : ''), type: 'button',
-        'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + ', en Amazon' : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
-        onclick: () => b.abierto ? abrirLibro(b, boton) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
+        'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.guardar ? 'Libro ' + b.etapa + ': ' + b.nombre + ', se abre al guardar tu progreso' : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + (Api.play ? ', todavía cerrado' : ', en Amazon') : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
+        onclick: () => b.abierto ? abrirLibro(b, boton) : b.guardar ? (sinCuenta() ? cuenta() : (S.toque(), aviso('📚 Guarda tu progreso para abrirlo'))) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
         el('span', { class: 'lomo-num', 'aria-hidden': 'true', text: b.abierto ? String(b.etapa) : '🔒' }),
         el('span', { class: 'lomo-titulo', 'aria-hidden': 'true', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }),
         el('span', { class: 'lomo-adorno', 'aria-hidden': 'true' }));
@@ -1471,7 +1552,7 @@
     /* 26-nov-2026: las medallas van por grupo (Constancia, Racha, Aciertos…), cada grupo con cuántas tiene */
     const medalla = i => {
       const tiene = j.insignias.includes(i.id);
-      return el('button', { class: 'insignia' + (tiene ? '' : ' bloqueada'), type: 'button', onclick: () => { S.toque(); tiene ? window.Compartir.insignia(estado, i.id, i.nombre) : aviso('🔒 ' + i.nombre); } },
+      return el('button', { class: 'insignia' + (tiene ? '' : ' bloqueada'), type: 'button', onclick: () => { S.toque(); tiene ? adulto(() => window.Compartir.insignia(estado, i.id, i.nombre)) : aviso('🔒 ' + i.nombre); } },
         el('div', { class: 'medalla' }, arte(i.id)), el('span', { text: i.nombre }));
     };
     const grupos = [...new Set(estado.catalogo.insignias.map(i => i.grupo || 'Medallas'))];
@@ -1496,11 +1577,13 @@
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Biblioteca' })),
       el('div', { class: 'lista-scroll' },
         el('h2', { class: 'seccion-titulo', text: 'Mis libros' }), estante,
-        el('p', { class: 'mano pista-estante', text: estado.libre ? 'Los libros de la serie están en Amazon 📚' : 'Toca un libro para leerlo cuando quieras 📖' }),
+        el('p', { class: 'mano pista-estante', text: estado.libre ? (estado.libre.gratis ? 'Guarda tu progreso para abrir tus libros 📚' : Api.play ? 'Sigue practicando para abrir tus libros 📚' : 'Los libros de la serie están en Amazon 📚') : 'Toca un libro para leerlo cuando quieras 📖' }),
         pruebaNivel(),
         el('h2', { class: 'seccion-titulo', text: 'Medallas' }), numeros, insignias,
         el('h2', { class: 'seccion-titulo', text: 'Amigos del bosque' }), amigos,
-        sinCuenta() ? el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr;margin-top:18px' }, puff('🔐 Guardar mi progreso con Google', 'madera', () => cuenta())) : null));
+        sinCuenta() ? el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr;margin-top:18px' }, puff('🔐 Guardar mi progreso con Google', 'madera', () => cuenta())) : null,
+        // «Borrar mi cuenta» (17-dic-2026, lo pide Google Play): quieto, al final, como en cualquier app
+        estado.borrar && TEXTOS_BORRAR[estado.borrar] ? el('button', { class: 'enlace-texto borrar-cuenta', type: 'button', text: TEXTOS_BORRAR[estado.borrar][0], onclick: () => { S.toque(); borrarCuenta(); } }) : null));
     ir('logros');
     /* 12-nov-2026: el libro de su etapa se empieza a bajar al entrar a la biblioteca, antes de tocar el lomo */
     const suyo = (estado.biblioteca || []).find(b => b.abierto && estado.leccion && b.etapa === estado.leccion.etapa);
