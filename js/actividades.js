@@ -231,6 +231,11 @@ window.Actividades = (function () {
   /* ---------- 3. Marcar el pulso: toca el tambor justo con el clic ---------- */
   async function pulso(cont, o) {
     const golpes = 8;
+    /* Lección 1 (también cuando sale de repaso): es la primera del alumno y casi nadie lleva el pulso todavía, así que
+       el tambor no lo frena (la dueña, 16-dic-2026: «se frustra porque es su primera lección y se queda estancado»).
+       Más lento, más margen, sin «¡Otra vez!», y el resultado nunca baja del 70 %: igual ve sus luces verdes y rojas. */
+    const facil = o.semana === 1;
+    const MARGEN = facil ? .3 : .22, TEMPOS = facil ? [66, 72] : [72, 88];
     const luces = el('div', { class: 'pulso-luces' }, Array.from({ length: golpes }, () => el('i')));
     const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
     let toques = [];
@@ -271,29 +276,33 @@ window.Actividades = (function () {
       let bien = 0;
       for (let b = 0; b < golpes; b++) {
         // margen flexible (±220 ms) y contando el retraso del parlante: el alumno toca cuando OYE el clic (pedido de la dueña)
-        const t = t0 + (4 + b) * beat + S.retraso(), cerca = toques.some(x => Math.abs(x - t) < .22);
+        const t = t0 + (4 + b) * beat + S.retraso(), cerca = toques.some(x => Math.abs(x - t) < MARGEN);
         luces.children[b].className = cerca ? 'bien' : 'mal';
         if (cerca) bien++;
       }
       return bien;
     }
-    await ejemplo(cont, async () => { await ronda(true, 72); luces.querySelectorAll('i').forEach(i => { i.className = 'bien'; }); });
+    await ejemplo(cont, async () => { await ronda(true, TEMPOS[0]); luces.querySelectorAll('i').forEach(i => { i.className = 'bien'; }); });
     /* dos rondas: la segunda un poco más rápida */
     let total = 0;
-    for (const tempo of [72, 88]) {
+    for (const tempo of TEMPOS) {
       let bien = await ronda(false, tempo);
       total += bien;   // cuenta el primer intento
-      for (let otra = 0; bien < 6 && otra < 2; otra++) {
+      for (let otra = 0; !facil && bien < 6 && otra < 2; otra++) {
         msj.className = 'mensaje'; msj.textContent = bien + ' de ' + golpes + ' · ¡Otra vez! ✏️'; S.error(); await espera(1600); msj.textContent = '';
         bien = await ronda(false, tempo);
       }
-      msj.className = 'mensaje ' + (bien >= 6 ? 'bien' : 'mal');
-      msj.textContent = bien >= 6 ? '¡Qué buen pulso!' : bien + ' de ' + golpes + ' a tiempo';
-      bien >= 6 ? S.acierto() : S.error();
+      if (facil && bien < 6) { msj.className = 'mensaje'; msj.textContent = '¡Sigue así! 🥁'; }
+      else {
+        msj.className = 'mensaje ' + (bien >= 6 ? 'bien' : 'mal');
+        msj.textContent = bien >= 6 ? '¡Qué buen pulso!' : bien + ' de ' + golpes + ' a tiempo';
+        bien >= 6 ? S.acierto() : S.error();
+      }
       await espera(1600); msj.textContent = '';
     }
     soltarTeclas();
-    return { aciertos: total, intentos: golpes * 2 };
+    // lección 1: nunca baja del 70 % (12 de 16), así el tambor no le impide pasar
+    return { aciertos: facil ? Math.max(total, Math.ceil(golpes * 2 * .7)) : total, intentos: golpes * 2 };
   }
 
   /* ---------- 4. Oído: escucha y elige (sube o baja, intervalos, mayor o menor, triadas, reposo) ---------- */
