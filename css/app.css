@@ -828,6 +828,11 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .premio.club .club-dice { font-family: var(--f-body); font-size: 1rem; }
 .club-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; font-weight: 700; }
 .premio.club .acciones { grid-template-columns: 1fr; }
+/* la compra en Google Play (18-dic-2026) */
+.premio.club .prueba-play { margin: 0; font-family: var(--f-hand); font-size: 1.45rem; color: var(--ochre-deep); text-align: center; }
+.premio.club .planes-play .cargando { margin: 0; text-align: center; color: var(--ink-soft); }
+.premio.club .planes-play .cara small { display: block; font-size: .78em; opacity: .9; }
+.premio.club .renueva-play { margin: -4px 0 0; font-size: .85rem; color: var(--ink-soft); text-align: center; }
 /* en celulares chicos la barra lleva 5 cosas: fichas más compactas */
 @media (max-width: 380px) {
   .barra { gap: 4px; }

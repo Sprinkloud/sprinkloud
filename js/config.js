@@ -38,7 +38,21 @@ window.BOSQUE_PLAY = (function () {
   if (si) document.documentElement.dataset.play = '1';
   return si;
 })();
-window.BOSQUE_PLAY_GRATIS = true;
+window.BOSQUE_PLAY_GRATIS = (function () {
+  /* ?gratis=0 (solo para probar la compra antes de quitar lo gratis; se recuerda en esa ventana, ?gratis=1 lo quita) */
+  const q = new URLSearchParams(location.search);
+  try {
+    if (q.get('gratis') === '0') sessionStorage.setItem('bosque-gratis', '0');
+    else if (q.get('gratis') === '1') sessionStorage.removeItem('bosque-gratis');
+    if (sessionStorage.getItem('bosque-gratis') === '0') return false;
+  } catch (e) { }
+  return true;
+})();
+/* La compra en Google Play (18-dic-2026): el celular compra con la Digital Goods API y manda el comprobante a Vercel
+   (página_Sprinkloud/api/play.js), que lo revisa con Google, lo anota en el sistema y devuelve la clave del bosque.
+   Los productos son las suscripciones de Play Console. */
+window.BOSQUE_PLAY_API = 'https://sprinkloud.vercel.app/api/play';
+window.BOSQUE_PLAY_PRODUCTOS = ['app_mensual', 'app_anual'];
 /* Jingle del festejo al terminar la práctica (CC0) */
 window.BOSQUE_JINGLE = 'assets/musica/festejo.mp3';
 /* Modo Navidad (25-nov-2026, pedido de la dueña): entre estas fechas (día del celular), la app usa el osito navideño, nieve,

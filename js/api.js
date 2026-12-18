@@ -715,6 +715,74 @@ window.Api = (function () {
     return d;
   }
 
+  /* ---------- La compra en Google Play (18-dic-2026) ----------
+     Solo en la app de Android (Chrome de la TWA trae la Digital Goods API). Comprar: PaymentRequest con el producto de Play;
+     el comprobante va a Vercel (BOSQUE_PLAY_API), que lo revisa con Google, lo anota en el sistema y devuelve la clave del
+     bosque de esa compra. Una vez al día (y al tocar «Ya la compré») se revisan las compras del celular: así una renovación
+     pone al día el vencimiento, y una compra que no se pudo anotar se vuelve a mandar (Google la devuelve si en 3 días
+     nadie la confirma). */
+  const PRODUCTOS = window.BOSQUE_PLAY_PRODUCTOS || [];
+  const REVISADO = 'bosque-play-revisado';
+  const hoyLocal = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const marcarRevisado = () => { try { localStorage.setItem(REVISADO, hoyLocal()); } catch (e) { } };
+  let servicio;
+  function servicioPlay() {
+    if (servicio === undefined) servicio = PLAY && typeof window.getDigitalGoodsService === 'function'
+      ? window.getDigitalGoodsService('https://play.google.com/billing').catch(() => null) : Promise.resolve(null);
+    return servicio;
+  }
+  /* los planes con el precio del país de quien compra: [{itemId, price: {currency, value}, freeTrialPeriod, …}] */
+  async function planesPlay() {
+    const s = await servicioPlay();
+    if (!s) return null;
+    const d = await s.getDetails(PRODUCTOS);
+    return PRODUCTOS.map(id => d.find(x => x.itemId === id)).filter(Boolean);
+  }
+  async function activarPlay(token, nombre) {
+    const r = await fetch(window.BOSQUE_PLAY_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, k: clave || '', nombre: nombre || '', local: LIBRE ? demo.leer() : null }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 202) { const e = new Error(d.error || 'Tu pago está pendiente.'); e.pendiente = true; throw e; }
+    if (!r.ok || d.error || !d.clave) throw new Error(d.error || 'No se pudo revisar la compra. Intenta otra vez.');
+    return d;
+  }
+  function entrarCon(c) {
+    try { localStorage.setItem('bosque-clave', c); } catch (e) { }
+    location.replace(location.pathname + '?k=' + encodeURIComponent(c));
+  }
+  async function comprarPlay(sku, nombre) {
+    const pedido = new PaymentRequest([{ supportedMethods: 'https://play.google.com/billing', data: { sku } }],
+      { total: { label: 'Total', amount: { currency: 'USD', value: '0' } } });
+    const resp = await pedido.show();   // si la persona cierra la ventana de Google: AbortError
+    let d;
+    try { d = await activarPlay(resp.details.purchaseToken, nombre); }
+    catch (e) { await resp.complete(e.pendiente ? 'success' : 'fail').catch(() => { }); throw e; }
+    await resp.complete('success').catch(() => { });
+    marcarRevisado();
+    return d;
+  }
+  /* revisa las compras de este celular; si hay una vigente de otra cuenta (o esta cuenta todavía no la tiene), entra a ella.
+     forzar: «Ya la compré» (sin esperar al día siguiente; también entra a una compra vencida, para recuperar el avance) */
+  async function restaurarPlay(forzar, tieneApp) {
+    const s = await servicioPlay();
+    if (!s) return null;
+    if (!forzar) { try { if (localStorage.getItem(REVISADO) === hoyLocal()) return null; } catch (e) { } }
+    const compras = (await s.listPurchases()).filter(p => PRODUCTOS.includes(p.itemId));
+    if (!compras.length) { marcarRevisado(); return { ninguna: true }; }
+    let mejor = null, error = null;
+    for (const p of compras) {
+      try { const d = await activarPlay(p.purchaseToken); if (!mejor || (d.vigente && !mejor.vigente)) mejor = d; }
+      catch (e) { error = e; }
+    }
+    if (!mejor) { if (forzar) throw error; return null; }   // sin marcar: se vuelve a intentar la próxima vez que se abra
+    marcarRevisado();
+    if ((mejor.clave !== clave && (mejor.vigente || forzar)) || (mejor.clave === clave && mejor.vigente && !tieneApp)) {
+      entrarCon(mejor.clave);
+      return Object.assign({ entra: true }, mejor);
+    }
+    return mejor;
+  }
+
   /* en el modo local, los errores del motor llegan como promesa rechazada (igual que los del servidor) */
   const local = fn => new Promise((ok, mal) => { try { ok(fn()); } catch (e) { mal(e); } }).then(espera);
   return {
@@ -722,6 +790,14 @@ window.Api = (function () {
     libre: LIBRE,
     play: PLAY,
     gratis: GRATIS,
+    /* la compra en Google Play: solo en Android, cuando ya no es gratis (BOSQUE_PLAY_GRATIS) */
+    compra: {
+      posible: () => PLAY && !window.BOSQUE_PLAY_GRATIS && typeof window.getDigitalGoodsService === 'function' && typeof window.PaymentRequest === 'function',
+      planes: planesPlay,
+      comprar: comprarPlay,
+      restaurar: restaurarPlay,
+      entrar: entrarCon
+    },
     energia: { max: ENERGIA_DIA, error: COSTO_ERROR, gasto },
     tieneClave: () => LOCAL || !!clave,
     cargar: () => LOCAL ? local(() => porInstrumento(demo.estado())) : get(),

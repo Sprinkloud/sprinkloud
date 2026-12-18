@@ -210,6 +210,10 @@
         estado.encuesta ? encuesta() : camino();
         // ex alumno o app vencida: al entrar, una vez, le cuenta que su avance sigue guardado y cómo volver a todo
         if (estado.libre && estado.libre.motivo && !estado.encuesta) setTimeout(() => club(), 900);
+        /* Android: una vez al día revisa las compras de Google Play de este celular (renovaciones, una compra hecha en
+           otro celular o que no se pudo anotar). Los alumnos del club y los ex alumnos no compran aquí. */
+        if (Api.compra.posible() && (Api.libre || estado.plan || (estado.libre && estado.libre.motivo !== 'exalumno')))
+          Api.compra.restaurar(false, !!estado.plan).catch(() => { });
       }
       catch (e) { espera.remove(); boton.disabled = false; boton.querySelector('.cara').textContent = ENTRAR; aviso(e.message || 'No se pudo abrir. Revisa tu internet.'); }
     });
@@ -605,7 +609,67 @@
     exalumno: ['¡Te extrañamos en el bosque! 🌲', 'Tu avance sigue guardado.'],
     vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado.']
   };
+  /* La compra en Google Play (18-dic-2026; la dueña: «crea el botón»). Cuando ya no es gratis (BOSQUE_PLAY_GRATIS), este
+     cajón vende la app completa con los precios que da Google para el país de quien compra (9,99 USD al mes o 79,99 USD
+     al año, con 14 días gratis la primera vez). Comprar y «Ya la compré» pasan antes por el filtro de adultos. */
+  const MOTIVOS_COMPRA = {
+    energia: ['¡Se acabó tu energía de hoy! ⚡', 'Con la app completa practicas sin límite.'],
+    leccion: ['Esta lección es de la app completa 🔒', 'Ábrela y sigue todo el camino.'],
+    libro: ['Este libro es de la app completa 📚', 'Ábrela y lee tus libros aquí.'],
+    completa: ['¡Terminaste la versión libre! 🎉', 'Sigue con las 60 lecciones.'],
+    vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir.']
+  };
+  const precio = p => { try { return new Intl.NumberFormat('es', { style: 'currency', currency: p.currency }).format(Number(p.value)); } catch (e) { return p.value + ' ' + p.currency; } };
+  const diasGratis = p => { const m = /^P(\d+)([DW])$/.exec((p && p.freeTrialPeriod) || ''); return m ? Number(m[1]) * (m[2] === 'W' ? 7 : 1) : 0; };
+  function compraPlay(motivo) {
+    const [titulo, sub] = MOTIVOS_COMPRA[motivo] || ['La app completa 🌲', 'Todo el bosque, sin límites.'];
+    const planes = el('div', { class: 'acciones planes-play' }, el('p', { class: 'cargando', text: 'Buscando los precios…' }));
+    const prueba = el('p', { class: 'prueba-play', hidden: true });
+    let cerrar;
+    cerrar = cajon(el('div', { class: 'premio club' },
+      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      el('h2', { text: titulo }), el('p', { text: sub }),
+      el('ul', { class: 'club-lista' },
+        el('li', { text: '🌲 Las 60 lecciones, sin límite de energía' }),
+        el('li', { text: '📚 Los 7 libros dentro de la app' })),
+      prueba, planes,
+      el('p', { class: 'renueva-play', text: 'Se renueva sola. Cancélala cuando quieras en Google Play.' }),
+      el('div', { class: 'acciones' },
+        puff('Ya la compré', 'papel', () => { cerrar(); setTimeout(() => adulto(restaurarCompra), 420); }),
+        puff('Ahora no', 'papel', () => cerrar()))));
+    Api.compra.planes().then(lista => {
+      if (!lista || !lista.length) throw new Error();
+      const mes = lista.find(x => x.itemId === 'app_mensual'), ano = lista.find(x => x.itemId === 'app_anual');
+      const ahorro = mes && ano && Number(mes.price.value) > 0 ? Math.round((1 - Number(ano.price.value) / (12 * Number(mes.price.value))) * 100) : 0;
+      const dias = diasGratis(mes) || diasGratis(ano);
+      if (dias) { prueba.textContent = '🎁 ' + dias + ' días gratis la primera vez'; prueba.hidden = false; }
+      const boton = (x, cuando, color, extra) => puff(precio(x.price) + ' ' + cuando + (extra || ''), color, () => { cerrar(); setTimeout(() => adulto(() => comprarPlan(x.itemId)), 420); });
+      planes.replaceChildren(...[
+        ano ? boton(ano, 'al año', 'ocre', ahorro >= 5 ? '<small>ahorras ' + ahorro + ' %</small>' : '') : null,
+        mes ? boton(mes, 'al mes', 'cielo') : null].filter(Boolean));
+    }).catch(() => llenar(planes, el('p', { class: 'cargando', text: 'La compra no está lista ahora. Intenta más tarde.' })));
+  }
+  async function comprarPlan(id) {
+    try {
+      const d = await Api.compra.comprar(id, estado && estado.alumno);
+      aviso('🎉 ¡Listo! Abriendo tu bosque completo…');
+      setTimeout(() => Api.compra.entrar(d.clave), 1200);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // cerró la ventana de Google: nada que decir
+      aviso(e && e.message ? e.message : 'No se pudo comprar. Intenta otra vez.');
+    }
+  }
+  async function restaurarCompra() {
+    aviso('Buscando tu compra…');
+    try {
+      const r = await Api.compra.restaurar(true, !!(estado && estado.plan));
+      if (!r || r.ninguna) aviso('No encontramos una compra en este celular.');
+      else if (r.entra) aviso('🎉 ¡Encontramos tu compra!');
+      else aviso(r.vigente ? 'Tu compra ya está activa ✓' : 'Esa compra ya venció. Puedes renovarla aquí 🌲');
+    } catch (e) { aviso(e && e.message ? e.message : 'No se pudo revisar. Intenta otra vez.'); }
+  }
   function clubPlay(motivo) {
+    if (Api.compra.posible() && motivo !== 'exalumno') { compraPlay(motivo); return; }
     const [titulo, sub] = MOTIVOS_PLAY[motivo] || ['El bosque de Sprinkloud 🌲', 'Practica unos minutos cada día.'];
     let cerrar;
     cerrar = cajon(el('div', { class: 'premio club' },
