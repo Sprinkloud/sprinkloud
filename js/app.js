@@ -697,6 +697,7 @@
         el('li', { text: '📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año' })),
       el('div', { class: 'acciones' },
         puff(pedir[0], 'ocre', () => abrir(pedir[1])),
+        origen === 'vencida' ? null : puff('📱 Comprar solo la app', 'rosa', () => abrir(window.BOSQUE_CLUB.app)),
         puff('📚 Libros en Amazon', 'cielo', () => abrir(window.BOSQUE_CLUB.amazon)),
         sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => { cerrar(); setTimeout(cuenta, 420); }) : null,
         puff('Ahora no', 'papel', () => cerrar())));
