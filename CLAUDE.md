@@ -288,9 +288,9 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 - **Modo nocturno:** de noche las medallas quedan de metal claro (las bloqueadas, grises al 62 %), y los retratos (amigos, premios, prueba de nivel) van sobre papel claro: con `mix-blend-mode: multiply` sobre el fondo oscuro se veían casi negros.
 
 ## La app sola, apps vencidas y ex alumnos (30-oct, pedido de la dueña)
-- Quien compra la app sola (4,99 USD al mes o 39,99 USD al año; la registra servicio al cliente, ver `Registro_Sprinkloud/CLAUDE.md`) entra con su enlace como un alumno: sin energía ni candados, con los libros de sus etapas y «Llevas N de 2 prácticas» al terminar.
+- Quien compra la app sola (9,99 USD al mes o 79,99 USD al año desde el 18-dic-2026, antes 4,99 y 39,99; la registra servicio al cliente, ver `Registro_Sprinkloud/CLAUDE.md`) entra con su enlace como un alumno: sin energía ni candados, con los libros de sus etapas y «Llevas N de 2 prácticas» al terminar.
 - Si su app vence o un alumno queda inactivo, el mismo enlace abre la versión de prueba con su avance guardado. El servidor manda `estado.libre.motivo` (`vencida` o `exalumno`). Al entrar se abre una vez el espacio del club («Tu app venció ⏳» o «¡Te extrañamos en el club! 🌲»), con el botón «Renovar mi app» o «Volver al club» (`BOSQUE_CLUB.renovar` y `volver` en `js/config.js`, WhatsApp del club). Para probarlo: `?demo=1&libre=1&motivo=vencida`.
-- El espacio del club también ofrece «📱 O solo la app completa: 4,99 USD al mes o 39,99 USD al año».
+- El espacio del club también ofrece «📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año» (cambiado el 18-dic-2026, sin subir).
 
 ## Arte pendiente (Gemini)
 - Hoy, los muebles y las insignias se ven como emoji.
@@ -592,6 +592,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
 - **Lo publicado:**
   - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
+  - 17-dic-2026: nada (Gemini no entregó dibujos nuevos desde el 14-dic).
 
 ## Libro 5 sin desfase (15-dic-2026, publicado)
 Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).

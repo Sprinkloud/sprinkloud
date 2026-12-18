@@ -630,7 +630,7 @@
         el('li', { text: '🌲 Las 60 lecciones del bosque y energía sin límite' }),
         el('li', { text: '📚 Los 7 libros dentro de la app' }),
         el('li', { text: '🎹 Clases de música en vivo con tu maestra' }),
-        el('li', { text: '📱 O solo la app completa: 4,99 USD al mes o 39,99 USD al año' })),
+        el('li', { text: '📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año' })),
       el('div', { class: 'acciones' },
         puff(pedir[0], 'ocre', () => abrir(pedir[1])),
         puff('📚 Libros en Amazon', 'cielo', () => abrir(window.BOSQUE_CLUB.amazon)),
