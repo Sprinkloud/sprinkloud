@@ -292,7 +292,7 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 - Si su app vence o un alumno queda inactivo, el mismo enlace abre la versión de prueba con su avance guardado. El servidor manda `estado.libre.motivo` (`vencida` o `exalumno`). Al entrar se abre una vez el espacio del club («Tu app venció ⏳» o «¡Te extrañamos en el club! 🌲»), con el botón «Renovar mi app» o «Volver al club» (`BOSQUE_CLUB.renovar` y `volver` en `js/config.js`, WhatsApp del club). Para probarlo: `?demo=1&libre=1&motivo=vencida`.
 - El espacio del club también ofrece «📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año» (cambiado el 18-dic-2026, publicado).
 
-## La racha con el día del celular (19-dic-2026, sin subir)
+## La racha con el día del celular (19-dic-2026, publicado en 6ca8007)
 - `js/api.js`: `get()` y `post()` mandan `dia` (`diaCelular()`, el día del celular en `yyyy-MM-dd`). El servidor lo usa para la racha y la práctica del día, en vez del día de Ecuador (ver `Registro_Sprinkloud/CLAUDE.md`, «La racha cuenta el día del país del alumno»). Arregla las rachas que volvían a 1 en Guatemala, México y otros países.
 - Comprobado en el navegador: el pedido sale con `&dia=2026-12-19`.
 
