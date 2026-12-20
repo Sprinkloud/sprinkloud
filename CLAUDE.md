@@ -292,6 +292,10 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 - Si su app vence o un alumno queda inactivo, el mismo enlace abre la versión de prueba con su avance guardado. El servidor manda `estado.libre.motivo` (`vencida` o `exalumno`). Al entrar se abre una vez el espacio del club («Tu app venció ⏳» o «¡Te extrañamos en el club! 🌲»), con el botón «Renovar mi app» o «Volver al club» (`BOSQUE_CLUB.renovar` y `volver` en `js/config.js`, WhatsApp del club). Para probarlo: `?demo=1&libre=1&motivo=vencida`.
 - El espacio del club también ofrece «📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año» (cambiado el 18-dic-2026, publicado).
 
+## La racha con el día del celular (19-dic-2026, sin subir)
+- `js/api.js`: `get()` y `post()` mandan `dia` (`diaCelular()`, el día del celular en `yyyy-MM-dd`). El servidor lo usa para la racha y la práctica del día, en vez del día de Ecuador (ver `Registro_Sprinkloud/CLAUDE.md`, «La racha cuenta el día del país del alumno»). Arregla las rachas que volvían a 1 en Guatemala, México y otros países.
+- Comprobado en el navegador: el pedido sale con `&dia=2026-12-19`.
+
 ## Comprar en Google Play (18-dic-2026, publicado el mismo día; la dueña: «crea el botón»)
 - **En la web (iPhone, computadora; 18-dic-2026, publicado en `d7bb7e3`):** la dueña decidió vender también fuera de Play, **al mismo precio**. El cajón del club (`club()` en `js/app.js`, solo fuera de Android) suma «📱 Comprar solo la app» (rosa) que abre WhatsApp con `BOSQUE_CLUB.app` (`js/config.js`); no sale cuando la app venció (ya está «🌲 Renovar mi app»). Servicio al cliente la registra con `venderApp`.
 - **Cuándo se ve:** solo en Android y cuando ya no es gratis (`Api.compra.posible()`: `BOSQUE_PLAY`, `BOSQUE_PLAY_GRATIS` en `false`, Digital Goods API y PaymentRequest). Los ex alumnos siguen viendo «¡Te extrañamos!» (vuelven al club, no compran). En la web nada cambia.

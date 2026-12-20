@@ -46,14 +46,20 @@ window.Api = (function () {
     (e.camino || []).forEach(c => { c.tema = parte(c.tema, e.instrumento); });
     return d;
   }
+  /* el día en el celular del alumno (19-dic-2026): la racha cuenta los días de SU país, no los de Ecuador.
+     El servidor lo acepta si está a un día o menos del de Ecuador. */
+  function diaCelular() {
+    const d = new Date(), n = x => String(x).padStart(2, '0');
+    return d.getFullYear() + '-' + n(d.getMonth() + 1) + '-' + n(d.getDate());
+  }
   async function get() {
-    const r = await fetch(window.BOSQUE_API + '?api=juego&k=' + encodeURIComponent(clave) + (PLAY ? '&play=1' : ''));
+    const r = await fetch(window.BOSQUE_API + '?api=juego&k=' + encodeURIComponent(clave) + (PLAY ? '&play=1' : '') + '&dia=' + diaCelular());
     const d = await r.json();
     if (d.error) throw new Error(d.error);
     return porInstrumento(d);
   }
   async function post(cuerpo) {
-    const r = await fetch(window.BOSQUE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: clave }, PLAY ? { play: true } : null, cuerpo)) });
+    const r = await fetch(window.BOSQUE_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: clave, dia: diaCelular() }, PLAY ? { play: true } : null, cuerpo)) });
     const d = await r.json();
     if (d.error) throw new Error(d.error);
     return porInstrumento(d);
