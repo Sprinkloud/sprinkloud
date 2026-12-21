@@ -131,7 +131,7 @@
 
   /* ---------- Pantallas ---------- */
   /* cada pantalla tiene su canción y su ambiente (Sonido.escena); en la práctica, silencio */
-  const ESCENA = { entrada: 'mapa', camino: 'mapa', practica: 'practica', fin: 'silencio', casita: 'casita', tienda: 'tienda', logros: 'logros', vestidor: 'tienda' };
+  const ESCENA = { entrada: 'mapa', camino: 'mapa', practica: 'practica', fin: 'silencio', casita: 'casita', tienda: 'tienda', logros: 'logros', vestidor: 'tienda', chimenea: 'chimenea' };
   function ir(id) {
     const antes = document.querySelector('.pantalla.activa');
     document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
@@ -178,7 +178,8 @@
   function fichas() {
     const j = estado.juego;
     return el('div', { class: 'barra' },
-      el('span', { class: 'ficha', title: 'Días seguidos de práctica', html: fogata(j.fogata) + '<span class="num">' + j.racha + '</span>' }),
+      /* 19-dic-2026: la racha es un botón: abre la chimenea */
+      el('button', { class: 'ficha ficha-boton', type: 'button', title: 'Días de racha', 'aria-label': 'Racha: ' + j.racha + (j.racha === 1 ? ' día' : ' días'), html: fogata(j.fogata) + '<span class="num">' + j.racha + '</span>', onclick: () => { S.toque(); chimenea(); } }),
       el('span', { class: 'ficha', title: 'Malvaviscos', html: MALVAVISCO + '<span class="num">' + j.malvaviscos + '</span>' }),
       j.energia ? el('span', { class: 'ficha energia' + (j.energia.queda ? '' : ' vacia'), title: 'Energía de hoy', html: '<span class="rayo" aria-hidden="true">⚡</span><span class="num">' + j.energia.queda + '</span>' }) : null,
       estado.libre && !estado.libre.gratis ? el('button', { class: 'btn-icono club-btn', type: 'button', 'aria-label': 'Club musical Sprinkloud', title: 'Club musical Sprinkloud', text: '⭐', onclick: () => { S.toque(); club(); } }) : null,
@@ -556,7 +557,7 @@
       el('div', { class: 'fogata-grande aparece', html: fogata(j.fogata) }),
       el('h1', { class: 'aparece d1', text: extra ? '¡Practicaste más!' : '¡Terminaste tu práctica de hoy!' }),
       el('div', { class: 'ganado aparece d2', html: MALVAVISCO + '+' + ganados }),
-      j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días seguidos') + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
+      j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días') + ' de racha' + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
       avanceTxt(r && r.avance),
       extra ? null : window.Avisos.pregunta(),   // 16-dic-2026: «¿Te aviso para no perder tu fogata?»
       el('div', { class: 'acciones aparece d4' },
@@ -1435,7 +1436,7 @@
     const mapas = estado.catalogo.tienda.filter(t => t.tipo === 'mapa');
     /* 9-dic-2026: en Navidad, la pestaña de los amigos vestidos de Navidad e invierno va primero (después no se ve; lo comprado se queda) */
     const filtros = (NAVIDAD ? [{ id: 'navidad', nombre: '🎄 Navidad' }] : []).concat(CUARTOS.map(c => ({ id: c.id, nombre: c.id === 'todo' ? 'Casita' : c.nombre })))
-      .concat(mapas.map(m => ({ id: m.mapa, nombre: m.nombre })), [{ id: 'mejoras', nombre: '⭐ Mejoras' }, { id: 'amigos', nombre: 'Amigos' }]);
+      .concat(mapas.map(m => ({ id: m.mapa, nombre: m.nombre })), [{ id: 'mejoras', nombre: '⭐ Mejoras' }, { id: 'lena', nombre: '🪵 Leña' }, { id: 'amigos', nombre: 'Amigos' }]);   // la leña: 19-dic-2026
     const lista = el('div', { class: 'tienda' });
     const precio = n => el('span', { class: 'precio', html: MALVAVISCO + n });
     const dibujo = t => el('div', { class: 'arte' }, arte(t.id), t.mejora ? el('span', { class: 'sello' + (mejorada(t.id) ? ' lista' : ''), 'aria-hidden': 'true', text: icoMejora(t.mejora) }) : null);
@@ -1468,10 +1469,24 @@
       return el('div', { class: 'articulo' + (tiene ? '' : ' cerrado') }, el('div', { class: 'arte' }, arte('amigo-' + a.id)), el('h3', { text: a.nombre }),
         el('span', { class: 'mano tuya', text: tiene ? 'Está contigo ✓' : sig ? '🔥 Faltan ' + sig.faltan + (sig.faltan === 1 ? ' día' : ' días') : '🔒' }));
     };
+    /* la leña (19-dic-2026): va al leñero de la chimenea, donde caben 12 (LENA_MAX); lleno, el botón queda gris */
+    const tarjetaLena = () => {
+      const jg = estado.juego, pr = estado.catalogo.lena || 50, falta = pr - jg.malvaviscos;
+      return el('div', { class: 'articulo' }, el('div', { class: 'arte arte-tronco', html: SVG_TRONCO }), el('h3', { text: 'Leña' }),
+        el('span', { class: 'mano tuya', html: SVG_TRONCO + ' ' + (jg.lena || 0) }), precio(pr),
+        puff((jg.lena || 0) >= LENA_MAX ? jg.lena + ' / ' + LENA_MAX : falta > 0 ? 'Faltan ' + falta : 'Comprar', (jg.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => {
+          if ((estado.juego.lena || 0) >= LENA_MAX) { S.error(); return; }
+          if (estado.juego.malvaviscos < pr) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (pr - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
+          porDetras(j => { j.malvaviscos -= pr; j.lena = (j.lena || 0) + 1; }, () => Api.comprarLena());
+          S.caja(); S.frase('compra', 800); aviso('¡Una leña más para tu chimenea! 🔥');
+          tienda(lugar);
+        }));
+    };
     const pintar = () => {
       const cat = estado.catalogo.tienda, jg = estado.juego;
       let hijos;
       if (lugar === 'amigos') hijos = estado.catalogo.personajes.map(tarjetaAmigo);
+      else if (lugar === 'lena') hijos = [tarjetaLena()];
       else if (lugar === 'mejoras') {
         const mias = cat.filter(t => t.mejora && jg.inventario.includes(t.id));
         hijos = mias.length ? mias.sort((a, b) => mejorada(a.id) - mejorada(b.id)).map(tarjeta) : [el('p', { class: 'mano tienda-vacia', text: 'Aquí llegan tus calcomanías que se pueden mejorar ⭐' })];
@@ -1584,6 +1599,147 @@
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Vestidor' }), fichas().children[1]),
       escena, pestanas, el('div', { class: 'lista-scroll' }, lista));
     if (document.querySelector('.pantalla.activa') !== p) ir('vestidor');
+  }
+
+  /* ---------- La chimenea (19-dic-2026, pedido de la dueña) ----------
+     «Cuando el alumno presione en su racha se abre el interior de una casita de madera con una chimenea y un lugar para
+     la leña… como un cuento clásico, súper cozy y tierno». La escena (832 × 1120): la chimenea con el fuego de la racha
+     (grande o encendida: llamas; brasas: faltó, pero todavía no la pierde; apagada: el hogar frío), el leñero con la leña que tiene
+     (ganada con 7 días seguidos o comprada, sin límite; lleno, el número en la esquina), el osito que echa leña al fuego
+     y un amigo de visita tomando su taza. Sin textos ni instrucciones: se toca el fuego, el osito o el amigo.
+     CHIMENEA: [x del centro, y de abajo, ancho] en % de la escena; `repisas`, las 2 del leñero, de abajo hacia arriba.
+     El hogar se abre de 51 a 70 a lo ancho y de 60 a 77 a lo alto: el fuego cabe adentro también cuando crece. Salen
+     del dibujo de Gemini (assets/ilustraciones/chimenea.webp, de herramientas/chimenea.py): si se cambia el dibujo, se miden otra vez. */
+  const CHIMENEA = { fuego: [60.6, 77.2, 13.5], repisas: [[90, 81, 14.4], [90, 71, 14.4]], osito: [38, 96.5, 36], amigo: [22.5, 76.5, 34] };   // el del amigo es su ALTO (no el ancho: la cola de la ardilla ocupa mucho), por su tamaño (BOSQUE_AMIGOS)
+  const LENA_REPISA = 6, LENA_MAX = LENA_REPISA * CHIMENEA.repisas.length;   // 12: el mismo tope de LENA_MAX en el servidor y en api.js
+  const SVG_TRONCO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#B9824F" stroke="#5E3B22" stroke-width="2.5"/>' +
+    '<circle cx="20" cy="20" r="11.5" fill="#E9C38C"/><circle cx="20" cy="20" r="7" fill="none" stroke="#C49461" stroke-width="1.6"/>' +
+    '<circle cx="20" cy="20" r="2.4" fill="#C49461"/></svg>';
+  /* el fondo mientras llega el de Gemini: pared de tablas, ventana con luna, chimenea de piedra, leñero y sillón */
+  const FONDO_CHIMENEA = '<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<defs><linearGradient id="chp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A86C"/><stop offset="1" stop-color="#C98F55"/></linearGradient>' +
+    '<radialGradient id="chl" cx=".47" cy=".72" r=".55"><stop offset="0" stop-color="#FFC56B" stop-opacity=".55"/><stop offset="1" stop-color="#FFC56B" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="300" height="400" fill="url(#chp)"/>' +
+    [40, 80, 120, 160, 200, 240, 280].map(y => '<path d="M0 ' + y + 'H300" stroke="#A9733F" stroke-width="2" opacity=".45"/>').join('') +
+    '<rect x="16" y="34" width="58" height="72" rx="6" fill="#3F5F8F" stroke="#7A4E2C" stroke-width="6"/><path d="M45 34v72M16 70h58" stroke="#7A4E2C" stroke-width="4"/>' +
+    '<circle cx="58" cy="52" r="8" fill="#FFF4CF"/><circle cx="28" cy="88" r="1.6" fill="#FFF4CF"/><circle cx="36" cy="48" r="1.3" fill="#FFF4CF"/>' +
+    '<rect x="0" y="330" width="300" height="70" fill="#A56B3C"/>' + [345, 362, 380].map(y => '<path d="M0 ' + y + 'H300" stroke="#8A5530" stroke-width="1.5" opacity=".6"/>').join('') +
+    '<path d="M78 334V128h126v206Z" fill="#C7B39A" stroke="#857059" stroke-width="3"/>' +
+    [[90, 150], [130, 145], [170, 152], [86, 190], [186, 188], [84, 240], [190, 236], [86, 290], [188, 292]].map(([x, y]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="13" ry="9" fill="#D8C7AE" stroke="#9A8468" stroke-width="1.5"/>').join('') +
+    '<rect x="66" y="116" width="150" height="15" rx="4" fill="#8A5A35" stroke="#5E3B22" stroke-width="2"/>' +
+    '<path d="M102 334V236q0-30 39-30t39 30v98Z" fill="#2F2420" stroke="#6E5A45" stroke-width="3"/>' +
+    '<rect x="96" y="96" width="14" height="20" rx="3" fill="#C2503F"/><rect x="170" y="98" width="20" height="18" rx="3" fill="#E9C38C" stroke="#8A5A35" stroke-width="1.5"/>' +
+    '<rect x="219" y="158" width="66" height="162" rx="6" fill="#6E4527" stroke="#4A2D18" stroke-width="3"/><rect x="226" y="165" width="52" height="148" rx="3" fill="#3E2716"/>' +
+        '<ellipse cx="150" cy="368" rx="120" ry="20" fill="#C2503F"/><ellipse cx="150" cy="368" rx="104" ry="14" fill="none" stroke="#F2D39B" stroke-width="2.5" stroke-dasharray="6 5"/>' +
+    '<path d="M10 360v-52q0-26 26-26h22q26 0 26 26v52Z" fill="#B8383E" stroke="#7E2328" stroke-width="3"/><rect x="4" y="318" width="86" height="34" rx="12" fill="#C8484D" stroke="#7E2328" stroke-width="3"/>' +
+    '<path d="M22 318v34M40 318v34M58 318v34M76 318v34M4 335h86" stroke="#F4E6D0" stroke-width="2" opacity=".55"/>' +
+    '<rect width="300" height="400" fill="url(#chl)"/></svg>';
+  function chimenea() {
+    const p = $('#chimenea'), j = estado.juego;
+    const fuegoDe = () => estado.juego.fogata;   // 'grande' · 'encendida' · 'brasas' · 'apagada'
+    const pos = ([x, y, w], extra) => 'left:' + x + '%;bottom:' + (100 - y) + '%;width:' + w + '%;' + (extra || '');
+    const precio = (estado.catalogo && estado.catalogo.lena) || 50;
+    const escena = el('div', { class: 'chimenea-escena' });
+    /* el fondo: el dibujo de Gemini si ya está; si no carga, el dibujado aquí */
+    const fondo = el('img', { class: 'chimenea-fondo', src: 'assets/ilustraciones/chimenea.webp', alt: '' });
+    const provisional = el('div', { class: 'chimenea-fondo', html: FONDO_CHIMENEA, hidden: true });
+    fondo.addEventListener('error', () => { fondo.remove(); provisional.hidden = false; });
+    /* el fuego, en el hogar */
+    const fuego = el('button', { class: 'chim-fuego', type: 'button', 'aria-label': 'El fuego', style: pos(CHIMENEA.fuego) });
+    const pintarFuego = () => {
+      const f = fuegoDe(), id = f === 'brasas' ? 'chimenea-brasas' : f === 'apagada' ? null : 'chimenea-fuego';
+      fuego.dataset.estado = f;
+      llenar(fuego, id && IMAGENES.has(id) ? el('img', { class: 'llamas', src: 'assets/arte/' + id + '.webp', alt: '' })
+        : f === 'apagada' ? null : el('span', { class: 'llamas', html: fogata(f) }));
+    };
+    /* el leñero: un tronco por cada leña, desde la repisa de abajo; caben 12 */
+    const lenero = el('div', { class: 'lenero' });
+    const tronco = () => el('span', { class: 'tronco' }, IMAGENES.has('lena-tronco') ? el('img', { src: 'assets/arte/lena-tronco.webp', alt: '' }) : el('span', { html: SVG_TRONCO }));
+    const pintarLena = () => {
+      const n = estado.juego.lena || 0;
+      llenar(lenero, CHIMENEA.repisas.map((r, i) => el('span', { class: 'repisa', style: pos(r) }, ...Array.from({ length: Math.max(0, Math.min(n - i * LENA_REPISA, LENA_REPISA)) }, tronco))));
+      lenero.setAttribute('role', 'img'); lenero.setAttribute('aria-label', n === 1 ? '1 leña' : n + ' leñas');
+    };
+    /* el osito, junto al fuego, con su tronco */
+    const osito = el('button', { class: 'chim-osito', type: 'button', 'aria-label': 'El osito', style: pos(CHIMENEA.osito) },
+      IMAGENES.has('osito-echa-lena') ? el('img', { src: 'assets/arte/osito-echa-lena.webp', alt: '' }) : arte('amigo-osito'));
+    /* un amigo de visita, en el sillón con su taza: cada día otro de los que están */
+    const visitas = (j.personajes || []).filter(id => id !== 'osito');
+    const hoyN = Math.floor(Date.now() / 864e5);
+    const amigoId = visitas.length ? visitas[hoyN % visitas.length] : null;
+    const talla = (window.BOSQUE_AMIGOS || {})[amigoId] || .5, lugarAmigo = [CHIMENEA.amigo[0] - (amigoId === 'ardilla' ? 3.5 : 0) /* por su cola: así se le ve la taza */, CHIMENEA.amigo[1], CHIMENEA.amigo[2] * talla];
+    const amigo = amigoId ? el('button', { class: 'chim-amigo', type: 'button', 'aria-label': (estado.catalogo.personajes.find(a => a.id === amigoId) || {}).nombre || amigoId,
+      style: 'left:' + lugarAmigo[0] + '%;bottom:' + (100 - lugarAmigo[1]) + '%;height:' + lugarAmigo[2] + '%' },
+      IMAGENES.has(amigoId + '-cafe') ? el('img', { src: 'assets/arte/' + amigoId + '-cafe.webp', alt: '' }) : arte('amigo-' + amigoId)) : null;
+    /* chispitas que suben del fuego (o corazones del amigo) */
+    const subir = (de, contenido, n, cada) => {
+      if (quieto()) return;
+      for (let i = 0; i < n; i++) {
+        const s = el('span', { class: 'chispa', 'aria-hidden': 'true', style: 'left:' + (de[0] + (Math.random() - .5) * de[2] * .5) + '%;top:' + de[1] + '%' }, contenido);
+        escena.append(s);
+        const op = { duration: 1200, delay: i * cada, fill: 'both' }, dx = (Math.random() - .5) * 2;
+        s.animate([{ transform: 'translate(-50%, 0) scale(.8)' }, { transform: 'translate(calc(-50% + ' + dx + 'em), -240%) scale(1)' }], Object.assign({ easing: EASE_OUT }, op));
+        s.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .55 }, { opacity: 0 }], op).onfinish = () => s.remove();
+      }
+    };
+    const arriba = ([x, y, w]) => [x, y - w * 1.1, w];   // de dónde salen las chispas del fuego
+    const avivar = () => {
+      const f = fuegoDe();
+      if (f === 'apagada') return false;
+      S.fuego();
+      const ll = fuego.querySelector('.llamas');
+      if (ll && !quieto()) ll.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.08, 1.13)', 'scale(1)'), { duration: 700 });
+      subir(arriba(CHIMENEA.fuego), f === 'brasas' ? '·' : '✦', f === 'brasas' ? 3 : 6, 90);
+      return true;
+    };
+    fuego.addEventListener('click', () => { if (!avivar()) S.toque(); });
+    /* el osito echa su tronco al fuego: se inclina hacia la chimenea y el fuego crece. Con el fuego apagado, se encoge de hombros */
+    osito.addEventListener('click', () => {
+      const d = osito.firstElementChild;
+      if (d.getAnimations().some(a => a.playState === 'running')) return;
+      S.toque();
+      if (fuegoDe() === 'apagada') { if (!quieto()) d.animate(cuadros(EASE_OUT, 'rotate(0)', 'rotate(-4deg)', 'rotate(3deg)', 'rotate(0)'), { duration: 520 }); return; }
+      if (quieto()) { avivar(); return; }
+      d.animate([{ transform: 'translateX(0) rotate(0)', easing: EASE_OUT }, { transform: 'translateX(14%) rotate(7deg)', easing: EASE_IN_OUT, offset: .45 },
+        { transform: 'translateX(14%) rotate(7deg)', easing: EASE_OUT, offset: .6 }, { transform: 'translateX(0) rotate(0)' }], { duration: 1000 });
+      setTimeout(avivar, 520);
+    });
+    if (amigo) amigo.addEventListener('click', () => {
+      const d = amigo.firstElementChild;
+      if (d.getAnimations().some(a => a.playState === 'running')) return;
+      S.toque();
+      if (!quieto()) d.animate(cuadros(EASE_OUT, 'rotate(0)', 'rotate(-5deg)', 'rotate(-5deg)', 'rotate(0)'), { duration: 900 });
+      const [x, y, h] = lugarAmigo;
+      subir([x, y - h * .75, h * .7], '💛', 2, 220);
+    });
+    /* comprar leña aquí mismo (también se compra en la tienda): el tronco nuevo aparece en el leñero */
+    const comprar = el('div', { class: 'chimenea-comprar' });
+    const pintarBoton = () => {
+      const falta = precio - estado.juego.malvaviscos;
+      llenar(comprar, puff('<span class="tronco-mini">' + SVG_TRONCO + '</span>' + MALVAVISCO + precio, (estado.juego.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => comprarLena()));
+    };
+    const monedas = el('span', { class: 'chim-monedas' }, fichas().children[1]);
+    function comprarLena() {
+      const jg = estado.juego;
+      if ((jg.lena || 0) >= LENA_MAX) {   // no cabe más: el leñero se sacude
+        S.error();
+        if (!quieto()) lenero.animate(cuadros(EASE_OUT, 'translateX(0)', 'translateX(-.6%)', 'translateX(.6%)', 'translateX(0)'), { duration: 240 });
+        return;
+      }
+      if (jg.malvaviscos < precio) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
+      porDetras(x => { x.malvaviscos -= precio; x.lena = (x.lena || 0) + 1; }, () => Api.comprarLena());
+      S.caja(); S.frase('compra', 800);
+      pintarLena(); pintarBoton(); llenar(monedas, fichas().children[1]);
+      const nuevo = [...lenero.querySelectorAll('.tronco')].pop();
+      if (nuevo && !quieto()) nuevo.animate(cuadros(EASE_OUT, 'scale(.6)', 'scale(1.15)', 'scale(1)'), { duration: 380 });
+    }
+    pintarFuego(); pintarLena(); pintarBoton();
+    llenar(escena, fondo, provisional, lenero, fuego, amigo, osito);
+    llenar(p,
+      el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }),
+        el('span', { class: 'ficha', title: 'Días de racha', html: fogata(j.fogata) + '<span class="num">' + j.racha + '</span>' }), el('span', { class: 'espacio' }), monedas),
+      escena, comprar);
+    if (document.querySelector('.pantalla.activa') !== p) ir('chimenea');
   }
 
   /* ---------- Biblioteca (antes «Logros»): los libros de cada etapa, las medallas y los amigos del bosque ----------

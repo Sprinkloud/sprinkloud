@@ -395,6 +395,8 @@ window.Sonido = (function () {
     Object.entries(window.BOSQUE_NAVIDAD.musica).forEach(([k, pistas]) => { if (ESCENAS[k] && pistas && pistas.length) ESCENAS[k].pistas = pistas; });
     delete ESCENAS.mapa.ambiente;
   }
+  /* la chimenea (19-dic-2026): la misma canción de la casita y el fuego más fuerte, que está ahí al lado */
+  ESCENAS.chimenea = { pistas: ESCENAS.casita.pistas, fuego: .75 };
   const musica = {
     actual: null, howl: null, amb: null, crepita: null, sonando: false, vol: .3,
     escena(nombre, forzar) {

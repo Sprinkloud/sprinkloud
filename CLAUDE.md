@@ -292,6 +292,26 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 - Si su app vence o un alumno queda inactivo, el mismo enlace abre la versión de prueba con su avance guardado. El servidor manda `estado.libre.motivo` (`vencida` o `exalumno`). Al entrar se abre una vez el espacio del club («Tu app venció ⏳» o «¡Te extrañamos en el club! 🌲»), con el botón «Renovar mi app» o «Volver al club» (`BOSQUE_CLUB.renovar` y `volver` en `js/config.js`, WhatsApp del club). Para probarlo: `?demo=1&libre=1&motivo=vencida`.
 - El espacio del club también ofrece «📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año» (cambiado el 18-dic-2026, publicado).
 
+## La racha perdona 2 días (21-dic-2026, publicado)
+- Regla de la dueña: hasta 2 días seguidos sin practicar no cortan la racha; el tercero gasta una leña; sin leña, se pierde. La leña se gana con 7 días seguidos de verdad (`extras.seguidos`). Detalle en `Registro_Sprinkloud/CLAUDE.md`.
+- `js/api.js`: `GRACIA_RACHA`, `DIAS_LENA` y `lenaQueGasta`, iguales a los del servidor (demo y versión libre). «Días seguidos» pasó a «días de racha» (`app.js`, `compartir.js`, insignias).
+- El niño lo ve en la fogata, sin textos: brasas los días que falta, apagada cuando se pierde. Probado en vivo a 390 px con `?dia=`.
+
+## La chimenea del osito y la leña (19-dic-2026; con el arte de Gemini y publicada el 21-dic)
+- **La dueña:** tocar la racha abre el interior de la casita con la chimenea y el leñero, «como un cuento clásico, súper cozy y tierno»; la leña se compra en la tienda (desde el 21-dic, 12 como máximo). Eligió: la leña comprada salva la racha, 50 malvaviscos.
+- **Entrar:** la ficha de la racha del camino es un botón (`.ficha-boton`, en `fichas()`; las demás cabeceras siguen usando `fichas().children[1]`). Sección `#chimenea` en `index.html`, `ESCENA.chimenea` y en `js/sonido.js` `ESCENAS.chimenea` (la canción de la casita y el fuego a .75).
+- **`chimenea()` en `js/app.js`** (bloque antes de «Biblioteca»): todo por porcentajes del dibujo (832 × 1120). `CHIMENEA`: fuego, repisas y osito son [x del centro, y de abajo, ancho]; el amigo es [x, y, ALTO] × su tamaño de `BOSQUE_AMIGOS` (por el ancho, la cola de la ardilla la dejaba enana).
+  - **Fondo:** `assets/ilustraciones/chimenea.webp`. La dueña eligió el 21-dic «el escenario de borde a borde» (`chimenea-escena`), no la viñeta (`chimenea-cuento`). Si no carga, `FONDO_CHIMENEA` (SVG).
+  - El fuego según `juego.fogata` (`data-estado`): `chimenea-fuego`, `chimenea-brasas` o, apagada, el hogar vacío y la escena más oscura.
+  - **El leñero: 2 estantes de 6 troncos, 12 como máximo** (la dueña, 21-dic; antes, sin límite y con un número en la esquina). El tercer estante del dibujo queda libre. `LENA_MAX` está en `app.js`, `api.js` y el servidor. Lleno: ni se compra ni se gana más, el botón queda gris (`plomo`) y al tocarlo el leñero se sacude; en la tienda dice «12 / 12».
+  - **El fuego cabe en el hogar** (abertura: 51 a 70 % de ancho, 60 a 77 % de alto), también cuando crece al avivarlo (×1,13).
+  - Tocar el osito (`osito-echa-lena` o `amigo-osito`): se inclina y aviva el fuego (chispitas `.chispa`, `S.fuego()`); apagada, solo un meneo. Tocar el fuego lo aviva. El amigo del día (`visitas[día % n]`, tamaño con `BOSQUE_AMIGOS`) toma su café (`<id>-cafe` o `amigo-<id>`) y suelta corazones.
+  - Comprar en la escena (`.chimenea-comprar`) y en la tienda, pestaña «🪵 Leña» (`tarjetaLena()`), con `porDetras` (sin esperas).
+  - CSS: sección «La chimenea» de `css/app.css`; la escena mide `min(100%, 640px, (100dvh − 190px) × .743)`; en Navidad no nieva en esta pantalla.
+- **Modo de prueba:** `?lena=N` (0 a 12, solo en la demo). Ejemplo: `?demo=1&malvaviscos=400&amistad=14&lena=12`.
+- **Arte (21-dic, los 12 dibujos de la etapa 27):** `py -3.12 herramientas/chimenea.py` (ese Python tiene rembg) corta el fondo y pasa las 10 piezas a `assets/arte/` sin borde de calcomanía, y las suma a `js/arte.js` sin correr `arte.py`. El vapor y el humo van traslúcidos (`VAPOR`: su zona en cada dibujo). La subida automática de stickers no las publica (`INSTRUCCIONES.md`): van con su código.
+- **Probado el 21-dic** (Playwright): los 6 amigos en el sillón; grande, brasas y apagada; 9 compras seguidas desde 6 leñas (se queda en 12 y no cobra de más); chispas y corazones; movimiento reducido sin animaciones; 320×640, 390×844, 1024×600, 1280×720, 1366×768 y 1920×1080 sin scroll ni errores.
+
 ## La racha con el día del celular (19-dic-2026, publicado en 6ca8007)
 - `js/api.js`: `get()` y `post()` mandan `dia` (`diaCelular()`, el día del celular en `yyyy-MM-dd`). El servidor lo usa para la racha y la práctica del día, en vez del día de Ecuador (ver `Registro_Sprinkloud/CLAUDE.md`, «La racha cuenta el día del país del alumno»). Arregla las rachas que volvían a 1 en Guatemala, México y otros países.
 - Comprobado en el navegador: el pedido sale con `&dia=2026-12-19`.

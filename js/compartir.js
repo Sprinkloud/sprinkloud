@@ -124,7 +124,7 @@ window.Compartir = (function () {
          sin explicación») y el verde con el nombre del bosque */
       puffBoton(g, X, y, ANCHO, BOTON, '#A15A4D', '#7E4338', '🔥 ' + j.racha, '800 88px "Nunito Sans", system-ui, sans-serif'); y += BOTON + BORDE + ENTRE;
       puffBoton(g, X, y, ANCHO, BOTON, '#647745', '#48592F', '🌲 El bosque de Sprinkloud', '800 62px "Nunito Sans", system-ui, sans-serif');
-      enviar(c, '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días seguidos') + ' practicando música en el bosque de Sprinkloud 🎶', 'mi-racha');
+      enviar(c, '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días') + ' de racha practicando música en el bosque de Sprinkloud 🎶', 'mi-racha');
     },
     async insignia(estado, id, nombre) {
       const c = await lienzo(async g => {

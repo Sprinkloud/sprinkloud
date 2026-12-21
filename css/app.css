@@ -955,6 +955,56 @@ dialog.lh::backdrop { background: var(--velo); }
 .precio-prenda svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .ranura, .prenda { transition: none; } }
 
+/* ---------- La chimenea (19-dic-2026, pedido de la dueña) ----------
+   Se abre al tocar la racha. Escena (la proporción del dibujo) que cabe entera en el alto libre; todo va en % de la escena (CHIMENEA en
+   js/app.js), así el dibujo y sus piezas crecen juntos. El fuego tiembla solo (transform y opacity), quieto con
+   movimiento reducido. */
+.ficha-boton { border: 0; font: inherit; color: inherit; cursor: pointer; transition: transform 140ms var(--ease-out); }
+.ficha-boton:active { transform: scale(.95); transition-duration: 60ms; }
+#chimenea .cabecera .espacio { flex: 1; }
+.chimenea-escena { position: relative; flex: none; aspect-ratio: 832 / 1120; isolation: isolate;
+  width: min(100%, 640px, calc((100dvh - 190px) * .743)); min-width: min(100%, 240px); margin: auto auto 14px;   /* la escena y el botón, centrados en el alto libre */
+  border-radius: var(--radio); box-shadow: var(--sombra-papel); overflow: hidden; background: #A9774A; }
+.chimenea-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.chimenea-fondo svg { display: block; width: 100%; height: 100%; }
+.chimenea-escena:has(.chim-fuego[data-estado="apagada"]) .chimenea-fondo { filter: brightness(.8) saturate(.8); }
+.chim-fuego, .chim-osito, .chim-amigo { position: absolute; transform: translateX(-50%); border: 0; padding: 0; background: none; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.chim-osito img, .chim-amigo img { display: block; width: 100%; height: auto; transform-origin: 50% 100%; pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgba(70, 35, 10, .35)); }
+.chim-fuego { z-index: 1; }
+.chim-fuego[data-estado="brasas"] img.llamas { width: 118%; margin-left: -9%; }   /* el dibujo de las brasas es más bajito y ancho */
+.chim-fuego .llamas { display: block; width: 100%; transform-origin: 50% 100%; pointer-events: none; }
+.chim-fuego .llamas img, .chim-fuego img.llamas { display: block; width: 100%; height: auto; }
+.chim-fuego img.llamas { animation: chim-tiembla 1.8s var(--ease-in-out) infinite; }
+.chim-fuego[data-estado="brasas"] img.llamas { animation-duration: 3s; }
+/* el resplandor del fuego sobre la piedra; con brasas, más bajito; apagado, nada */
+.chim-fuego::before { content: ''; position: absolute; left: -45%; right: -45%; top: -55%; bottom: -15%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 196, 102, .6), rgba(255, 160, 70, .18) 60%, transparent); animation: chim-brillo 2.6s ease-in-out infinite; }
+.chim-fuego[data-estado="brasas"]::before { opacity: .45; animation-name: chim-brillo-bajo; }
+.chim-fuego[data-estado="apagada"]::before { display: none; }
+@keyframes chim-tiembla { 50% { transform: scale(1.03, 1.05); opacity: .93; } }
+@keyframes chim-brillo { 50% { opacity: .72; } }
+@keyframes chim-brillo-bajo { 0%, 100% { opacity: .3; } 50% { opacity: .5; } }
+/* el leñero: 2 repisas de 6 troncos, 3 por fila, de abajo hacia arriba */
+.repisa { position: absolute; transform: translateX(-50%); display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: flex-start; pointer-events: none; }
+.tronco { width: 37%; aspect-ratio: 160 / 114; margin: -3% -2% 0; }
+.tronco > span { display: block; width: 100%; height: 100%; }
+.tronco img, .tronco svg { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(40, 20, 5, .45)); }
+.arte-tronco svg { width: 62%; height: auto; }
+.mano.tuya svg { width: 1.2em; height: 1.2em; vertical-align: -.25em; }
+.tronco-mini svg { display: block; width: 28px; height: 28px; }
+.chim-amigo img { width: auto; height: 100%; max-width: none; }
+.chim-amigo { z-index: 1; } .chim-osito { z-index: 2; }
+.chimenea-escena .chispa { font-size: 1.3rem; color: #FFE7A8; text-shadow: 0 0 6px rgba(255, 170, 60, .9); }
+.chimenea-comprar { display: flex; justify-content: center; flex: none; margin-bottom: auto; }
+.chimenea-comprar .puff .cara { gap: 6px; font-size: 1.15rem; }
+.chimenea-comprar .puff .cara > svg { width: 26px; height: 26px; }
+@media (prefers-reduced-motion: reduce) {
+  .chim-fuego img.llamas, .chim-fuego::before { animation: none; }
+  .ficha-boton { transition: none; }
+}
+
 /* ---------- Navidad (25-nov-2026, pedido de la dueña) ----------
    :root[data-temporada="navidad"] lo pone js/config.js entre las fechas de BOSQUE_NAVIDAD (o con ?navidad=1).
    Nieve que cae (solo transform, dos capas a distinta velocidad; quieta con movimiento reducido y nunca sobre la práctica),
@@ -998,7 +1048,10 @@ dialog.lh::backdrop { background: var(--velo); }
 }
 @keyframes nieve-cae { to { transform: translateY(240px); } }   /* 240 px = el cuadro entero del patrón: el bucle no salta */
 :root[data-temporada="navidad"][data-pantalla="practica"] body::after,
-:root[data-temporada="navidad"][data-pantalla="practica"] #app::after { display: none; }
+:root[data-temporada="navidad"][data-pantalla="practica"] #app::after,
+/* dentro de la casita no nieva (19-dic-2026) */
+:root[data-temporada="navidad"][data-pantalla="chimenea"] body::after,
+:root[data-temporada="navidad"][data-pantalla="chimenea"] #app::after { display: none; }
 .heroe .guirnalda { position: absolute; left: 0; right: 0; top: 0; height: 34px; pointer-events: none; }
 .heroe .guirnalda svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .guirnalda .foco { animation: foco 2.6s ease-in-out infinite; }

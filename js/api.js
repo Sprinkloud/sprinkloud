@@ -321,6 +321,7 @@ window.Api = (function () {
   ];
   /* ROPA:FIN */
   const PUESTO_INICIAL = { cuello: 'bufanda' };
+  const PRECIO_LENA = 50, LENA_MAX = 12;   // la leña de la chimenea (19-dic-2026), igual que PRECIO_LENA y LENA_MAX del servidor
   const ropaDe = x => ['bufanda'].concat((x && x.ropa) || []);
   const CATALOGO_TIENDA = TIENDA.map(t => MEJORAS[t.id] ? Object.assign({}, t, { mejora: MEJORAS[t.id] }) : t);
   /* LOGROS:INICIO (copiados del servidor con Registro_Sprinkloud/pruebas/copiar_logros.py; no se editan aquí) */
@@ -337,15 +338,15 @@ window.Api = (function () {
     { id: 'dias100', grupo: 'Constancia', nombre: '100 días de práctica', si: function (j) { return j.dias >= 100; } },
     { id: 'dias200', grupo: 'Constancia', nombre: '200 días de práctica', si: function (j) { return j.dias >= 200; } },
     { id: 'dias365', grupo: 'Constancia', nombre: 'Un año de práctica', si: function (j) { return j.dias >= 365; } },
-    // Racha: días seguidos (la mejor racha)
-    { id: 'racha3', grupo: 'Racha', nombre: '3 días seguidos', si: function (j) { return j.mejor >= 3; } },
-    { id: 'racha7', grupo: 'Racha', nombre: '7 días seguidos', si: function (j) { return j.mejor >= 7; } },
-    { id: 'racha14', grupo: 'Racha', nombre: '14 días seguidos', si: function (j) { return j.mejor >= 14; } },
-    { id: 'racha21', grupo: 'Racha', nombre: '21 días seguidos', si: function (j) { return j.mejor >= 21; } },
-    { id: 'racha30', grupo: 'Racha', nombre: '30 días seguidos', si: function (j) { return j.mejor >= 30; } },
-    { id: 'racha50', grupo: 'Racha', nombre: '50 días seguidos', si: function (j) { return j.mejor >= 50; } },
-    { id: 'racha100', grupo: 'Racha', nombre: '¡100 días seguidos!', si: function (j) { return j.mejor >= 100; } },
-    { id: 'racha200', grupo: 'Racha', nombre: '200 días seguidos', si: function (j) { return j.mejor >= 200; } },
+    // Racha: la mejor racha (desde el 21-dic-2026 puede tener hasta 2 días sin practicar en medio)
+    { id: 'racha3', grupo: 'Racha', nombre: '3 días de racha', si: function (j) { return j.mejor >= 3; } },
+    { id: 'racha7', grupo: 'Racha', nombre: '7 días de racha', si: function (j) { return j.mejor >= 7; } },
+    { id: 'racha14', grupo: 'Racha', nombre: '14 días de racha', si: function (j) { return j.mejor >= 14; } },
+    { id: 'racha21', grupo: 'Racha', nombre: '21 días de racha', si: function (j) { return j.mejor >= 21; } },
+    { id: 'racha30', grupo: 'Racha', nombre: '30 días de racha', si: function (j) { return j.mejor >= 30; } },
+    { id: 'racha50', grupo: 'Racha', nombre: '50 días de racha', si: function (j) { return j.mejor >= 50; } },
+    { id: 'racha100', grupo: 'Racha', nombre: '¡100 días de racha!', si: function (j) { return j.mejor >= 100; } },
+    { id: 'racha200', grupo: 'Racha', nombre: '200 días de racha', si: function (j) { return j.mejor >= 200; } },
     { id: 'racha365', grupo: 'Racha', nombre: 'Un año sin parar', si: function (j) { return j.mejor >= 365; } },
     // Aciertos
     { id: 'aciertos50', grupo: 'Aciertos', nombre: '50 aciertos', si: function (j) { return j.aciertos >= 50; } },
@@ -430,6 +431,10 @@ window.Api = (function () {
      Dos días completos sin practicar no cuestan nada; después se va uno por día (primero el último que llegó) y la leña
      también salva días. Al volver, los días se cuentan desde el último amigo que le queda. El osito nunca se va. */
   const GRACIA_AMIGOS = 2, AMISTAD_MAX = 30;
+  /* La racha perdona 2 días seguidos sin practicar (21-dic-2026); desde el tercero, cada día gasta una leña. Igual que
+     lenaQueGasta_ del servidor. d: días desde la última práctica. */
+  const GRACIA_RACHA = 2, DIAS_LENA = 7;
+  const lenaQueGasta = d => Math.max(0, d - 1 - GRACIA_RACHA);
   function amistad(j, hoy) {
     const guardada = j.extras && j.extras.amistad != null ? Number(j.extras.amistad) || 0 : Math.min(j.dias, AMISTAD_MAX);
     const tiene = PERSONAJES.filter(p => guardada >= p.dias).length;
@@ -470,7 +475,8 @@ window.Api = (function () {
       if (LIBRE && !d.libre) d.libre = { semana: 1, paso: '' };
       /* solo en la prueba (no en la versión libre): ?malvaviscos=2000 y ?amistad=14 (días de amistad: llegan los amigos)
          se ponen una vez por dirección, para probar los mapas, las mejoras y los amigos sin practicar semanas */
-      if (DEMO && !LIBRE && (q.has('malvaviscos') || q.has('amistad')) && d.ajuste !== location.search) {
+      if (DEMO && !LIBRE && (q.has('malvaviscos') || q.has('amistad') || q.has('lena')) && d.ajuste !== location.search) {
+        if (q.has('lena')) d.lena = Math.max(0, Math.min(LENA_MAX, Number(q.get('lena')) || 0));   // ?lena=15 (la chimenea, 19-dic-2026)
         if (q.has('malvaviscos')) d.malvaviscos = Math.max(0, Math.min(99999, Number(q.get('malvaviscos')) || 0));
         if (q.has('amistad')) { const n = Math.max(0, Math.min(AMISTAD_MAX, Number(q.get('amistad')) || 0)); d.extras = Object.assign({}, d.extras, { amistad: n }); d.dias = Math.max(d.dias, n); d.ultimo = demo.hoy(); }
         d.ajuste = location.search; demo.guardar(d);
@@ -491,7 +497,7 @@ window.Api = (function () {
       const d = diasEntre(j.ultimo, hoy);
       if (d <= 0) return { estado: 'grande', racha: j.racha };
       if (d === 1) return { estado: 'encendida', racha: j.racha };
-      if (d - 1 <= j.lena) return { estado: 'brasas', racha: j.racha };
+      if (lenaQueGasta(d) <= j.lena) return { estado: 'brasas', racha: j.racha };
       return { estado: 'apagada', racha: 0 };
     },
     estado() {
@@ -523,7 +529,7 @@ window.Api = (function () {
         borrar: LIBRE ? 'local' : 'cuenta',   // «Borrar mi cuenta» (17-dic-2026); en la prueba sin libre se ve como una cuenta
         // en Android gratis, los libros de sus etapas se abren al guardar su avance con Google (salen del servidor con su clave)
         biblioteca: ETAPAS.map((nombre, i) => ({ etapa: i + 1, nombre, abierto: !LIBRE && i + 1 <= et.etapa, amazon: LIBRE && !GRATIS, guardar: GRATIS && i + 1 <= et.etapa })),
-        catalogo: { tienda: CATALOGO_TIENDA, lugares: ['sala-pared', 'sala-sillon', 'sala-alfombra', 'sala-musica', 'sala-mesa', 'cocina-estufa', 'cocina-ventana', 'cocina-mesa', 'cocina-repisa', 'dorm-cama', 'dorm-mesita', 'dorm-pared', 'jardin-banca', 'jardin-flores', 'jardin-fogata'], personajes: PERSONAJES, insignias: INSIGNIAS.map(i => ({ id: i.id, nombre: i.nombre, grupo: i.grupo })), ropa: ROPA, ranuras: RANURAS }
+        catalogo: { tienda: CATALOGO_TIENDA, lugares: ['sala-pared', 'sala-sillon', 'sala-alfombra', 'sala-musica', 'sala-mesa', 'cocina-estufa', 'cocina-ventana', 'cocina-mesa', 'cocina-repisa', 'dorm-cama', 'dorm-mesita', 'dorm-pared', 'jardin-banca', 'jardin-flores', 'jardin-fogata'], personajes: PERSONAJES, insignias: INSIGNIAS.map(i => ({ id: i.id, nombre: i.nombre, grupo: i.grupo })), ropa: ROPA, ranuras: RANURAS, lena: PRECIO_LENA }
       };
     },
     insignias(j, x) { const n = INSIGNIAS.filter(i => j.insignias.indexOf(i.id) < 0 && i.si(j, x)).map(i => i.id); j.insignias = j.insignias.concat(n); return n; },
@@ -563,11 +569,16 @@ window.Api = (function () {
         Object.keys(j.casa || {}).forEach(id => { if (id.indexOf('amigo-') === 0 && !am.amigos.includes(id.slice(6))) delete j.casa[id]; });
         const dif = j.ultimo ? diasEntre(j.ultimo, hoy) : null;
         volvio = dif !== null && dif >= 8;   // logro «¡Volviste al bosque!»
-        if (dif === 1) j.racha++;
-        else if (dif !== null && dif > 1 && dif - 1 <= j.lena) { j.lena -= dif - 1; j.racha++; }
-        else if (dif !== 0) j.racha = 1;
+        // la leña se gana con 7 días seguidos de verdad («seguidos»): la racha puede tener huecos (21-dic-2026, igual que el servidor)
+        let seguidos = j.extras.seguidos != null ? Number(j.extras.seguidos) || 0 : j.racha;
+        if (dif !== 0) {
+          const gasta = dif === null ? 0 : lenaQueGasta(dif);
+          if (dif !== null && gasta <= j.lena) { j.lena -= gasta; j.racha++; } else j.racha = 1;
+          seguidos = dif === 1 ? seguidos + 1 : 1;
+          if (seguidos % DIAS_LENA === 0 && j.lena < LENA_MAX) j.lena++;
+        }
+        j.extras.seguidos = seguidos;
         j.ultimo = hoy; j.dias++; j.mejor = Math.max(j.mejor, j.racha);
-        if (j.racha % 7 === 0) j.lena = Math.min(2, j.lena + 1);
         gana += 20 + Math.min(j.racha, 10);
         fuego = { racha: j.racha, lena: j.lena };
       }
@@ -656,6 +667,14 @@ window.Api = (function () {
       x.logros = Object.assign({}, x.logros); x.logros.regalos = (x.logros.regalos || 0) + 1; j.extras = x;
       const nuevas = demo.insignias(j); demo.guardar(j);
       return { ok: true, insignias: nuevas, estado: demo.estado() };
+    },
+    /* comprar leña para la chimenea (19-dic-2026): salva un día de racha, igual que la ganada (comprarLena_ del servidor) */
+    comprarLena() {
+      const j = demo.leer();
+      if ((j.lena || 0) >= LENA_MAX) throw new Error('El leñero está lleno.');
+      if (j.malvaviscos < PRECIO_LENA) throw new Error('Te faltan ' + (PRECIO_LENA - j.malvaviscos) + ' malvaviscos.');
+      j.malvaviscos -= PRECIO_LENA; j.lena = (j.lena || 0) + 1; demo.guardar(j);
+      return { ok: true, lena: j.lena, estado: demo.estado() };
     },
     /* comprar una prenda: queda suya y puesta (en su ranura, en lugar de la que había) */
     comprarRopa(id) {
@@ -815,6 +834,7 @@ window.Api = (function () {
     libro: n => libros[n] || (libros[n] = bajarLibro(n).catch(e => { delete libros[n]; throw e; })),
     guardarCasa: casa => LOCAL ? local(() => demo.casa(casa)) : post({ accion: 'guardarCasa', casa }),
     /* el vestidor (26-nov-2026). Por ahora solo en la prueba: el servidor todavía no lo tiene */
+    comprarLena: () => LOCAL ? local(() => demo.comprarLena()) : post({ accion: 'comprarLena' }),
     comprarRopa: item => LOCAL ? local(() => demo.comprarRopa(item)) : post({ accion: 'comprarRopa', item }),
     vestir: puesto => LOCAL ? local(() => demo.vestir(puesto)) : post({ accion: 'vestirJuego', puesto }),
     nivel: semana => LOCAL ? local(() => porInstrumento(demo.nivel(semana))) : post({ accion: 'nivelJuego', semana }),
