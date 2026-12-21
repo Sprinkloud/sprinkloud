@@ -94,7 +94,7 @@ AMIGOS = ['osito', 'zorro', 'conejo', 'ardilla', 'erizo', 'raton']
 # 9-dic-2026: los amigos vestidos de Navidad y de invierno (etapa 23 de Libro_Sprinkloud), stickers de la pestaña
 # «🎄 Navidad» de la tienda; y la escena de todos alrededor del árbol, arriba de esa pestaña.
 TEMPORADA = {'navidad': ['osito', 'zorro', 'conejo', 'ardilla', 'erizo', 'raton', 'buho'],
-             'invierno': ['osito', 'conejo', 'ardilla', 'erizo', 'buho']}
+             'invierno': ['conejo', 'ardilla', 'erizo', 'buho']}
 
 
 def cuadro(im, lado_final=360, aire=1.12):

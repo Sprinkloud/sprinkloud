@@ -115,6 +115,15 @@ const falla = async (promesa, texto) => { try { await promesa; return false; } c
   const textoApp = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   ok(/const PCT_PASAR = 70;/.test(textoApp) && !/\b80 %/.test(textoApp), 'los mensajes de la app dicen 70 % y ninguno dice 80 %');
 
+  console.log('\nUn sticker retirado (21-dic-2026)');
+  const mem = JSON.parse(guardado['bosque-demo']);
+  mem.malvaviscos = 100; mem.inventario.push('invierno-osito'); mem.casa['invierno-osito'] = { x: 50, y: 50, s: 1, z: 3 };
+  guardado['bosque-demo'] = JSON.stringify(mem);
+  api = abrir(mem.ultimo); e = await api.cargar();
+  ok(e.juego.malvaviscos === 170 && !e.juego.inventario.includes('invierno-osito') && !e.juego.casa['invierno-osito'], 'a quien lo compró se le quita y se le devuelven los 70 malvaviscos', e.juego.malvaviscos);
+  await api.guardarCasa({}); e = await abrir(mem.ultimo).cargar();
+  ok(e.juego.malvaviscos === 170 && !e.catalogo.tienda.some(t => t.id === 'invierno-osito'), 'no se devuelve dos veces y ya no se vende', e.juego.malvaviscos);
+
   console.log(`\n${pasos - fallos}/${pasos} comprobaciones bien` + (fallos ? ` · ${fallos} FALLARON` : ''));
   process.exit(fallos ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

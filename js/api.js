@@ -202,12 +202,13 @@ window.Api = (function () {
     { id: 'navidad-erizo', lugar: 'navidad', nombre: 'Erizo con regalo', precio: 90, tam: 13 },
     { id: 'navidad-raton', lugar: 'navidad', nombre: 'Ratoncito con campana', precio: 90, tam: 10 },
     { id: 'navidad-buho', lugar: 'navidad', nombre: 'Búho con estrella', precio: 90, tam: 13 },
-    { id: 'invierno-osito', lugar: 'navidad', nombre: 'Osito con chocolate', precio: 70, tam: 15 },
     { id: 'invierno-conejo', lugar: 'navidad', nombre: 'Conejito y su bola de nieve', precio: 70, tam: 12 },
     { id: 'invierno-ardilla', lugar: 'navidad', nombre: 'Ardilla y su bola de nieve', precio: 70, tam: 14 },
     { id: 'invierno-erizo', lugar: 'navidad', nombre: 'Erizo y su bola de nieve', precio: 70, tam: 14 },
     { id: 'invierno-buho', lugar: 'navidad', nombre: 'Búho y su bola de nieve', precio: 70, tam: 13 }
   ]);
+  /* stickers que la dueña sacó de la app: {id: lo que costó} (los mismos en el servidor) */
+  const RETIRADOS = { 'invierno-osito': 70 };
   /* mejoras: un sticker comprado se mejora pagando y desde entonces hace algo; los que tienen `uso` preparan un regalo */
   const MEJORAS = {
     'tetera': { precio: 200, accion: 'hornear', uso: 10, regalo: 'galletas' }, 'olla-chocolate': { precio: 150, accion: 'servir', uso: 8, regalo: 'cacao' },
@@ -473,6 +474,11 @@ window.Api = (function () {
       let d = null; try { d = JSON.parse(localStorage.getItem(demo.llave) || 'null'); } catch (e) { }
       d = d || { malvaviscos: 60, racha: 0, mejor: 0, ultimo: '', lena: 0, dias: 0, aciertos: 0, insignias: [], casa: {}, inventario: [], hoy: {} };
       if (LIBRE && !d.libre) d.libre = { semana: 1, paso: '' };
+      /* stickers retirados (sinRetirados_ del servidor): se quitan y se devuelve lo que costaron */
+      Object.keys(RETIRADOS).forEach(id => {
+        if (!d.inventario.includes(id)) return;
+        d.inventario = d.inventario.filter(x => x !== id); delete d.casa[id]; d.malvaviscos += RETIRADOS[id];
+      });
       /* solo en la prueba (no en la versión libre): ?malvaviscos=2000 y ?amistad=14 (días de amistad: llegan los amigos)
          se ponen una vez por dirección, para probar los mapas, las mejoras y los amigos sin practicar semanas */
       if (DEMO && !LIBRE && (q.has('malvaviscos') || q.has('amistad') || q.has('lena')) && d.ajuste !== location.search) {
