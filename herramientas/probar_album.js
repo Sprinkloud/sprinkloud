@@ -4,9 +4,11 @@
    Corre sin navegador: `node herramientas/probar_album.js`. Cada «día» abre la app otra vez con ?dia=. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const codigo = fs.readFileSync(path.join(__dirname, '..', 'js', 'api.js'), 'utf8');
+/* 22-dic-2026: el motor lee el plan de cada libro (js/plan.js, generado desde los libros) */
+const PLAN = (() => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'plan.js'), 'utf8'), { window: w }); return w.Plan; })();
 const guardado = {};
 function abrir(dia, extra) {
-  const window = { Leccion: { GUIA: Array.from({ length: 61 }, (_, i) => ['Tema ' + i, 'Objetivo ' + i]) } };
+  const window = { Plan: PLAN, Leccion: { GUIA: Array.from({ length: 61 }, (_, i) => ['Tema ' + i, 'Objetivo ' + i]) } };
   const ctx = { window, URLSearchParams, setTimeout, Date, JSON, Math, Number, String, Object, Promise, Error, console,
     location: { search: '?demo=1&dia=' + dia + (extra || ''), pathname: '/' }, history: { replaceState() { } },
     localStorage: { getItem: k => (k in guardado ? guardado[k] : null), setItem: (k, v) => { guardado[k] = String(v); } } };
@@ -99,19 +101,83 @@ const falla = async (promesa, texto) => { try { await promesa; return false; } c
   const g = JSON.parse(guardado['bosque-demo']);
   ok(g.extras.mejoras.join() === 'tetera' && g.extras.amistad === 3, 'las mejoras y la amistad se guardan en «extras», como en el servidor', g.extras);
 
-  console.log('\n9) Pasar de lección con 70 % (17-nov-2026: la dueña lo bajó de 80), igual que el servidor');
-  const libre = () => {   // la versión libre (sin clave), con su memoria vacía: ahí la regla la aplica la app
-    const window = { Leccion: { GUIA: Array.from({ length: 61 }, (_, i) => ['Tema ' + i, 'Objetivo ' + i]) } }, mem = {};
-    const ctx = { window, URLSearchParams, setTimeout, Date, JSON, Math, Number, String, Object, Promise, Error, console,
-      location: { search: '?dia=' + dia(2), pathname: '/' }, history: { replaceState() { } },
-      localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } } };
-    vm.createContext(ctx); vm.runInContext(codigo, ctx);
-    return window.Api;
+  console.log('\n9) Pasar de lección: 3 prácticas con 70 % (22-dic-2026, los 3 botones del camino), igual que el servidor');
+  /* la versión libre (sin clave), con su memoria propia: ahí la regla la aplica la app. `extra`: lo que va en la dirección */
+  const celular = () => {
+    const mem = {};
+    return (d, extra) => {
+      const window = { Plan: PLAN, Leccion: { GUIA: Array.from({ length: 61 }, (_, i) => ['Tema ' + i, 'Objetivo ' + i]) } };
+      const ctx = { window, URLSearchParams, setTimeout, Date, JSON, Math, Number, String, Object, Promise, Error, console, Infinity,
+        location: { search: '?dia=' + d + (extra || ''), pathname: '/' }, history: { replaceState() { } },
+        localStorage: { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } } };
+      vm.createContext(ctx); vm.runInContext(codigo, ctx);
+      return window.Api;
+    };
   };
-  const con = async (aciertos, intentos) => { const a = libre(); await a.cargar(); return (await a.practica({ tipo: 'notas', aciertos, intentos }, true)).avance; };
-  const justo = await con(7, 10), casi = await con(13, 19);
-  ok(justo && justo.pct === 70 && justo.paso === true, 'con 70 % justo pasa de lección', justo);
-  ok(casi && casi.pct === 68 && casi.paso === false, 'con 68 % todavía no', casi);
+  const practica = async (a, aciertos, intentos, semana) => (await a.practica({ tipo: 'notas', aciertos, intentos, semana }, true));
+  let cel = celular(), a = cel(dia(2));
+  e = await a.cargar();
+  ok(e.instrumento === 'piano' && e.elige === true && e.camino.length === PLAN.piano.length && e.avance.dias === 0 && e.avance.necesita === 3,
+    'quien entra sin enlace empieza en piano, puede elegir instrumento y ve los 3 botones de la lección sin encender', e.avance);
+  r = await practica(a, 7, 10, 1);
+  ok(r.avance.pct === 70 && r.avance.paso === false && r.avance.dias === 1 && r.estado.leccion.semana === 1 && r.estado.avance.dias === 1, 'con 70 % justo se enciende un botón (1 de 3) y sigue en la lección', r.avance);
+  r = await practica(a, 13, 19, 1);
+  ok(r.avance.pct === 68 && r.avance.dias === 1 && r.avance.paso === false, 'con 68 % esa práctica no enciende ningún botón', r.avance);
+  ok(await falla(practica(a, 8, 10, 1), /energía/), 'en la versión libre la energía del día alcanza para unas 2 prácticas: la tercera espera a mañana');
+  a = cel(dia(3)); await a.cargar();
+  r = await practica(a, 8, 10, 1);
+  ok(r.avance.dias === 2 && !r.avance.paso && r.estado.avance.dias === 2, 'la segunda con 70 %, otro día: 2 de 3 (los botones encendidos se guardan)', r.avance);
+  r = await practica(a, 9, 10, 2);
+  ok(r.avance === null, 'la práctica de otra lección (un repaso) no cuenta para pasar', r.avance);
+  a = cel(dia(4)); await a.cargar();
+  r = await practica(a, 9, 10, 1);
+  ok(r.avance.paso === true && r.avance.dias === 3 && r.estado.leccion.semana === 2 && r.estado.avance.dias === 0 && r.estado.camino[0].estado === 'hecha',
+    'con la tercera pasa: la lección 2 se abre en ese momento, con sus 3 botones sin encender', [r.avance, r.estado.leccion.semana]);
+
+  console.log('\n10) Violín: su libro, su camino y elegir el instrumento (22-dic-2026)');
+  r = await a.instrumento('violin');
+  ok(r.estado.instrumento === 'violin' && r.estado.camino.length === PLAN.violin.length && r.estado.leccion.semana === 2 && r.estado.avance.dias === 0,
+    'al elegir violín sigue en su lugar del camino, con el libro de violín', [r.estado.leccion.semana, r.estado.camino.length]);
+  ok(!r.estado.camino.some(c => c.semana === 5 || (c.semana >= 20 && c.semana <= 23)) && r.estado.camino[1].semana === 1.5 && r.estado.camino[1].app === 'violin:dedos' && r.estado.camino[1].propia === true && r.estado.camino[1].sinHoja === true,
+    'el camino de violín no lleva la 5 ni las 20 a 23, y trae sus lecciones propias (la 1.5, sin hoja)', r.estado.camino[1]);
+  ok(await falla(a.instrumento('arpa'), /no se entiende/), 'un instrumento que no existe no se acepta');
+  e = await cel(dia(5)).cargar();
+  ok(e.instrumento === 'violin' && e.leccion.semana === 2, 'el instrumento queda guardado en el celular');
+  /* la versión libre de violín termina en el vibrato (27.5), la última lección de su libro 3 */
+  ok(e.libre.ultima === 27.5 && e.camino.filter(c => c.premium).every(c => c.etapa > 3) && e.camino.find(c => c.semana === 27.5).premium === false,
+    'la versión libre de violín llega hasta el vibrato (27.5), el final de su libro 3', e.libre);
+  cel = celular(); a = cel(dia(2), '&demo=1&semana=4&ins=violin');
+  e = await a.cargar();
+  ok(e.instrumento === 'violin' && e.elige === undefined && e.leccion.semana === 4 && e.leccion.numero === 5 && e.leccion.app === 'oido:sube',
+    'en la prueba (?demo=1&ins=violin) entra como un alumno de violín: la lección 4 de la guía es la 5 de su libro', e.leccion);
+  ok(await falla(a.instrumento('piano'), /el de tus clases/), 'un alumno no cambia de instrumento en la app');
+  for (let i = 0; i < 3; i++) r = await practica(a, 9, 10, 4);
+  ok(r.avance.paso === true && r.estado.leccion.semana === 6 && r.estado.leccion.numero === 6, 'al pasar la 4 sigue la 6: la 5 no está en el libro de violín', r.estado.leccion);
+  a = cel(dia(2), '&demo=1&semana=1&ins=violin');
+  e = await a.cargar();
+  for (let i = 0; i < 3; i++) r = await practica(a, 9, 10, 1);
+  ok(r.estado.leccion.semana === 1.5 && r.estado.leccion.tema === 'La escala de Do en tu violín' && /cuerda/.test(r.estado.leccion.objetivo) && r.estado.leccion.sinHoja === true,
+    'después de la lección 1 de violín sigue su lección propia, la escala de Do (1.5), con su objetivo', r.estado.leccion);
+  a = cel(dia(2), '&demo=1&semana=29&ins=piano');
+  e = await a.cargar();
+  for (let i = 0; i < 3; i++) r = await practica(a, 9, 10, 29);
+  ok(r.estado.leccion.semana === 29.5 && r.estado.leccion.propia === true && r.estado.leccion.etapa === 4 && r.estado.leccion.numero === 3,
+    'en piano, después de la 29 sigue su lección propia: aumentados y disminuidos (29.5)', r.estado.leccion);
+  a = cel(dia(2), '&demo=1&semana=60&ins=piano');
+  e = await a.cargar();
+  for (let i = 0; i < 3; i++) r = await practica(a, 9, 10, 60);
+  ok(r.avance.paso === true && r.estado.leccion === null && r.estado.camino.every(c => c.estado === 'hecha'), 'al pasar la última lección, la guía queda completa', r.estado.leccion);
+  /* la prueba de nivel lleva la lección a una del libro de su instrumento */
+  cel = celular(); a = cel(dia(2), '&ins=violin&demo=1&libre=1');
+  e = await a.cargar();
+  ok(e.instrumento === 'violin' && e.encuesta === true, 'la versión libre de prueba puede empezar en violín (?ins=violin)');
+  r = await a.nivel(15);
+  ok(r.estado.leccion.semana === 15 && r.estado.leccion.etapa === 3 && !r.estado.encuesta, 'la prueba de nivel deja al de violín al comienzo del libro 3', r.estado.leccion);
+  cel = celular(); a = cel(dia(2), '&ins=violin&demo=1&libre=1');
+  await a.cargar(); r = await a.nivel(38);
+  ok(r.estado.leccion.semana === 27.5 && r.estado.libre.ultima === 27.5, 'y en la versión libre nunca pasa del final del libro 3 (27.5 en violín)', r.estado.leccion.semana);
+  const textoApi = fs.readFileSync(path.join(__dirname, '..', 'js', 'api.js'), 'utf8');
+  ok(/const PRACTICAS = 3;/.test(textoApi) && /const PARA_PASAR = \.7;/.test(textoApi), 'las reglas van escritas como las busca la prueba del servidor (juego_test.js)');
   const textoApp = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   ok(/const PCT_PASAR = 70;/.test(textoApp) && !/\b80 %/.test(textoApp), 'los mensajes de la app dicen 70 % y ninguno dice 80 %');
 

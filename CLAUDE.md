@@ -3,7 +3,7 @@
 La app nueva de Sprinkloud (desde el 28 de octubre de 2026). Reemplaza a la app vieja de violín (App_Sprinkloud), que se descartó: se hizo desde cero.
 
 Es la **práctica diaria como juego**, con forma de cuento en acuarela:
-- un camino por el bosque (una parada por lección);
+- un camino por el bosque, un tapiz de pinos hacia el horizonte (3 botones por lección, desde el 22-dic-2026);
 - la práctica de hoy (3 o 4 actividades de la lección);
 - la **fogata** es la racha de días;
 - los **malvaviscos** son las monedas;
@@ -15,7 +15,7 @@ Es la **práctica diaria como juego**, con forma de cuento en acuarela:
 - **Entrar:** el alumno entra con su **enlace secreto**, que el maestro manda por WhatsApp (`?k=<clave>`). La clave queda guardada en el celular y se borra de la barra de direcciones.
 - **Una sola app por lección:** todo lo de la lección vive aquí: lectura de notas, ritmo, oído, la hoja de práctica (ya no se imprime) y la lectura en voz alta.
 - **Sin apuro:** el alumno entra cuando quiera. Mientras el maestro no pase a la siguiente lección (botones Anterior/Siguiente de su panel), la app sigue con la misma lección, con ejercicios nuevos cada día.
-- **Sílabas de ritmo:** ta, ti-ti (las de la guía y los libros).
+- **Sílabas de ritmo:** las de los libros. Hasta la lección 15 (Kodály): ta, ti-ti, sh, ta-a, ta-a-a, ta-i ti. Desde la 16 (Takadimi, libro 3: «ti-ti = ta-di»): ta-ka-di-mi, ta di-mi, ta-ka di, ta di di (síncopa) y sh di (contratiempo). En 6/8: ta-ki-da, ta da.
 - **Lo que ve el maestro:** solo la racha 🔥 de cada alumno. El mensaje de tareas lleva solo el enlace al bosque.
 - **Publicación:** **publicada el 29-oct-2026**, en GitHub Pages (`Sprinkloud/sprinkloud`, rama `main`, https://sprinkloud.github.io/sprinkloud/). Eso es lo que usa `URL_BOSQUE` en el servidor.
   - Esta carpeta es el clon del repo: basta con `git push` y Pages se actualiza en 1 o 2 minutos.
@@ -50,6 +50,41 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 | `manifest.json`, `assets/icono-*.png` | Instalable en la pantalla de inicio |
 | `assets/vista-previa-osito.jpg` | Imagen del enlace en WhatsApp, Facebook e Instagram (Open Graph, 1200×630): **el osito original del bosque** (`Libro_Sprinkloud/img/personajes/bear-recorte.jpg`), con los costados del color del papel. Cambiada el 3-nov a pedido de la dueña: el oso de Gemini con la palabra Sprinkloud no se parecía al personaje. El nombre cambió para que WhatsApp no muestre la vieja; en los enlaces ya mandados puede tardar en cambiar |
 
+## El tapiz del bosque: 3 botones por lección (22 y 23-dic-2026, publicado el 23-dic)
+La dueña: «haremos 3 botones esponjosos por lección en lugar de solo 1, así el alumno interiorizará cada lección antes de pasar a la siguiente sin sentir que está estancado… me gustaría que el mapa fuera como un tapiz de bosque de pino con un pequeñito camino hacia el horizonte donde los botones esponjosos van dibujando el caminito… los botones se van deslizando hacia adelante para avanzar a la siguiente, así parecerá que nos movemos en un bosque».
+- **Reglas:** cada práctica con 70 % o más enciende un botón; con el tercero se pasa (`PRACTICAS = 3` en `js/api.js`, igual que `PRACTICAS_PARA_PASAR` del servidor). Pueden ser el mismo día. Vale para todos, también la versión libre.
+- **El dibujo** (`tapiz()` en `js/app.js`, bloque «El tapiz del bosque» en `css/app.css`): el fondo quieto (cielo del color de la etapa, dos filas de colinas con pinitos, el suelo y el caminito) y encima la cinta de botones, pinos y hongos en perspectiva (`proy(d)`: cada paso más lejos es `R_TAPIZ` = 0,74 más chico). Solo están en el DOM los cercanos. Una trama de hilos y una costura de puntadas le dan el aire de tapiz. En Navidad, pinos con nieve y un gorrito de nieve en cada botón. En pantallas anchas (más de 420 px) hay una segunda fila de pinos.
+- **Los dibujos de la dueña (23-dic-2026; ella: «las ilustraciones se ven demasiado sencillas»).** `assets/tapiz/`:
+  - `sendero-nieve` (con `NAVIDAD`) y `sendero-sol` (el resto del año), en 960 y 1536 px de ancho;
+  - `pino` (240 y 480 px), su pino verde.
+  - `ESCENAS_TAPIZ` en `js/app.js`: cada escena trae su tamaño y `camino`, el centro del sendero del dibujo como pares [y %, x %] de abajo hacia el horizonte, trazados a ojo.
+  - `medir()`: el dibujo cubre el tapiz (`geo.esc`: lugar, tamaño y `medio`, el medio ancho del sendero) y el horizonte (`geo.hy`) sale del último punto del camino.
+  - `proy(d)`: la y es la de siempre (`R_TAPIZ`) y la x sale de `centroCamino`, así los botones siguen el sendero pintado.
+  - Al costado van solo sus pinos (`crearPinoPintado`), sin la segunda fila ni los hongos. La trama queda a .28.
+  - El nombre de la etapa va en una etiqueta de papel (`.tapiz.con-escena .tapiz-cabeza h2`), más chica a 360 px o menos.
+  - **Primavera e invierno (23-dic-2026, tarde;** la dueña: «el tapiz que ahora usamos… no me gusta porque las imágenes no van con nuestro estilo»): `sendero-primavera` (el resto del año) y `sendero-invierno` (con `NAVIDAD`), acuarelas suaves de 864 × 1152 (una sola medida, `anchos: [864]`) con el mismo sendero, así comparten el `camino`. Con ellas, los pinos son `pino-suave` (su pino con la mitad de color y un poco más oscuro, hecho con PIL; `pino` en la escena). Las de la mañana (`nieve`, `sol`) siguen en `ESCENAS_TAPIZ` para compararlas: `?escena=nieve` o `?escena=sol`.
+  - **El osito saluda (23-dic-2026;** la dueña: «el osito puede decir hola…»): al entrar al camino, el osito del tapiz dice el saludo de antes («¡Hola, Lena!», «¡Ya practicaste hoy! 🌙», sin energía, fin de la guía) en una burbujita (`.osito-dice`, `decir()` en `tapiz(saludo)`). Sale en 200 ms y se va a los 4,2 s; con movimiento reducido, solo se desvanece. No sale cuando el bosque da el paso al volver de una práctica.
+  - **Sin el cuadro de arriba (23-dic-2026;** la dueña: «quita el cuadro de arriba donde sale el osito, para que el mapa ocupe todo el espacio y así los círculos esponjosos no quedan tan apretados»). Se fueron `.heroe` (la ilustración con la burbuja del saludo y la guirnalda de Navidad), `GUIRNALDA` y las luciérnagas. El tapiz llena el alto.
+  - **Separación de los botones:** `geo.R` (en `medir()`) reemplaza al 0,74 fijo con la escena pintada. Es lo que se achica cada paso, elegido para que entre dos botones quede un cuarto de botón libre: (1 − R)·L ≥ 1,25·D·(1 + R)/2, con L = `by − hy`. Va de 0,6 a 0,74 (`R_TAPIZ`, el tope). Sin escena sigue en 0,74.
+  - **Pinos altos (23-dic-2026;** la dueña: «del tamaño casi de los del dibujo, altos, para que se vea más natural»): `anchoPino` = D × (2,4 a 3,4), antes 1,35 a 2,1. Los pinos (`solido` en `ubicar`) van en una capa más baja (`zIndex` 1000 − d·100) que los botones y el osito (3000 − d·100), así un pino de adelante nunca tapa un botón.
+  - **Si el dibujo no carga** (`sinEscena`), vuelve el tapiz dibujado en SVG (`dibujoFondo()`), con los pinos y hongos de antes.
+  - Para cambiar de dibujo: trazar su `camino` de nuevo, mirando los botones encima.
+  - **Las pantallas que no se ven quedan con `visibility: hidden`** al terminar su fundido (`.pantalla` en `css/app.css`). Antes solo quedaban transparentes y el navegador seguía pintando el tapiz detrás de la práctica. Con la acuarela, Chrome se cerraba por falta de memoria a la mitad de la segunda práctica de `probar_tapiz.js`: sin los dibujos la prueba pasaba, y con este arreglo pasa con los dibujos.
+- **El color de la app es verde musgo claro** (23-dic-2026, la dueña: «más verdoso, porque la temática es un bosque»): `--paper` #E8EED8 y los demás tokens en `css/app.css` y `DESIGN.md`; también `theme-color` (`index.html`), `manifest.json` y el fondo de las tarjetas de `js/compartir.js`.
+- **Botones:** `hecho` (★, repaso), `actual` (el de hoy, con el halo que late), `pendiente` (los que faltan de la lección de hoy: al tocarlos se mueven un poquito, sin palabras), `futura` (🔒 y el aviso de siempre) y `premium` (versión libre después de la etapa 3: los planes). El osito camina a la izquierda del de hoy.
+- **Moverse:** arrastrar hacia abajo avanza (el tapiz se jala hacia uno) y al soltar se acomoda en un botón (280 ms); también la rueda y las flechas ↑ ↓. ◀ ▶ saltan de etapa. Si el alumno se alejó, aparece la cara del osito abajo a la derecha para volver a su botón.
+- **Al volver de lograr una práctica:** la estrella del botón logrado salta (`.recien`) y el bosque da el paso hasta el siguiente (600 ms por botón, `CURVA_PASO`) con el osito caminando. Arrastrar o la rueda lo cortan (`parar()`). Con movimiento reducido, todo de una vez.
+- **La pantalla del final** dice cuántas lleva («⭐ ¡100 %! Llevas 2 de 3 prácticas. ¡Una más y pasas!» o «Lección lograda») con los 3 botoncitos (`.botones-avance`).
+- **La medalla no tapa la práctica siguiente (23-dic-2026):** la pantalla final muestra la medalla o el amigo nuevo a los 2,2 s; con 3 botones, el alumno vuelve y toca el siguiente enseguida, y el cajón se abría encima del ejercicio (la prueba de violín se quedaba trabada en «¡Ahora tú!»). `premiosLuego` lo guarda en `premiosEnEspera` si ya está en la práctica, y `ir()` lo muestra al salir de ella (la pantalla final lo junta con los suyos).
+- **Prueba:** `?demo=1&semana=5&practicas=1` empieza la lección con 1 botón logrado (0 a 2). `node herramientas/correr_revision.js herramientas/probar_tapiz.js 390x844` hace dos prácticas perfectas y revisa el camino (`INS=violin`, `PRACTICAS=2 VUELTAS=1` para el paso a la lección siguiente).
+- Probado en el navegador a 320×640, 390×844, 1024×600, 1280×720, 1366×768 y 1920×1080, sin desbordes ni errores; `revisar_cortes.js` piano y violín a 320×640 sin hallazgos.
+
+## Violín en el bosque (22 y 23-dic-2026, publicado el 23-dic)
+La dueña: «ya que tenemos los libros de violín listos y terminados crea la app de violín en el bosque, para que los alumnos de violín entren al bosque con instrumento violín».
+- Cada alumno entra con su instrumento: su libro, su camino (`window.Plan.violin`, 59 lecciones; piano 61) y sus prácticas (las de violín, en el mástil, con sonido de violín). Ver `herramientas/probar_violin.js`.
+- **La versión libre pregunta primero «¿Qué instrumento tocas?»** (`elegirInstrumento`, dos cartas con el piano y el atril con el violín) y después va a la prueba de nivel. En la Biblioteca, «Mi instrumento» deja cambiarlo (el camino empieza de nuevo en la misma lección del otro libro). Un alumno del club tiene siempre el de sus clases.
+- **Textos que siguen al instrumento** (`insActual`, `conN`): las lecciones del plan completo (61 o 59), 🎹 o 🎻 en «Clases en vivo», y en violín no se ofrecen los libros de Amazon (allí está solo la serie de piano): el libro dice «con el plan completo».
+
 ## El camino
 **Tocar una piedra lleva directo a la lección** (pedido de la dueña, 29-oct; antes solo mostraba el nombre y había que buscar «Practicar»):
 - la de hoy abre la práctica;
@@ -82,7 +117,7 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 La dueña: «crea notificaciones para la app… y un cuadro con las explicaciones de forma muy corta y clara de cómo fijar la app en la pantalla de inicio». Hora elegida: 17:00 en el país de cada alumno.
 - **`js/avisos.js`** (`window.Avisos`):
   - `iniciar()` (al abrir la página): registra `sw.js` y, si ya dio permiso, deja su suscripción al día en el servidor (`Api.avisar`; se reenvía si cambia el celular o la zona, o cada 7 días). Guarda `bosque-aviso` en el celular.
-  - `cajaFijar()` (en `camino()`, bajo la ilustración): «📌 Tenlo en tu pantalla». No sale con la app fijada (`display-mode: standalone`), después de 7 días desde la primera vez (`bosque-fijar-desde`) ni el día que tocó ✕ (`bosque-fijar-cerrado`). Con `beforeinstallprompt` (Chrome), un botón «📲 Instalar»; iPhone, 3 pasos; otro Android, 2; computadora sin ese botón, nada. Mientras está, el mapa baja a 110 px de alto mínimo; en pantallas de 700 px o menos, más apretado.
+  - `cajaFijar()` (en `camino()`, arriba del tapiz; hasta el 23-dic-2026, bajo la ilustración): «📌 Tenlo en tu pantalla». No sale con la app fijada (`display-mode: standalone`), después de 7 días desde la primera vez (`bosque-fijar-desde`) ni el día que tocó ✕ (`bosque-fijar-cerrado`). Con `beforeinstallprompt` (Chrome), un botón «📲 Instalar»; iPhone, 3 pasos; otro Android, 2; computadora sin ese botón, nada. Mientras está, el mapa baja a 110 px de alto mínimo; en pantallas de 700 px o menos, más apretado.
   - `pregunta()` (en `fin()`, no en «Practicar más»): «¿Te aviso para no perder tu fogata?». Solo si el permiso está sin decidir; en el iPhone, solo con la app fijada; «Ahora no» la calla 7 días (`bosque-avisos-no`). El permiso se pide dentro del toque (lo exige el iPhone).
   - La llave pública VAPID va escrita en el archivo; la privada solo está en Vercel y en `Registro_Sprinkloud/.claves-avisos.json` (fuera de git).
   - Prueba: `?demo=1&fijar=boton|iphone|android` muestra el cuadro y `&avisos=1` la pregunta (en la prueba no se manda nada al servidor).
@@ -120,7 +155,7 @@ La dueña: «crea notificaciones para la app… y un cuadro con las explicacione
      - Si se cierra sin resultado, se salta.
   4. **Repaso:** la actividad de una lección anterior al azar.
 - **Corregir los errores** (pedido de la dueña, 29-oct):
-  - **Notas, ritmo y oído** (`conCorreccion`): al final de la ronda aparece «¡Corrijamos! ✏️» y vuelven solo las preguntas falladas, hasta acertarlas, con 3 vueltas como máximo.
+  - **Notas, ritmo, oído y las preguntas sueltas de la hoja** (`conCorreccion`): al final de la ronda aparece «¡Corrijamos! ✏️» y vuelven solo las preguntas falladas, con **2 vueltas como máximo** (`VUELTAS_CORRECCION`; la dueña, 23-dic-2026: «solo se corrige dos veces y si se vuelve a equivocar se sigue adelante»; antes, 3).
   - **Hoja:** al revisar, lo bueno queda fijo (`Hoja.fijarBien`) y se corrige lo rojo. La segunda vez aparecen las soluciones y la tercera deja seguir.
   - **Pulso:** si una ronda sale con menos de 6 golpes a tiempo, se repite (hasta 2 veces). Desde el 16-dic-2026 no se repite en la lección 1 (ver «Marcar el pulso»).
   - Los aciertos que se mandan al servidor son los del **primer intento**.
@@ -626,6 +661,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 10-dic-2026: nada (esperó a la tarea de Gemini y no dejó registro).
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
   - 17-dic-2026: nada (Gemini no entregó dibujos nuevos desde el 14-dic).
+  - 21-dic-2026: nada. Llegó solo `bosque-mapa1` y se apartó otra vez por las letras de la brújula.
 
 ## Libro 5 sin desfase (15-dic-2026, publicado)
 Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).
@@ -697,10 +733,16 @@ Se recorrieron todas las pantallas a 390 × 844 y a 320 × 640, midiendo botones
   - **una casilla:** se corrige al momento (verde la buena, rojo la elegida) y el amigo salta si acierta;
   - **una casilla dentro de una serie** («Do · Re · ☐»): la serie queda a la vista con un hueco marcado, que se llena al responder (verde o rojo, con la buena debajo). Antes se escondía la serie entera y la dueña vio un cuadro vacío. El globo dice «¿Qué nota falta?» (el título de la hoja, «Completa: do, re, mi», casi daba la respuesta);
   - **varias casillas** (completar una serie): se llenan con fichas en orden (↩ quita la última) y se corrigen al final, cada casilla verde o roja con la buena debajo (la regla de los ejercicios de secuencia);
-  - las opciones son la buena y hasta 3 que el motor de la hoja da por malas (`opcionesDe`: respuestas de la misma hoja, notas vecinas, números cercanos, sílabas cambiadas), así nunca hay dos buenas;
+  - las opciones son la buena y hasta 3 que el motor de la hoja da por malas (`opcionesDe`: respuestas de la misma hoja, notas vecinas, números cercanos), así nunca hay dos buenas;
+  - **las sílabas (23-dic-2026,** la dueña: «las 4 opciones no tenían las sílabas correspondientes»):
+    - el montón de fichas es por tipo de casilla, clase y nombre (`claveCampo`). Antes, en las lecciones 19 y 49 entraban respuestas de números («1, 2 y 4»), porque también eran casillas `largo`;
+    - cada opción es un ritmo entero con las figuras de la hoja y los mismos pulsos (`opcionesSilabas`, `partirRitmo`). Antes se cambiaban pedazos y salían «ti-ti di» o «ta ta-a» en 4/4;
+    - cada grupo de sílabas queda junto en su línea (`.grupo-silabas`).
+    - Comprobado en las 61 lecciones de piano y violín: 4 opciones, una sola buena y ningún número;
   - «¿Qué sílabas son?» lleva las opciones en palabras. Se probó con las figuras dibujadas en cada opción y la dueña lo descartó: «se vuelve muy fácil» (se comparan dibujos);
   - **sin ejemplo** (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo»). Hasta 3 preguntas por ejercicio y 10 por día; lo fallado vuelve al final (`conCorreccion`); cuentan los aciertos del primer intento;
   - los ejercicios de tocar el pentagrama («Toca donde va la nota») se dejan fuera.
+- **«Palabras de música» sin la respuesta en la pregunta (23-dic-2026;** la dueña vio «Si–Fa es una quinta disminuida» en la de Disminuido): `taparPalabra` tapa con «…» las palabras de la respuesta y las de su familia (raíz sin las 2 últimas letras; las de 5 letras o menos, enteras). Pasaba en 25 de las 118.
 - **«Palabras de música» con figuras** (la dueña, 8-dic: «en lugar de la palabra, mejor las figuras»; esto NO depende de `?sueltas=1`): si la pregunta es una figura («Figura que dura 2 pulsos…»), las opciones son las figuras dibujadas que ya conoce (`FIGURA_DUR`, `Hoja.dibujarCelda`; `dibujarOp` en `rondaElegir`, clase `.con-dibujos`). El nombre sale al responder. Las palabras van también **sin ejemplo** (`rondaElegir(…, sinEjemplo)`).
 - **Probado** en la lección 9 de piano a 390×844 y 320×640: el recorrido entero, con la corrección, sin errores de consola. A 320×640 solo queda abajo, con scroll, el enlace «¿Algo está mal?».
 

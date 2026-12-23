@@ -3,7 +3,8 @@ window.Modos = (function () {
 'use strict';
 const MODOS_G = [
   { n: 'Jónico', blanca: 0, st: [0, 2, 4, 5, 7, 9, 11], car: null, que: 'la escala mayor' },
-  { n: 'Eólico', blanca: 5, st: [0, 2, 3, 5, 7, 8, 10], car: 2, que: 'la menor natural: su tercera es menor' },
+  /* 22-dic-2026: su nota característica es la sexta menor (la que lo distingue del dórico), como enseña el libro de piano */
+  { n: 'Eólico', blanca: 5, st: [0, 2, 3, 5, 7, 8, 10], car: 5, que: 'la menor natural: su sexta es menor' },
   { n: 'Mixolidio', blanca: 4, st: [0, 2, 4, 5, 7, 9, 10], car: 6, que: 'mayor con la séptima menor' },
   { n: 'Dórico', blanca: 1, st: [0, 2, 3, 5, 7, 9, 10], car: 5, que: 'menor con la sexta mayor' },
   { n: 'Lidio', blanca: 3, st: [0, 2, 4, 6, 7, 9, 11], car: 3, que: 'mayor con la cuarta aumentada' },

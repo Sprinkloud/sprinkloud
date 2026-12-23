@@ -1,6 +1,7 @@
 /* Conversación con el sistema (Registro_Sprinkloud/maestros, sección 9). El alumno entra con ?k=<clave>, que se guarda
    en el celular. Con ?demo=1 todo pasa en el navegador con las mismas reglas del servidor (para probar sin tocar datos):
-   ?demo=1&semana=9&dia=2026-11-03&ins=piano cambian la lección, el día y el instrumento de la prueba. */
+   ?demo=1&semana=9&dia=2026-11-03&ins=violin cambian la lección, el día y el instrumento de la prueba (la lección puede ser
+   una propia del libro: semana=1.5). La prueba avanza como un alumno: con 3 prácticas de 70 % se abre la lección siguiente. */
 window.Api = (function () {
   'use strict';
   const q = new URLSearchParams(location.search);
@@ -23,12 +24,16 @@ window.Api = (function () {
      completa (las 60 lecciones, sin energía). El servidor hace lo mismo con quien guardó su avance con Google. */
   const PLAY = !!window.BOSQUE_PLAY;
   const GRATIS = LIBRE && PLAY && !!window.BOSQUE_PLAY_GRATIS;
-  const TOPE = GRATIS ? 60 : 0;   // hasta dónde llega la versión libre (0: ULTIMA_LIBRE, que se define más abajo)
   /* cada actividad gasta 2 y cada error 2 más; se recarga a medianoche. Una práctica del día trae de 18 a 30 preguntas
      (4 actividades): sin errores gasta 8 y alcanza; con muchos errores se acaba antes (pedido de la dueña, 30-oct) */
   const ENERGIA_DIA = 20, COSTO_ACTIVIDAD = 2, COSTO_ERROR = 2;
-  const ULTIMA_LIBRE = TOPE || 27;   // la versión libre llega hasta el final de la etapa 3 (6 + 8 + 13 lecciones); en Android gratis, hasta la 60
-  const PARA_PASAR = .7;   // con el 70 % de aciertos en una práctica, se abre la lección siguiente (17-nov-2026: antes 80 %; desde el 2-dic-2026 en el momento; igual que el servidor)
+  const ETAPAS_LIBRES = 3;   // la versión libre llega hasta el final del libro 3 de su instrumento (piano, la lección 27; violín, la 27.5); en Android gratis, hasta el final
+  const PARA_PASAR = .7;   // una práctica cuenta para pasar con el 70 % de aciertos (17-nov-2026: antes 80 %; igual que el servidor)
+  /* 22-dic-2026 (la dueña: «haremos 3 botones esponjosos por lección en lugar de solo 1, así el alumno interiorizará cada
+     lección antes de pasar a la siguiente sin sentir que está estancado»): la lección se pasa con 3 prácticas de 70 %, y
+     cada una es un botón del camino. Vale para todos (club, app comprada y versión libre, que antes pasaba con una).
+     El mismo número del servidor (PRACTICAS_PARA_PASAR): lo comprueba pruebas/juego_test.js. */
+  const PRACTICAS = 3;
   const gasto = (aciertos, intentos) => intentos ? COSTO_ACTIVIDAD + COSTO_ERROR * (intentos - aciertos) : 0;
 
   /* Las lecciones 20 a 23 son distintas en piano y en violín: el tema viene como «piano / violín» y el objetivo como
@@ -453,10 +458,44 @@ window.Api = (function () {
       ropa: ropaDe(x), puesto: x.puesto || PUESTO_INICIAL };
   }
   const ETAPAS = ['Cuerpo y pulso', 'Primeras lecturas', 'Lectura y ritmo', 'Intervalos, escalas y acordes', 'Tonalidad: reposo, mayor y menor', 'Músico completo', 'Los modos griegos'];
-  const LARGO = [6, 8, 13, 10, 9, 6, 8];   // 60 lecciones desde el 29-oct (ver Registro_Sprinkloud/Guia.js versión 8)
-  const APPS = ',ritmo,ritmo,ritmo,oido:sube,notas,ritmo,notas,notas,notas,notas,ritmo,ritmo:3/4,notas,ritmo,ritmo:3/4,ritmo,ritmo,ritmo,ritmo,notas,notas,notas,notas,notas,notas,notas,oido:intervalos:segundas y terceras,oido:intervalos:cuartas, quintas y octavas,oido:intervalos:todos,notas,notas,armaduras:sostenidos,armaduras:bemoles,oido:mayorMenor,oido:triadas,acordes,notas,oido:reposo,oido:mayorMenor,oido:mayorMenor,oido:mayorMenor,circulo,notas,ritmo,ritmo:6/8,oido:intervalos:todos,ritmo,ritmo,ritmo,notas,oido:reposo,ritmo,modos:1,modos:2,modos:3,modos:4,modos:5,modos:6,modos:7,modos:7'
-    .split(/,(?=ritmo|oido|notas|armaduras|circulo|acordes|modos|$)/);
-  function etapaDe(s) { let e = 0, l = s; while (l > LARGO[e]) l -= LARGO[e++]; return { etapa: e + 1, leccion: l }; }
+  /* 22-dic-2026 (la dueña: «ahora empezaremos a trabajar con piano y también violín»): cada quien sigue el libro de SU
+     instrumento. js/plan.js (generado desde los libros, igual que LIBRO_PLAN del servidor) dice qué lecciones tiene cada
+     libro, en qué orden y con qué actividad: el de violín no lleva la 5 ni las 20 a 23 y suma 4 propias; el de piano suma
+     una. Una lección propia va ENTRE dos semanas (29.5). Antes iban aquí LARGO y APPS, la guía común de 60 semanas. */
+  const PLAN = window.Plan || { piano: [], violin: [] };
+  const planDe = ins => PLAN[ins === 'violin' ? 'violin' : 'piano'];
+  /* la lección en la que cae una semana: esa misma o, si su libro no la tiene (la 5 en violín), la que sigue */
+  const leccionDesde = (plan, s) => plan.find(g => g.semana >= s) || plan[plan.length - 1];
+  const siguienteDe = (plan, s) => plan.find(g => g.semana > s) || null;
+  const ultimaLibre = plan => GRATIS ? plan[plan.length - 1].semana : (plan.filter(g => g.etapa <= ETAPAS_LIBRES).pop() || plan[plan.length - 1]).semana;
+  /* una parada del camino y la lección de ahora, con los mismos campos que manda el servidor (paradaDe_ y leccionDe_) */
+  function parada(g) {
+    const p = { semana: g.semana, etapa: g.etapa, leccion: g.leccion, tema: g.tema, app: g.app };
+    if (g.propia) p.propia = true;
+    if (g.sinHoja) p.sinHoja = true;
+    return p;
+  }
+  const leccionDe = g => Object.assign(parada(g), { nombreEtapa: ETAPAS[g.etapa - 1], numero: g.leccion, nivel: 'Etapa ' + g.etapa + ' · Lección ' + g.leccion,
+    objetivo: g.objetivo || ((window.Leccion.GUIA[g.semana] || [])[1] || '') });
+  /* el instrumento de quien juega en este celular. Versión libre: el que eligió en la app (j.libre.ins; piano si todavía
+     no eligió). Prueba (?demo=1): el de la dirección (?ins=violin), como un alumno del club, que no lo elige. */
+  const insUrl = () => q.get('ins') === 'violin' ? 'violin' : 'piano';
+  const insLocal = j => LIBRE ? (j.libre.ins === 'violin' ? 'violin' : 'piano') : insUrl();
+  /* el avance de este celular. Versión libre: j.libre. Prueba: j.prueba, que empieza en la lección de la dirección
+     (?semana=) y vuelve a empezar ahí si la dirección cambia. La lección siempre es una del libro de su instrumento. */
+  function avanceLocal(j) {
+    const plan = planDe(insLocal(j));
+    let lb = j.libre;
+    if (!LIBRE) {
+      // ?practicas=2: la lección de la prueba empieza con esos botones ya logrados (para ver el camino y el paso al tercero)
+      const ya = Math.max(0, Math.min(PRACTICAS - 1, Number(q.get('practicas')) || 0));
+      const de = (Number(q.get('semana')) || 1) + '|' + insUrl() + '|' + ya;
+      if (!j.prueba || j.prueba.de !== de) j.prueba = { de, semana: Number(q.get('semana')) || 1, dias: Array(ya).fill(q.get('dia') || ''), paso: '' };
+      lb = j.prueba;
+    }
+    lb.semana = leccionDesde(plan, lb.semana || 1).semana;
+    return lb;
+  }
   const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
   /* repetir la prueba de nivel (4-nov): igual que pruebaNivel_ del servidor, una vez cada 7 días */
   const DIAS_REPETIR_PRUEBA = 7;
@@ -474,6 +513,8 @@ window.Api = (function () {
       let d = null; try { d = JSON.parse(localStorage.getItem(demo.llave) || 'null'); } catch (e) { }
       d = d || { malvaviscos: 60, racha: 0, mejor: 0, ultimo: '', lena: 0, dias: 0, aciertos: 0, insignias: [], casa: {}, inventario: [], hoy: {} };
       if (LIBRE && !d.libre) d.libre = { semana: 1, paso: '' };
+      /* solo en la prueba de la versión libre (?demo=1&libre=1&ins=violin): el instrumento de la dirección, una vez por dirección */
+      if (LIBRE && DEMO && q.has('ins') && d.libre.insUrl !== q.get('ins')) { d.libre.ins = insUrl(); d.libre.insUrl = q.get('ins'); }
       /* stickers retirados (sinRetirados_ del servidor): se quitan y se devuelve lo que costaron */
       Object.keys(RETIRADOS).forEach(id => {
         if (!d.inventario.includes(id)) return;
@@ -490,11 +531,14 @@ window.Api = (function () {
       return d;
     },
     guardar(j) { try { localStorage.setItem(demo.llave, JSON.stringify(j)); } catch (e) { } },
-    /* versión libre: si pasó la lección con el 70 %, se abre la siguiente (desde el 2-dic-2026, en el momento) */
+    /* si pasó la lección (PRACTICAS prácticas con 70 %), se abre la siguiente de su libro, en el momento (pasarLibre_ del
+       servidor). La versión libre llega hasta el final del libro 3; la prueba, hasta el final de la guía. */
     avanzar(j) {
-      if (!j.libre.paso) return false;
-      j.libre.paso = '';
-      if (j.libre.semana < ULTIMA_LIBRE) j.libre.semana++; else j.libre.completa = true;
+      const lb = avanceLocal(j);
+      if (!lb.paso) return false;
+      lb.paso = ''; lb.dias = []; lb.pct = null;
+      const plan = planDe(insLocal(j)), sig = siguienteDe(plan, lb.semana);
+      if (sig && (!LIBRE || lb.semana < ultimaLibre(plan))) lb.semana = sig.semana; else lb.completa = true;
       return true;
     },
     hoyDe(j, hoy) { return j.hoy && j.hoy.fecha === hoy ? j.hoy : { fecha: hoy, actividades: 0, ganados: 0, terminada: false, gastada: 0, aciertos: 0, intentos: 0 }; },
@@ -508,17 +552,16 @@ window.Api = (function () {
     },
     estado() {
       const hoy = demo.hoy(), j = demo.leer();
-      if (LIBRE && demo.avanzar(j)) demo.guardar(j);
-      const s = LIBRE ? j.libre.semana : Math.min(60, Math.max(1, Number(q.get('semana')) || 1)), f = demo.fogata(j, hoy), et = etapaDe(s);
-      const tema = window.Leccion.GUIA[s], h = demo.hoyDe(j, hoy), ex = extrasJuego(j, hoy);
+      if (demo.avanzar(j)) demo.guardar(j);
+      const ins = insLocal(j), plan = planDe(ins), lb = avanceLocal(j), ultima = ultimaLibre(plan);
+      const g = leccionDesde(plan, lb.semana), f = demo.fogata(j, hoy), h = demo.hoyDe(j, hoy), ex = extrasJuego(j, hoy);
       return {
-        alumno: LIBRE ? (j.nombre || '') : 'Amiga', instrumento: 'piano', hoy,   // por ahora el bosque es de piano para todos (29-oct)
-        leccion: { semana: s, etapa: et.etapa, nombreEtapa: ETAPAS[et.etapa - 1], numero: et.leccion, nivel: 'Etapa ' + et.etapa + ' · Lección ' + et.leccion, tema: tema[0], objetivo: tema[1], app: APPS[s] },
-        camino: window.Leccion.GUIA.slice(1).map((g, i) => {
-          const x = etapaDe(i + 1), premium = LIBRE && i + 1 > ULTIMA_LIBRE;
-          return { semana: i + 1, etapa: x.etapa, leccion: x.leccion, tema: g[0], app: APPS[i + 1], premium,
-            estado: i + 1 === s && !(LIBRE && j.libre.completa) ? 'actual' : i + 1 < s || (LIBRE && j.libre.completa && i + 1 === s) ? 'hecha' : 'futura' };
-        }),
+        alumno: LIBRE ? (j.nombre || '') : 'Amiga', instrumento: ins, hoy,
+        // elige: quien no es alumno del club escoge su instrumento en la app (22-dic-2026); el alumno lleva el de sus clases
+        elige: LIBRE ? true : undefined,
+        leccion: !LIBRE && lb.completa ? null : leccionDe(g),   // la prueba, como un alumno: al terminar la guía ya no hay lección
+        camino: plan.map(x => Object.assign(parada(x), { premium: LIBRE && x.semana > ultima,
+          estado: x.semana === g.semana && !lb.completa ? 'actual' : x.semana < g.semana || (lb.completa && x.semana === g.semana) ? 'hecha' : 'futura' })),
         juego: {
           malvaviscos: j.malvaviscos, racha: f.racha, fogata: f.estado, mejor: j.mejor, lena: j.lena, dias: j.dias, aciertos: j.aciertos,
           insignias: j.insignias, casa: ex.casa, inventario: j.inventario, personajes: ex.personajes, amistad: ex.amistad, mejoras: ex.mejoras, despensa: ex.despensa,
@@ -527,14 +570,16 @@ window.Api = (function () {
           energia: LIBRE && !GRATIS ? { max: ENERGIA_DIA, queda: Math.max(0, ENERGIA_DIA - (h.gastada || 0)), error: COSTO_ERROR } : null
         },
         // gratis: la app completa de Android (sin energía ni candados), guardada en el celular
-        libre: LIBRE ? { ultima: ULTIMA_LIBRE, paso: !!j.libre.paso, completa: !!j.libre.completa, cuenta: false, motivo: GRATIS ? '' : q.get('motivo') || '', gratis: GRATIS } : null,   // ?motivo=vencida|exalumno para probar
-        encuesta: LIBRE ? !j.libre.nivelado : q.has('encuesta'),   // la prueba de nivel (en la prueba sin libre: ?demo=1&encuesta)
+        libre: LIBRE ? { ultima, paso: !!lb.paso, completa: !!lb.completa, cuenta: false, motivo: GRATIS ? '' : q.get('motivo') || '', gratis: GRATIS } : null,   // ?motivo=vencida|exalumno para probar
+        // las prácticas con 70 % que lleva en la lección de ahora: los botones del camino (igual que el servidor)
+        avance: { dias: lb.completa ? 0 : (lb.dias || []).length, necesita: PRACTICAS, paso: !!lb.paso },
+        encuesta: LIBRE ? !j.libre.nivelado : q.has('encuesta') && !lb.nivelada,   // la prueba de nivel (en la prueba sin libre: ?demo=1&encuesta)
         // repetir la prueba desde la biblioteca; en la prueba sin libre se puede siempre (?demo=1&prueba=no para verla bloqueada)
         prueba: LIBRE ? pruebaDe(j.libre) : q.has('encuesta') ? null : q.get('prueba') === 'no' ? { puede: false, desde: demo.hoy(), dias: DIAS_REPETIR_PRUEBA } : { puede: true, desde: demo.hoy(), dias: DIAS_REPETIR_PRUEBA },
         cuenta: LIBRE ? false : undefined,
         borrar: LIBRE ? 'local' : 'cuenta',   // «Borrar mi cuenta» (17-dic-2026); en la prueba sin libre se ve como una cuenta
         // en Android gratis, los libros de sus etapas se abren al guardar su avance con Google (salen del servidor con su clave)
-        biblioteca: ETAPAS.map((nombre, i) => ({ etapa: i + 1, nombre, abierto: !LIBRE && i + 1 <= et.etapa, amazon: LIBRE && !GRATIS, guardar: GRATIS && i + 1 <= et.etapa })),
+        biblioteca: ETAPAS.map((nombre, i) => ({ etapa: i + 1, nombre, abierto: !LIBRE && i + 1 <= g.etapa, amazon: LIBRE && !GRATIS, guardar: GRATIS && i + 1 <= g.etapa })),
         catalogo: { tienda: CATALOGO_TIENDA, lugares: ['sala-pared', 'sala-sillon', 'sala-alfombra', 'sala-musica', 'sala-mesa', 'cocina-estufa', 'cocina-ventana', 'cocina-mesa', 'cocina-repisa', 'dorm-cama', 'dorm-mesita', 'dorm-pared', 'jardin-banca', 'jardin-flores', 'jardin-fogata'], personajes: PERSONAJES, insignias: INSIGNIAS.map(i => ({ id: i.id, nombre: i.nombre, grupo: i.grupo })), ropa: ROPA, ranuras: RANURAS, lena: PRECIO_LENA }
       };
     },
@@ -544,21 +589,30 @@ window.Api = (function () {
       if (!(x.intentos >= 1 && x.aciertos >= 0 && x.aciertos <= x.intentos)) throw new Error('El resultado no se entiende.');
       j.hoy = demo.hoyDe(j, hoy);
       let avance = null;
+      const lb = avanceLocal(j), plan = planDe(insLocal(j));
+      // cierre: la práctica se cierra sin respuestas (la última actividad se saltó): no gasta ni cuenta para pasar
       if (LIBRE) {
-        // cierre: la práctica se cierra sin respuestas (la última actividad se saltó): no gasta ni cuenta para pasar
         if (!GRATIS && !x.cierre && (j.hoy.gastada || 0) >= ENERGIA_DIA) throw sinEnergia();
         if (!x.cierre) j.hoy.gastada = (j.hoy.gastada || 0) + gasto(x.aciertos, x.intentos);
-        // cada práctica completa cuenta para pasar, también «Practicar más» (2-dic-2026; igual que el servidor: ra/ri)
-        if (j.hoy.ra == null) { j.hoy.ra = j.hoy.terminada ? 0 : j.hoy.aciertos || 0; j.hoy.ri = j.hoy.terminada ? 0 : j.hoy.intentos || 0; }
-        if (!x.cierre) { j.hoy.ra += x.aciertos; j.hoy.ri += x.intentos; }
-        if (!j.hoy.terminada && !x.cierre) { j.hoy.aciertos = (j.hoy.aciertos || 0) + x.aciertos; j.hoy.intentos = (j.hoy.intentos || 0) + x.intentos; }
-        if (d.terminada) {
-          const pct = j.hoy.ri ? j.hoy.ra / j.hoy.ri : 0;
-          j.hoy.ra = 0; j.hoy.ri = 0;
-          if (x.semana == null || Number(x.semana) === j.libre.semana) {   // el repaso de una lección ya pasada no cuenta
-            const paso = pct >= PARA_PASAR && !j.libre.completa;
-            avance = { pct: Math.round(pct * 100), paso, ultima: j.libre.semana >= ULTIMA_LIBRE };
-            if (paso) { j.libre.paso = hoy; demo.avanzar(j); }   // la lección siguiente se abre ya
+      }
+      // cada práctica completa cuenta para pasar, también «Practicar más» (2-dic-2026; igual que el servidor: ra/ri)
+      if (j.hoy.ra == null) { j.hoy.ra = j.hoy.terminada ? 0 : j.hoy.aciertos || 0; j.hoy.ri = j.hoy.terminada ? 0 : j.hoy.intentos || 0; }
+      if (!x.cierre) { j.hoy.ra += x.aciertos; j.hoy.ri += x.intentos; }
+      if (!j.hoy.terminada && !x.cierre) { j.hoy.aciertos = (j.hoy.aciertos || 0) + x.aciertos; j.hoy.intentos = (j.hoy.intentos || 0) + x.intentos; }
+      if (d.terminada) {
+        const pct = j.hoy.ri ? j.hoy.ra / j.hoy.ri : 0;
+        j.hoy.ra = 0; j.hoy.ri = 0;
+        if (x.semana == null || Number(x.semana) === lb.semana) {   // el repaso de una lección ya pasada no cuenta
+          const ultima = LIBRE && lb.semana >= ultimaLibre(plan);
+          if (lb.completa) avance = { pct: Math.round(pct * 100), paso: false, dias: 0, necesita: PRACTICAS, ultima };
+          else {
+            /* igual que avanceAlumno_ del servidor: cada práctica con 70 % enciende un botón; con el tercero, pasa */
+            lb.dias = lb.dias || [];
+            if (pct >= PARA_PASAR) lb.dias.push(hoy);
+            lb.pct = Math.round(pct * 100);
+            if (!lb.paso && lb.dias.length >= PRACTICAS) lb.paso = hoy;
+            avance = { pct: lb.pct, paso: !!lb.paso, dias: lb.dias.length, necesita: PRACTICAS, ultima };
+            if (avance.paso) demo.avanzar(j);   // la lección siguiente se abre ya
           }
         }
       }
@@ -595,37 +649,41 @@ window.Api = (function () {
       if (perfecta) lg.perfectas = (lg.perfectas || 0) + 1;
       if (termino && diaSemana_(hoy) === 6) lg.sabado = hoy;
       j.extras = Object.assign({}, j.extras, { logros: lg });
-      const s = LIBRE ? j.libre.semana : Math.min(60, Math.max(1, Number(q.get('semana')) || 1));
-      const nuevas = demo.insignias(j, { perfecta, termino, hoy, hora: new Date().getHours(), etapa: etapaDe(s).etapa, guia: false, volvio });
+      const nuevas = demo.insignias(j, { perfecta, termino, hoy, hora: new Date().getHours(), etapa: leccionDesde(plan, lb.semana).etapa, guia: false, volvio });
       demo.guardar(j);
       return { ok: true, ganados: gana, perfecta, fogata: fuego, insignias: nuevas, personaje: amigoNuevo ? amigoNuevo.id : null, avance, estado: demo.estado() };
     },
-    /* la prueba de nivel: en la versión libre, la lección donde empieza (hasta la 27); en la prueba sin libre, la semana */
+    /* la prueba de nivel: la lección donde empieza, que se lleva a una del libro de su instrumento (en la versión libre,
+       hasta el final del libro 3). Repetirla solo sube, y una etapa como máximo (25-nov-2026, topeSubida_ del servidor). */
     nivel(s) {
       const j = demo.leer();
       if (!(s >= 1 && s <= 60)) throw new Error('La lección no se entiende.');
-      if (LIBRE) {
-        // repetirla sube una etapa como máximo (25-nov-2026, igual que topeSubida_ del servidor)
-        const tope = x => { const e = etapaDe(x).etapa; return e >= 7 ? x : LARGO.slice(0, e).reduce((t, n) => t + n, 1); };
-        const repite = !!j.libre.nivelado, pr = pruebaDe(j.libre), nueva = Math.min(s, ULTIMA_LIBRE, repite ? tope(j.libre.semana || 1) : 60);
-        if (repite && !(pr && pr.puede)) throw new Error('Podrás repetir la prueba de nivel desde el ' + pr.desde.split('-').reverse().join('/') + '.');
-        if (!repite) j.libre.nivelado = demo.hoy();
-        j.libre.intento = demo.hoy();
-        const subio = !repite || nueva > (j.libre.semana || 1);
-        if (subio) Object.assign(j.libre, { semana: nueva, paso: '', completa: false });
-        demo.guardar(j);
-        return { ok: true, repetida: repite, subio, estado: demo.estado() };
+      const plan = planDe(insLocal(j)), lb = avanceLocal(j);
+      const tope = x => { const e = leccionDesde(plan, x).etapa, sig = plan.find(g => g.etapa === e + 1); return sig ? sig.semana : x; };
+      const repite = LIBRE ? !!lb.nivelado : !q.has('encuesta') || !!lb.nivelada, pr = LIBRE ? pruebaDe(lb) : null;
+      if (LIBRE && repite && !(pr && pr.puede)) throw new Error('Podrás repetir la prueba de nivel desde el ' + pr.desde.split('-').reverse().join('/') + '.');
+      if (LIBRE) { if (!repite) lb.nivelado = demo.hoy(); lb.intento = demo.hoy(); } else lb.nivelada = true;
+      if (repite) s = Math.min(s, tope(lb.semana));
+      const nueva = Math.min(leccionDesde(plan, s).semana, LIBRE ? ultimaLibre(plan) : Infinity);
+      const subio = !repite || (!lb.completa && nueva > lb.semana);
+      if (subio) Object.assign(lb, { semana: nueva, dias: [], paso: '', completa: false });
+      demo.guardar(j);
+      return { ok: true, repetida: repite, subio, estado: demo.estado() };
+    },
+    /* elegir el instrumento (instrumentoJuego_ del servidor): sigue en su lugar del camino, en la misma lección o, si el
+       otro libro no la tiene, en la que sigue; las prácticas de la lección de ahora empiezan de nuevo */
+    instrumento(ins) {
+      if (ins !== 'piano' && ins !== 'violin') throw new Error('Ese instrumento no se entiende.');
+      if (!LIBRE) throw new Error('Tu instrumento es el de tus clases.');
+      const j = demo.leer(), lb = j.libre;
+      if (insLocal(j) !== ins) {
+        const plan = planDe(ins);
+        lb.semana = leccionDesde(plan, Math.min(lb.semana || 1, ultimaLibre(plan))).semana;
+        lb.dias = []; lb.paso = ''; lb.pct = null;
       }
-      // la prueba sin libre: la lección actual es la de ?semana= (o la que eligió la prueba); repetir solo sube
-      const antes = demo.estado(), repite = !q.has('encuesta') || !!demo.nivelada;
-      const subio = !repite || !antes.leccion || s > antes.leccion.semana;
-      if (!subio) return { ok: true, repetida: true, subio: false, estado: antes };
-      demo.nivelada = s;
-      const e = demo.estado(), x = etapaDe(s), g = window.Leccion.GUIA[s];
-      e.encuesta = false;
-      e.leccion = { semana: s, etapa: x.etapa, nombreEtapa: ETAPAS[x.etapa - 1], numero: x.leccion, nivel: 'Etapa ' + x.etapa + ' · Lección ' + x.leccion, tema: g[0], objetivo: g[1], app: APPS[s] };
-      e.camino.forEach(c => { c.estado = c.semana === s ? 'actual' : c.semana < s ? 'hecha' : 'futura'; });
-      return { ok: true, repetida: repite, subio: true, estado: e };
+      lb.ins = ins;
+      demo.guardar(j);
+      return { ok: true, estado: demo.estado() };
     },
     comprar(id) {
       const j = demo.leer(), item = TIENDA.find(t => t.id === id);
@@ -738,7 +796,7 @@ window.Api = (function () {
   const libros = {};
   async function bajarLibro(n) {
     if (LIBRE) throw new Error(GRATIS ? 'Guarda tu progreso con Google para abrir tus libros 📚' : 'Este libro está en Amazon 📚');
-    const url = DEMO ? 'demo-libros/piano-' + n + '.json'   // por ahora el bosque es de piano para todos
+    const url = DEMO ? 'demo-libros/' + insLocal(demo.leer()) + '-' + n + '.json'   // el libro de su instrumento (22-dic-2026)
       : window.BOSQUE_API + '?api=libro&k=' + encodeURIComponent(clave) + '&etapa=' + n + (PLAY ? '&play=1' : '');
     let d;
     try { d = await (await fetch(url)).json(); } catch (e) { throw new Error(DEMO ? 'En la prueba faltan los libros: corre node herramientas/libros_demo.js' : 'No se pudo abrir el libro. Revisa tu internet.'); }
@@ -844,6 +902,8 @@ window.Api = (function () {
     comprarRopa: item => LOCAL ? local(() => demo.comprarRopa(item)) : post({ accion: 'comprarRopa', item }),
     vestir: puesto => LOCAL ? local(() => demo.vestir(puesto)) : post({ accion: 'vestirJuego', puesto }),
     nivel: semana => LOCAL ? local(() => porInstrumento(demo.nivel(semana))) : post({ accion: 'nivelJuego', semana }),
+    /* elegir piano o violín (22-dic-2026): solo quien no es alumno del club (estado.elige) */
+    instrumento: ins => LOCAL ? local(() => porInstrumento(demo.instrumento(ins))) : post({ accion: 'instrumentoJuego', instrumento: ins }),
     /* reportar un error o un reclamo (llega a la hoja «Reportes» del sistema); en la prueba (?demo=1) no se manda */
     reporte: datos => DEMO ? local(() => ({ ok: true })) : post(Object.assign({ accion: 'reporteJuego' }, datos)),
     /* los avisos del bosque (16-dic-2026, js/avisos.js): el celular queda en la hoja «Avisos»; en la prueba no se manda */

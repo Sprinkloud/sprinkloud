@@ -11,7 +11,7 @@ window.Compartir = (function () {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     // papel de acuarela con manchas suaves
-    g.fillStyle = '#F6F0E2'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#E8EED8'; g.fillRect(0, 0, W, H);
     [[200, 260, 520, '#C4923A', .12], [900, 1500, 620, '#647745', .14], [540, 1000, 700, '#B0685A', .06]].forEach(([x, y, r, col, a]) => {
       const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     });
@@ -104,7 +104,7 @@ window.Compartir = (function () {
       await document.fonts.ready;
       const j = estado.juego, c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d'), X = W / 2;
-      g.fillStyle = '#F6F0E2'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#E8EED8'; g.fillRect(0, 0, W, H);
       const src = d && d.img ? d.img : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(((d && d.svg) || '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" '));
       const img = recortado(await cargar(src));
       const k = img ? Math.min(820 / img.width, 640 / img.height) : 0, iw = img ? img.width * k : 0, ih = img ? img.height * k : 0;
@@ -167,7 +167,7 @@ window.Compartir = (function () {
       const [fondo] = await Promise.all([cargar(pg.img), document.fonts.ready]);
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
-      g.fillStyle = '#F6F0E2'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#E8EED8'; g.fillRect(0, 0, W, H);
       if (fondo) g.drawImage(fondo, -wx * lado, -wy * lado, lado, lado);
       /* las calcomanías, con la misma sombra suave que en la app */
       const casa = estado.juego.casa;

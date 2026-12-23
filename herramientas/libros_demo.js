@@ -17,7 +17,7 @@ vm.runInContext(fs.readFileSync(path.join(MAESTROS, 'LibroIndice.js'), 'utf8').r
 const LIBROS = Object.keys(ctx.LIBRO_NOMBRES.piano).length;   // 7 desde el 29-oct (los modos griegos)
 fs.mkdirSync(DESTINO, { recursive: true });
 let total = 0;
-for (const ins of ['piano', 'violin']) {   // la app usa los de piano por ahora; los de violín quedan para el bosque de violín
+for (const ins of ['piano', 'violin']) {   // cada alumno abre los libros de su instrumento (22-dic-2026: el violín entró al bosque)
   for (let n = 1; n <= LIBROS; n++) {
     const libro = JSON.parse(fs.readFileSync(path.join(DATOS, `libro-${ins}-${n}.json`), 'utf8')), imgs = {};
     const paginas = libro.paginas.map(pg => {

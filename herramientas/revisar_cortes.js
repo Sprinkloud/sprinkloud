@@ -56,6 +56,10 @@ async (page) => {
       if (await page.locator('.escenario .tambor').count()) { for (let k = 0; k < 10; k++) { await tocar('.escenario .tambor'); await page.waitForTimeout(300); } continue; }
       if (await page.locator('.escenario .tecla').count() && !(await page.locator('.escenario .respuestas-juego .puff').count())) { await tocar('.escenario .tecla >> nth=3'); await page.waitForTimeout(700); continue; }
       if (await tocar('.escenario .respuestas-juego .puff:not([disabled])')) { await page.waitForTimeout(900); continue; }
+      // el mástil del violín: toca un lugar (cada vez otro, para que las series se completen); va antes de los botones
+      // sueltos porque el ↩ de las series desharía el toque
+      { const lug = page.locator('.escenario .mastil-juego .lugar-g[role=button]'), n = await lug.count();
+        if (n) { await lug.nth((paso * 7) % n).click({ force: true }).catch(() => { }); await page.waitForTimeout(700); continue; } }
       if (await tocar('.escenario .puff:not([disabled])')) { await page.waitForTimeout(900); continue; }
       if (await tocar('.escenario .hoja-papel button:not([disabled])')) { await page.waitForTimeout(200); continue; }
       await page.waitForTimeout(800);

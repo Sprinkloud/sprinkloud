@@ -5,6 +5,7 @@ Todo lo que no es de Sprinkloud es de dominio público (CC0) o de licencia libre
 ## Ilustraciones
 - Osito, casita, conejo, ardilla, zorro, erizo y ratón (`assets/ilustraciones/`): de la dueña de Sprinkloud. No llevan crédito.
 - El osito de Navidad (`osito-navidad.webp` y `osito-navidad-cara.webp`, del original `osito navidad.jpeg`): de la dueña de Sprinkloud.
+- El tapiz del camino (`assets/tapiz/`: `sendero-primavera`, `sendero-invierno`, `sendero-nieve`, `sendero-sol`, `pino` y `pino-suave`, 23-dic-2026): de la dueña de Sprinkloud, hechos con su Gemini (`pino-suave` es su pino con menos color).
 - Muebles, adornos e insignias (`assets/arte/`): hechos con Gemini a pedido de Sprinkloud, en el estilo de las ilustraciones de la dueña.
 
 ## Música (`assets/musica/`, recomprimida a 96 kbps y nivelada a −24 dB de volumen medio, para que ninguna tape a los ejemplos)
@@ -39,6 +40,9 @@ El «Jingle Bells» del festejo de Navidad y los cascabeles de los botones se si
 
 ## Sonidos de los botones y aciertos
 Sintetizados en el navegador (`js/sonido.js`), sin archivos: toques, aciertos, la hoja del libro que se pasa, campanita de la puerta de la tienda, caja registradora y monedas, la calcomanía que se pega y la fogata que crepita.
+
+## Sonido del violín (`assets/violin/violin-*.mp3`, 22-dic-2026)
+Grabaciones de violín solo, con arco y vibrato, de **VSCO 2 Community Edition** (Versilian Studios), CC0 1.0: https://github.com/sgossner/VSCO-2-CE. Son las mismas del violín virtual del sitio (`página_Sprinkloud/practica/sonidos/violin/`, con la fuente y el recorte en su `LEEME.md`).
 
 ## Recorte de las calcomanías
 rembg (MIT, https://github.com/danielgatis/rembg), con el modelo isnet-general-use.

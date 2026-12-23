@@ -25,7 +25,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
     /* se compran unas cosas por el motor de la app, para tener qué tocar: el piano y la estufa mejorados, el reloj sin mejorar */
     await pag.evaluate(async () => { for (const id of ['piano-madera', 'sillon', 'tetera', 'reloj-cuco', 'mapa-lago', 'lago-canoa']) await window.Api.comprar(id); await window.Api.mejorar('piano-madera'); await window.Api.mejorar('tetera'); });
     await pag.reload(); await pag.click('#entrada .puff', { force: true }); await pag.waitForSelector('#camino.activa'); await pag.waitForTimeout(400);
-    await pag.evaluate(() => [...document.querySelectorAll('#camino button')].find(b => b.textContent.includes('🏡')).click());
+    await pag.evaluate(() => document.querySelector('#camino [aria-label="Mi casita"]').click());
     await pag.waitForSelector('#casita.activa'); await pag.waitForTimeout(500);
     const r = await pag.evaluate(async () => {
       const espera = ms => new Promise(x => setTimeout(x, ms));

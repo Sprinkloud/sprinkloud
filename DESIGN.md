@@ -11,8 +11,9 @@ colors:
   rose: "#B0685A"
   rose-deep: "#8E4D41"
   sky: "#7895A6"
-  paper: "#F6F0E2"
-  surface: "#FBF7EE"
+  paper: "#E8EED8"
+  paper-deep: "#DCE5C8"
+  surface: "#F3F6EA"
   cream: "#FFFDF8"
   ink: "#3A3128"
   ink-soft: "#6D6152"
@@ -57,6 +58,7 @@ motion:
 El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuarela: el osito de la dueña, pinos, un sendero de tierra, la fogata con humo y una casita de madera. Nada plano, saturado ni de plástico. La única excepción son los botones, acolchados como cojines, para que den ganas de tocarlos.
 
 ## Reglas
+- **El papel es verde musgo claro** (23-dic-2026, la dueña: «la base del color más verdosa, porque la temática es un bosque»). `paper` #E8EED8, `paper-deep` #DCE5C8, `surface` #F3F6EA y `line` #C9D5B2; antes era crema (#F6F0E2). La luz de arriba a la izquierda es de sol suave (no ocre) y la mancha de abajo, de musgo. Contraste: `ink` 10,7:1, `ink-soft` 5,1:1, `label-ochre` 5,3:1 y `fire-text` 4,9:1 sobre `paper`; sobre `paper-deep` (rellenos de barras y círculos), `ink-soft` 4,6:1. `ochre-strong` y `sky-strong` no se usan como letra sobre el papel. El libro, la hoja y el pentagrama siguen en `papel-claro`.
 - **El cuento manda.** Las imágenes son de la dueña (osito, casita, amigos) o de Gemini en su mismo estilo. Los emojis son solo provisorios hasta que llegue el dibujo.
 - **Sin textos largos.** Cada pantalla tiene una frase corta en la letra del osito (Caveat). Las explicaciones se reemplazan por un ejemplo: «Mira 👀», el osito lo hace y aparece «¡Ahora tú!».
 - **Botones esponjosos.**
@@ -79,7 +81,7 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 - **Un protagonista por pantalla:** el camino, la pregunta, la fogata del final o la casita.
 - **Sin scroll en las pantallas principales.**
   - Todo se mide con `dvh`.
-  - Solo se desplazan el mapa del camino (con un desvanecido arriba y abajo), la hoja de práctica, la tienda y los logros.
+  - Solo se desplazan la hoja de práctica, la tienda y los logros. El camino no hace scroll: es un tapiz en perspectiva que se arrastra y se acomoda en un botón (22-dic-2026).
 - **Celulares desde 320 px:**
   - botones de 44 px como mínimo;
   - sin scroll horizontal;
@@ -116,14 +118,14 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 - **Cambio de pantalla:** como pasar de página. Opacidad y subida de 14 px en 260 ms, con ease-out fuerte.
 - **Botones:** se hunden en 60 ms y se sueltan en 140 ms. La respiración de los principales va en el botón de afuera, para no pisar la presión. Con mouse, `:hover:not(:active)`.
 - **Cajón de premios y muebles:** sube desde abajo en 360 ms con la curva de drawer. El fondo se oscurece en 220 ms.
-- **Llamas, humo, halo de la parada actual y luciérnagas:** animaciones CSS constantes y suaves. Con movimiento reducido se apagan.
+- **Llamas, humo, halo del botón de hoy y luciérnagas:** animaciones CSS constantes y suaves. Con movimiento reducido se apagan.
 - **Lo que aparece en el festejo:** 360 ms, escalonado cada 70 ms.
 - **Movimiento reducido:** el cajón y el aviso solo se desvanecen.
 
 ## Teclado
 - **Cajones (premios):** el foco entra al primer botón, Tab da la vuelta adentro, Escape cierra y el foco vuelve a donde estaba.
-- **Paradas del camino:** se abren con Enter o con la barra espaciadora.
+- **Botones del camino:** se abren con Enter o con la barra espaciadora; las flechas ↑ ↓ mueven el tapiz un botón (280 ms, `--ease-out`). El paso del bosque al lograr una práctica es el único movimiento largo (600 ms por botón, ease-in-out fuerte), porque explica que se avanzó; arrastrar lo corta. La estrella del botón logrado salta una vez (520 ms).
 
 ## Excepciones del detector de impeccable (`.impeccable/config.json`)
-El fondo de papel crema y las luciérnagas que titilan con su brillo son parte del cuento, no adornos por costumbre.
+El fondo de papel (musgo claro desde el 23-dic-2026) y las luciérnagas que titilan con su brillo son parte del cuento, no adornos por costumbre.
 - **Hover:** solo con mouse (`@media (hover: hover) and (pointer: fine)`).

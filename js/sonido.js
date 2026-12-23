@@ -20,6 +20,7 @@ window.Sonido = (function () {
       bus = ctx.createGain(); bus.connect(salida);
       musicaBus = ctx.createGain(); musicaBus.gain.value = .22;
       salida.connect(comp); musicaBus.connect(comp); comp.connect(ctx.destination);
+      decodificarViolin();
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -45,6 +46,72 @@ window.Sonido = (function () {
     });
     lp.connect(out); out.connect(destino || bus);
   }
+  /* Voz de violín (22-dic-2026, el violín entra al bosque). Para los alumnos de violín, las notas de los ejercicios suenan
+     como su instrumento (la dueña, de las apps del sitio: «el violín suena como piano… haz que suene a violín»). Es la voz de
+     página_Sprinkloud/practica/violin-sonido.js: grabaciones de un violín solo, con arco y vibrato (VSCO 2 CE, CC0; ver
+     CREDITOS.md), una cada 2 a 5 semitonos; las notas de en medio salen de la más cercana cambiando la velocidad. Se bajan
+     cuando la app sabe que el alumno es de violín (Sonido.instrumento: 11 archivos de 22 KB) y se decodifican al despertar
+     el audio. Mientras no estén (o si una nota queda lejos de todas), suena un arco sintetizado: dos sierras apenas
+     desafinadas, un filtro y un vibrato que entra tarde. Los jingles, los clics y el ritmo siguen igual. */
+  const MUESTRAS = { G3: 55, C4: 60, E4: 64, G4: 67, A4: 69, C5: 72, E5: 76, G5: 79, A5: 81, C6: 84, E6: 88 }, LEJOS = 5;
+  const muestra = {};
+  let voz = 'piano', crudo = null;
+  function bajarViolin() {
+    if (crudo) return;
+    crudo = {};
+    Object.keys(MUESTRAS).forEach(n => { crudo[n] = fetch('assets/violin/violin-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); });
+  }
+  function decodificarViolin() {
+    if (!crudo || !ctx) return;
+    Object.keys(MUESTRAS).forEach(n => {
+      if (muestra[n] !== undefined) return;
+      muestra[n] = null;
+      crudo[n].then(ab => {
+        if (!ab) return;
+        /* el MP3 trae unos milisegundos de silencio al principio: se saltan, para que la nota salga al instante */
+        const listo = b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; muestra[n] = { b, desde: Math.max(0, i - 32) / b.sampleRate }; };
+        const pr = ctx.decodeAudioData(ab, listo, () => { });
+        if (pr && pr.catch) pr.catch(() => { });
+      });
+    });
+  }
+  function envolvente(g, t, dur, vol, ataque) {
+    const suelta = Math.min(.5, Math.max(.08, dur * .3));
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + ataque);
+    g.gain.setValueAtTime(vol, t + Math.max(ataque, dur - suelta));
+    g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  }
+  function arco(t, midi, dur, vol, destino) {
+    const f = hz(midi), g = ctx.createGain(), filtro = ctx.createBiquadFilter();
+    filtro.type = 'lowpass'; filtro.frequency.value = Math.min(5000, f * 6); filtro.Q.value = .7;
+    const vib = ctx.createOscillator(), vibG = ctx.createGain();
+    vib.frequency.value = 5.5;
+    vibG.gain.setValueAtTime(0, t); vibG.gain.linearRampToValueAtTime(f * .006, t + Math.min(.35, dur * .5));
+    vib.connect(vibG);
+    [-4, 4].forEach(cents => {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+      vibG.connect(o.frequency); o.connect(filtro); o.start(t); o.stop(t + dur + .05);
+    });
+    envolvente(g, t, dur, vol * .16, .03);
+    filtro.connect(g); g.connect(destino);
+    vib.start(t); vib.stop(t + dur + .05);
+  }
+  function violin(t, midi, dur, gain, destino) {
+    decodificarViolin();
+    const vol = Math.min(.9, gain * 2.6);   // la misma cuenta del entrenador de oído del sitio: así suena tan fuerte como el piano
+    let cerca = null, dist = 99;
+    Object.keys(MUESTRAS).forEach(n => { const d = Math.abs(midi - MUESTRAS[n]); if (muestra[n] && d < dist) { dist = d; cerca = n; } });
+    if (!cerca || dist > LEJOS) return arco(t, midi, dur, vol, destino || bus);
+    const m = muestra[cerca], src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = m.b; src.playbackRate.value = Math.pow(2, (midi - MUESTRAS[cerca]) / 12);
+    envolvente(g, t, dur, vol, .008);
+    src.connect(g); g.connect(destino || bus);
+    src.start(t, m.desde); src.stop(t + dur + .02);
+  }
+  /* la nota de un ejercicio, con la voz del instrumento del alumno */
+  const cantar = (t, midi, dur, gain, destino) => voz === 'violin' ? violin(t, midi, dur, gain, destino) : piano(t, midi, dur, gain, destino);
   /* 15-dic-2026 (la dueña: «a veces suena algo y cuando empieza a sonar otra cosa, lo anterior sigue sonando y se mezcla
      todo»). Las notas sueltas (nota) van en una «línea», como una mano en el piano: la nota nueva apaga la anterior con
      un fundido de 40 ms. Las que empiezan casi juntas (menos de 50 ms) o con «junto» forman un acorde y suenan juntas. */
@@ -127,6 +194,9 @@ window.Sonido = (function () {
   const api = {
     get pref() { return pref; },
     despertar() { audio(); },
+    /* el instrumento del alumno: con 'violin', las notas de los ejercicios suenan a violín (y sus grabaciones se bajan ya) */
+    instrumento(ins) { voz = ins === 'violin' ? 'violin' : 'piano'; if (voz === 'violin') { bajarViolin(); decodificarViolin(); } },
+    get voz() { return voz; },
     /* calla todo lo que está sonando o programado (notas, clics, tambor, jingle) al cambiar de pantalla, de actividad, de
        tarjeta o de hoja del libro, para que no se mezcle con lo siguiente (pedido de la dueña, 29-oct). La música de la
        escena no se toca: la maneja Sonido.escena */
@@ -316,15 +386,15 @@ window.Sonido = (function () {
     },
     /* al instante (antes +20 ms). La nota anterior se apaga cuando empieza esta (15-dic-2026), salvo junto = true: las notas
        de un acorde que se toca de abajo hacia arriba siguen sonando juntas */
-    nota(midi, dur, junto) { if (!ok()) return; const t = ctx.currentTime; piano(t, midi, dur || .9, .32, enLinea(t, junto)); },
+    nota(midi, dur, junto) { if (!ok()) return; const t = ctx.currentTime; cantar(t, midi, dur || .9, .32, enLinea(t, junto)); },
     /* una nota en un momento exacto del reloj de audio (los ejemplos que suenan de la biblioteca) */
-    notaEn(t, midi, dur, gain) { if (!ok()) return; piano(t, midi, dur || .9, gain || .32); },
+    notaEn(t, midi, dur, gain) { if (!ok()) return; cantar(t, midi, dur || .9, gain || .32); },
     /* pasos: [[midis juntos], segundos] (oído). Lo que sonaba antes se calla */
     tocar(pasos) {
       audio(); api.callar();
       let t = ctx.currentTime + .08;
       /* 8-dic-2026: como el entrenador de oído del sitio, cada paso puede traer volumen y cuánto suena (dinámicas y staccato) */
-      pasos.forEach(([notas, dur, vol = 1, suena = dur]) => { notas.forEach(m => piano(t, m, suena, .32 * vol / Math.sqrt(notas.length))); t += dur; });
+      pasos.forEach(([notas, dur, vol = 1, suena = dur]) => { notas.forEach(m => cantar(t, m, suena, .32 * vol / Math.sqrt(notas.length))); t += dur; });
       return t - ctx.currentTime;
     },
     /* clic del metrónomo */

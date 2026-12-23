@@ -14,19 +14,6 @@
      gorro, chocolate y regalos reemplaza al del bosque en la entrada y arriba del camino. */
   const NAVIDAD = document.documentElement.dataset.temporada === 'navidad';
   const OSITO_ESCENA = 'assets/ilustraciones/' + (NAVIDAD ? 'osito-navidad' : 'osito-bosque') + '.webp';
-  /* la guirnalda de luces que cuelga sobre la ilustración del camino: un cable que se curva y 11 foquitos de colores */
-  const GUIRNALDA = (() => {
-    const colores = ['#D63A3F', '#F2B632', '#3E8A58', '#4F86C6'];
-    let s = '<svg viewBox="0 0 360 40" preserveAspectRatio="none"><path d="M-4 6 Q45 26 90 8 Q135 26 180 8 Q225 26 270 8 Q315 26 364 6" fill="none" stroke="#2F4A2B" stroke-width="2"/>';
-    for (let i = 0; i < 11; i++) {
-      const x = 12 + i * 33.6, tramo = (x % 90) / 90, y = 8 + Math.sin(tramo * Math.PI) * 11;
-      s += '<g class="foco" style="animation-delay:' + (-(i * 0.73) % 2.6).toFixed(2) + 's" transform="translate(' + x.toFixed(1) + ' ' + (y + 3).toFixed(1) + ')"><rect x="-2" y="-3" width="4" height="4" rx="1" fill="#2F4A2B"/><ellipse cy="5" rx="4" ry="5.6" fill="' + colores[i % 4] + '"/><ellipse cx="-1.3" cy="3" rx="1.2" ry="1.8" fill="#fff" opacity=".55"/></g>';
-    }
-    return s + '</svg>';
-  })();
-  /* la nieve sobre cada piedra del camino (la piedra mide 32 de radio: el gorrito de nieve con gotitas cubre la parte de arriba) */
-  const NIEVE_PIEDRA = '<path d="M-26 -18.6 A32 32 0 0 1 26 -18.6 Q22 -12 18 -15 Q13 -9 8 -14 Q2 -8 -4 -13 Q-10 -8 -14 -14 Q-20 -10 -26 -18.6 Z" fill="#FFFFFF" stroke="#9FB6C6" stroke-width="1.2" stroke-opacity=".7" opacity=".95"/>';
-
   /* ---------- Dibujos chiquitos: fogata, malvavisco ---------- */
   const SVG_FOGATA = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
     '<ellipse cx="32" cy="56" rx="22" ry="4" fill="#5E3B22" opacity=".18"/>' +
@@ -132,7 +119,18 @@
   /* ---------- Pantallas ---------- */
   /* cada pantalla tiene su canción y su ambiente (Sonido.escena); en la práctica, silencio */
   const ESCENA = { entrada: 'mapa', camino: 'mapa', practica: 'practica', fin: 'silencio', casita: 'casita', tienda: 'tienda', logros: 'logros', vestidor: 'tienda', chimenea: 'chimenea' };
+  /* 22-dic-2026 (el violín entra al bosque): las notas de los ejercicios, de la prueba de nivel y de los libros suenan con
+     el instrumento del alumno. En violín, el dibujo del mástil se baja ya, para que la práctica no lo espere. */
+  let vozDe = null;
+  function vozDelInstrumento() {
+    const ins = estado && estado.instrumento === 'violin' ? 'violin' : 'piano';
+    if (ins === vozDe) return;
+    vozDe = ins; S.instrumento(ins);
+    if (ins === 'violin') new Image().src = 'assets/violin/mastil-h.webp';
+  }
+  let premiosEnEspera = [];   // medallas que llegaron mientras practicaba (premiosLuego)
   function ir(id) {
+    vozDelInstrumento();
     const antes = document.querySelector('.pantalla.activa');
     document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
     document.documentElement.dataset.pantalla = id;   // la nieve de Navidad no cae sobre la práctica (css)
@@ -143,6 +141,10 @@
     if (id === 'tienda' && (!antes || antes.id !== 'tienda')) { S.campanaPuerta(); S.frase('tienda', 900); }
     if (id === 'logros' && (!antes || antes.id !== 'logros')) S.frase('biblioteca', 500);   // la voz de la dueña, de vez en nunca
     if (id === 'camino' && !ir.saludo) { ir.saludo = true; S.frase('entrada', 900); }      // la primera vez que entra al bosque
+    if (id !== 'practica' && id !== 'fin' && premiosEnEspera.length) {   // la medalla que llegó mientras practicaba (premiosLuego); la pantalla final las junta con las suyas
+      const lista = premiosEnEspera; premiosEnEspera = [];
+      setTimeout(() => premiosLuego(lista), 2200);
+    }
   }
   /* pone los hijos en un elemento y descarta los que no van (null, false): sin esto, el navegador escribe «null» en la
      pantalla (lo vio la dueña el 30-oct en la entrada). Todas las pantallas se llenan con esta función. */
@@ -208,7 +210,8 @@
       try {
         try { estado = await pedido; } catch (e) { pedido = Api.cargar(); estado = await pedido; }
         etapaVista = estado.leccion ? estado.leccion.etapa : 6;
-        estado.encuesta ? encuesta() : camino();
+        // 22-dic-2026: quien no es alumno del club escoge su instrumento antes de la prueba de nivel
+        estado.encuesta ? (estado.elige ? elegirInstrumento(() => encuesta()) : encuesta()) : camino();
         // ex alumno o app vencida: al entrar, una vez, le cuenta que su avance sigue guardado y cómo volver a todo
         if (estado.libre && estado.libre.motivo && !estado.encuesta) setTimeout(() => club(), 900);
         /* Android: una vez al día revisa las compras de Google Play de este celular (renovaciones, una compra hecha en
@@ -224,6 +227,32 @@
       el('div', { class: 'aparece d2', style: 'width:100%;display:grid;justify-items:center' }, boton),
       Api.libre && !Api.demo && window.BOSQUE_GOOGLE_ID ? el('button', { class: 'enlace-texto aparece d3', type: 'button', text: '¿Ya guardaste tu progreso? Entra con Google', onclick: () => { S.toque(); cuenta(true); } }) : null);
     ir('entrada');
+  }
+
+  /* ---------- Elegir el instrumento (22-dic-2026; la dueña: una sola app donde se elige piano o violín, «como en Duolingo»).
+     Quien no es alumno del club (estado.elige) escoge al entrar la primera vez, antes de la prueba de nivel; después lo
+     cambia en la biblioteca. Con el instrumento cambian su libro, su camino, sus prácticas y cómo suenan las notas.
+     El alumno del club lleva el de sus clases y no ve esto. ---------- */
+  async function cambiarInstrumento(ins) {
+    const r = await Api.instrumento(ins);
+    estado = r.estado; pasoVisto = null;   // otro camino: el bosque no «da el paso» desde el botón del otro instrumento
+  }
+  function elegirInstrumento(seguir) {
+    const p = $('#practica');
+    let ocupado = false;
+    const carta = (ins, nombre, img) => {
+      const b = el('button', { class: 'instrumento-carta', type: 'button', onclick: async () => {
+        if (ocupado) return; ocupado = true; S.toque(); b.classList.add('elegida'); b.setAttribute('aria-busy', 'true');
+        try { await cambiarInstrumento(ins); seguir(); }
+        catch (e) { ocupado = false; b.classList.remove('elegida'); b.removeAttribute('aria-busy'); aviso(e.message || 'No se pudo guardar. Revisa tu internet.'); }
+      } }, el('img', { src: 'assets/arte/' + img + '.webp', alt: '' }), el('span', { text: nombre }));
+      return b;
+    };
+    llenar(p, el('div', { class: 'elegir-instrumento' },
+      el('div', { class: 'portada aparece' }, el('img', { src: OSITO_ESCENA, alt: '' })),
+      el('h1', { class: 'aparece d1', text: '¿Qué instrumento tocas?' }),
+      el('div', { class: 'instrumentos aparece d2' }, carta('piano', 'Piano', 'piano-madera'), carta('violin', 'Violín', 'atril-violin'))));
+    ir('practica');
   }
 
   /* ---------- La prueba de nivel (30-oct; más justa desde el 4-nov): al entrar la primera vez, y desde la biblioteca para
@@ -329,23 +358,15 @@
     const p = $('#camino'), l = estado.leccion, j = estado.juego;
     precargarAlbum();
     const lb = estado.libre, sinEnergia = j.energia && !j.energia.queda;
+    /* 23-dic-2026, la dueña: «quita el cuadro de arriba donde sale el osito, para que el mapa ocupe todo el espacio y así
+       los círculos esponjosos no quedan tan apretados». Se fue la ilustración; el saludo lo dice ahora el osito del tapiz,
+       en una burbujita al entrar (la dueña: «el osito puede decir hola…»). */
     const saludo = !l ? '¡Terminaste toda la guía! 🎉'
-      : lb && lb.completa ? (lb.gratis ? '¡Terminaste toda la guía! 🎉' : Api.play ? '¡Terminaste la etapa 3! 🎉' : '¡Terminaste la versión libre! 🎉 Sigue con un plan del club')
-      : sinEnergia ? '¡Se acabó tu energía de hoy! Vuelve mañana ⚡'
+      : lb && lb.completa ? (lb.gratis ? '¡Terminaste toda la guía! 🎉' : Api.play ? '¡Terminaste la etapa 3! 🎉' : '¡Terminaste la versión libre! 🎉')
+      : sinEnergia ? '¡Se acabó tu energía! Vuelve mañana ⚡'
       : j.hoy.terminada ? '¡Ya practicaste hoy! 🌙'   // 2-dic-2026: «Practicar más» también cuenta para pasar de lección
-      /* 26-nov-2026 (la dueña): solo «¡Hola, Lena!»; con el tema de la lección la burbuja crecía y tapaba al osito */
-      : (primerNombre(estado.alumno) ? '¡Hola, ' + primerNombre(estado.alumno) + '!' : '¡Hola!');
-    const luciernagas = Array.from({ length: 6 }, (_, i) => el('i', { class: 'luciernaga', style: 'left:' + (10 + i * 15) + '%;top:' + (20 + (i * 37) % 50) + '%;animation-delay:' + (-i * .8) + 's' }));
-    const heroe = el('div', { class: 'heroe' }, el('img', { src: OSITO_ESCENA, alt: '' }), el('div', { class: 'noche-luz' }, luciernagas),
-      NAVIDAD ? el('div', { class: 'guirnalda', 'aria-hidden': 'true', html: GUIRNALDA }) : null, el('div', { class: 'burbuja', text: saludo }));
-    const etapas = [...new Set(estado.camino.map(c => c.etapa))];
-    const paradas = estado.camino.filter(c => c.etapa === etapaVista);
-    const nombre = (estado.leccion && estado.leccion.etapa === etapaVista) ? estado.leccion.nombreEtapa : NOMBRES_ETAPA[etapaVista - 1];
-    const zona = el('div', { class: 'zona' },
-      el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa anterior', disabled: etapaVista <= etapas[0], onclick: () => { etapaVista--; camino(); }, text: '◀' }),
-      el('h2', { html: '<small>Etapa ' + etapaVista + '</small>' + (nombre || '') }),
-      el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa siguiente', disabled: etapaVista >= etapas[etapas.length - 1], onclick: () => { etapaVista++; camino(); }, text: '▶' }));
-    const mapa = el('div', { class: 'mapa' }, dibujarMapa(paradas));
+      : (primerNombre(estado.alumno) ? '¡Hola, ' + primerNombre(estado.alumno) + '!' : '¡Hola!');   // 26-nov-2026: solo el nombre
+    const mapa = tapiz(saludo);
     const practicar = puff(icono(sinEnergia ? 'energia' : j.hoy.terminada ? 'estrella' : 'jugar'), 'grande ' + (j.hoy.terminada || sinEnergia ? '' : 'ocre respira'),
       () => lb && lb.completa ? club('completa') : practicar_(estado.leccion.semana));
     practicar.setAttribute('aria-label', j.hoy.terminada ? 'Practicar más' : 'Practicar');
@@ -359,64 +380,332 @@
       conNombre(puff(icono('tienda'), 'rosa', () => tienda()), 'Tienda'),
       conNombre(puff(icono('biblioteca'), 'cielo', () => logros()), 'Biblioteca'));
     const reporte = el('button', { class: 'enlace-texto reportar', type: 'button', text: '💬 Reportar un error o reclamo', onclick: () => { S.toque(); reportar({ pantalla: 'camino' }); } });
-    llenar(p, fichas(), heroe, window.Avisos.cajaFijar(), zona, mapa, nav, reporte);   // 16-dic-2026: el cuadro para fijar la app
+    llenar(p, fichas(), window.Avisos.cajaFijar(), mapa, nav, reporte);   // 16-dic-2026: el cuadro para fijar la app
     ir('camino');
-    const actual = mapa.querySelector('.parada.actual');
-    // centrar la parada de hoy solo dentro del mapa (scrollIntoView también correría la página entera)
-    if (actual) requestAnimationFrame(() => { const m = mapa.getBoundingClientRect(), b = actual.getBoundingClientRect(); mapa.scrollTop += (b.top + b.height / 2) - (m.top + m.height / 2); });
-    else mapa.scrollTop = mapa.scrollHeight;
+    mapa.empezar();   // ya en pantalla: mide el tapiz y lo dibuja (y da el paso animado si viene de lograr una práctica)
   }
   const NOMBRES_ETAPA = ['Cuerpo y pulso', 'Primeras lecturas', 'Lectura y ritmo', 'Intervalos, escalas y acordes', 'Tonalidad: reposo, mayor y menor', 'Músico completo', 'Los modos griegos'];
   const ZONAS = ['#E1E6CF', '#DCE5E8', '#F1E0BC', '#E6DDEB', '#F3DED8', '#DDE8D6', '#E8E0F0'];   // la 7, los modos (29-oct)
 
-  /* El sendero: la lección 1 abajo y se sube, como en un mapa de cuento; árboles y hongos a los lados */
-  function dibujarMapa(paradas) {
-    /* en computadora el sendero ocupa el mismo ancho que la ilustración de arriba (pedido de la dueña, 29-oct): el dibujo se
-       hace más ancho (no más grande), así las piedras y los árboles conservan su tamaño. En el celular, 360 de ancho. */
-    const ancho = ($('#app') && $('#app').clientWidth) || 360, W = Math.round(Math.min(720, Math.max(360, (ancho - 32) * 360 / 420)));
-    const X = v => Math.round(v * W / 360);   // las posiciones de siempre, repartidas en el ancho nuevo
-    const PASO = 96, n = paradas.length, H = n * PASO + 60;
-    const pts = paradas.map((_, i) => ({ x: X(i % 2 ? 250 : 110), y: H - 50 - i * PASO }));
-    let d = 'M' + pts[0].x + ' ' + (pts[0].y + 40);
-    pts.forEach((pt, i) => { const prev = i ? pts[i - 1] : { x: pt.x, y: pt.y + 40 }; d += ' C' + prev.x + ' ' + (prev.y - 48) + ',' + pt.x + ' ' + (pt.y + 48) + ',' + pt.x + ' ' + pt.y; });
-    const NS = 'http://www.w3.org/2000/svg';
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="' + NS + '" role="list" aria-label="Lecciones de la etapa">' +
-      '<defs><clipPath id="cara-osito"><circle cx="0" cy="0" r="24"/></clipPath>' +
-      '<radialGradient id="luz" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect class="fondo-zona" x="0" y="0" width="' + W + '" height="' + H + '" rx="26" fill="' + (NAVIDAD ? '#DCE8EE' : ZONAS[(etapaVista - 1) % ZONAS.length]) + '"/>' +
-      '<path d="' + d + '" fill="none" stroke="#C9A27A" stroke-width="30" stroke-linecap="round" opacity=".45"/>' +
-      '<path d="' + d + '" fill="none" stroke="#8A5A35" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55"/>';
-    // árboles y hongos (decorado del bosque)
-    for (let i = 0; i < n; i++) {
-      const y = H - 70 - i * PASO, lado = X(i % 2 ? 40 : 320), otro = X(i % 2 ? 330 : 30);
-      svg += pino(lado, y + 10, .9 + (i % 3) * .12) + (i % 2 ? hongo(otro, y + 40) : pino(otro, y + 50, .7));
+  /* ---------- El tapiz del bosque (22-dic-2026, pedido de la dueña) ----------
+     «Que el mapa fuera como un tapiz de bosque de pino con un pequeñito camino hacia el horizonte, donde los botones
+     esponjosos van dibujando el caminito; como el bosque es un tapiz, los botones se van deslizando hacia adelante para
+     avanzar a la siguiente: así parecerá que nos movemos en un bosque.» Y: 3 botones por lección, para que el alumno
+     interiorice cada lección sin sentir que se estanca (cada botón es una práctica con 70 %: PRACTICAS_PARA_PASAR).
+     El camino se ve en perspectiva: el botón de ahora adelante y abajo, con el osito al lado; los siguientes se alejan hacia
+     el horizonte. Todo lo del bosque (botones, pinos, hongos, el osito) vive en una cinta: «pos» dice qué botón está
+     adelante. Al lograr una práctica, el botón se vuelve estrella y la cinta corre un paso hacia el que mira, como si
+     caminara. El dibujo del camino no se mueve: los botones corren sobre él.
+     Se recorre arrastrando (hacia abajo = avanzar, como quien jala el tapiz), con la rueda, con ↑ ↓ y con ◀ ▶ (etapas). */
+  let pasoVisto = null;   // el botón de hoy la última vez que se dibujó el camino: al volver de lograr una práctica, el bosque da el paso
+  const R_TAPIZ = 0.74;   // cuánto se achica cada botón hacia el horizonte (el máximo: ver geo.R en medir())
+  const azar = k => { const v = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };   // siempre el mismo bosque
+  /* las curvas de app.css (--ease-in-out para el paso, --ease-out para soltar o saltar), para mover la cinta cuadro a cuadro */
+  function curva(x1, y1, x2, y2) {
+    const b = (t, a, c) => 3 * a * t * (1 - t) * (1 - t) + 3 * c * t * t * (1 - t) + t * t * t;
+    return x => { let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (b(m, x1, x2) < x) lo = m; else hi = m; } return b((lo + hi) / 2, y1, y2); };
+  }
+  const CURVA_PASO = curva(0.77, 0, 0.175, 1), CURVA_SALIDA = curva(0.23, 1, 0.32, 1);
+
+  /* Las escenas pintadas del tapiz (23-dic-2026, dibujos de la dueña: «las ilustraciones se ven demasiado sencillas»):
+     el sendero nevado en Navidad y el sendero soleado el resto del año. «camino» es el centro del caminito medido sobre
+     el dibujo: [alto en % desde arriba, centro en % del ancho], de abajo hacia el horizonte; el último alto es el horizonte.
+     Los botones van sobre ese caminito. Si el dibujo no carga, vuelve el tapiz dibujado (dibujoFondo). */
+  /* 23-dic-2026 (tarde), la dueña: «el tapiz que ahora usamos… no me gusta porque las imágenes no van con nuestro estilo,
+     te dejé 2 nuevas… una para primavera y otra para invierno». Las dos tienen el mismo sendero (864 × 1152, una sola
+     medida: Gemini no da más). Las de la mañana (nieve, sol) quedan para comparar con ?escena=nieve|sol. */
+  const ESCENAS_TAPIZ = {
+    invierno: { img: 'assets/tapiz/sendero-invierno', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
+      camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
+    primavera: { img: 'assets/tapiz/sendero-primavera', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
+      camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
+    nieve: { img: 'assets/tapiz/sendero-nieve', ancho: 1536, alto: 1024,
+      camino: [[100, 50], [94, 46], [90, 44], [86, 47], [82, 53], [78, 60], [74, 64], [70, 61], [66, 59], [62, 61], [58, 62], [55.5, 62]] },
+    sol: { img: 'assets/tapiz/sendero-sol', ancho: 1536, alto: 1024,
+      camino: [[100, 50], [94, 53], [88, 57], [82, 57.5], [78, 57], [74, 59], [70, 62], [66, 61], [62, 63], [58, 65], [56, 65.5]] }
+  };
+  const ESCENA_TAPIZ = ESCENAS_TAPIZ[(location.search.match(/[?&]escena=(\w+)/) || [])[1]] || ESCENAS_TAPIZ[NAVIDAD ? 'invierno' : 'primavera'];
+  let sinEscena = false;   // el dibujo no cargó: el tapiz de antes
+  const centroCamino = (esc, yPct) => {   // el centro del caminito (en % del ancho) a ese alto del dibujo
+    const c = esc.camino;
+    if (yPct >= c[0][0]) return c[0][1];
+    for (let i = 1; i < c.length; i++) if (yPct >= c[i][0]) { const [y0, x0] = c[i - 1], [y1, x1] = c[i]; return x0 + (x1 - x0) * (y0 - yPct) / (y0 - y1); }
+    return c[c.length - 1][1];
+  };
+
+  /* los botones de todo el camino: n por lección (n = las prácticas que pide para pasar). En la lección de ahora, los que
+     ya logró son estrellas, el siguiente es el de hoy y los demás esperan. */
+  function pasosDelCamino() {
+    const a = estado.avance || {}, n = a.necesita || 3, hechos = Math.min(n, a.dias || 0), pasos = [];
+    estado.camino.forEach(c => {
+      for (let k = 0; k < n; k++) pasos.push({ c, k, n, tipo: c.premium ? 'premium' : c.estado === 'hecha' ? 'hecho' : c.estado === 'futura' ? 'futura' : k < hechos ? 'hecho' : k === hechos ? 'actual' : 'pendiente' });
+    });
+    return pasos;
+  }
+
+  function tapiz(saludo) {
+    const pasos = pasosDelCamino(), ultimo = pasos.length - 1;
+    let hoy = pasos.findIndex(p => p.tipo === 'actual');
+    if (hoy < 0) { hoy = 0; pasos.forEach((p, i) => { if (p.tipo === 'hecho') hoy = i; }); }   // terminó la guía (o la versión libre)
+    const etapas = [...new Set(estado.camino.map(c => c.etapa))];
+    const titulo = el('h2', {});
+    const ant = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa anterior', text: '◀', onclick: () => saltarEtapa(-1) });
+    const sig = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa siguiente', text: '▶', onclick: () => saltarEtapa(1) });
+    // el osito en un círculo: vuelve al botón de hoy cuando se mira otra parte del camino
+    const volver = el('button', { class: 'tapiz-volver' + (NAVIDAD ? ' navidad' : ''), type: 'button', 'aria-label': 'Volver a mi lección', title: 'Volver a mi lección', hidden: true,
+      onclick: () => { S.toque(); irA(hoy, Math.min(700, 300 + Math.abs(hoy - pos) * 14), CURVA_SALIDA); } });
+    const cielo = el('div', { class: 'tapiz-cielo' }), fondo = el('div', { class: 'tapiz-fondo', 'aria-hidden': 'true' }), mundo = el('div', { class: 'tapiz-mundo' });
+    const caja = el('div', { class: 'tapiz', role: 'region', 'aria-label': 'Camino de lecciones', tabindex: '-1' },
+      cielo, fondo, el('div', { class: 'tapiz-trama', 'aria-hidden': 'true' }), mundo, el('div', { class: 'zona tapiz-cabeza' }, ant, titulo, sig), volver);
+    const osito = el('div', { class: 'obj osito-camino', 'aria-hidden': 'true' }, ositoVestido(estado.juego.puesto || {}));
+    /* el osito saluda al entrar (23-dic-2026): la burbujita sale, se queda un momento y se va. El texto también queda en la
+       región del tapiz para los lectores de pantalla. */
+    const dice = saludo ? el('div', { class: 'osito-dice', text: saludo }) : null;
+    if (dice) { osito.append(dice); caja.setAttribute('aria-label', 'Camino de lecciones. ' + saludo); }
+    const decir = () => { if (!dice) return; requestAnimationFrame(() => dice.classList.add('ver')); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
+    let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
+    const vivos = new Map();   // lo que está en pantalla (solo lo cercano: el camino entero tiene 180 botones)
+
+    /* medidas: el botón de adelante mide D; el horizonte queda a 30 % del alto; A es cuánto se curva el camino */
+    function medir() {
+      const W = caja.clientWidth, H = caja.clientHeight;
+      if (!W || !H) return false;
+      const D = Math.round(Math.max(48, Math.min(70, H * 0.2)));
+      geo = { W, H, D, cx: W / 2, hy: Math.round(H * 0.3), by: H - D * 0.62 - 10, A: Math.min(W * 0.2, 92), R: R_TAPIZ };
+      if (!sinEscena) {
+        // el dibujo cubre el tapiz, apoyado abajo y centrado en el caminito; el horizonte es donde el caminito se pierde
+        const e = ESCENA_TAPIZ, k = Math.max(W / e.ancho, H / e.alto), iw = e.ancho * k, ih = e.alto * k;
+        const il = Math.max(W - iw, Math.min(0, W / 2 - iw * 0.56)), it = H - ih;
+        geo.esc = { il, it, iw, ih, medio: iw * 0.13 };   // medio: medio caminito adelante, en px
+        geo.hy = it + ih * e.camino[e.camino.length - 1][0] / 100;
+        /* 23-dic-2026 (la dueña: «que los círculos esponjosos no queden tan apretados uno encima de otro»): el sendero pintado
+           es corto, y con 0,74 los botones se tocaban. Cada paso se achica lo justo para que entre dos botones quede un
+           cuarto de botón libre: (1 − R)·L ≥ 1,25·D·(1 + R)/2, con L el largo del caminito en pantalla. */
+        const L = geo.by - geo.hy, g = D * 1.25 / 2;
+        geo.R = Math.max(0.6, Math.min(R_TAPIZ, (L - g) / (L + g)));
+        caja.classList.add('con-escena');
+        let img = fondo.querySelector('img');
+        if (!img) {
+          fondo.innerHTML = '';
+          img = el('img', { alt: '', decoding: 'async' });
+          img.addEventListener('error', () => { if (sinEscena) return; sinEscena = true; caja.classList.remove('con-escena'); if (medir()) pintar(); });
+          img.sizes = Math.round(iw) + 'px';   // antes que srcset, para que elija bien la primera vez
+          img.srcset = e.anchos ? e.anchos.map(w => e.img + '.webp ' + w + 'w').join(', ') : e.img + '.webp 960w, ' + e.img + '@2x.webp 1536w'; img.src = e.img + '.webp';
+          fondo.append(img);
+        }
+        img.sizes = Math.round(iw) + 'px';
+        Object.assign(img.style, { left: il.toFixed(1) + 'px', top: it.toFixed(1) + 'px', width: iw.toFixed(1) + 'px', height: ih.toFixed(1) + 'px' });
+      } else fondo.innerHTML = dibujoFondo();
+      vivos.forEach(n => n.remove()); vivos.clear();   // cambió el tamaño: se arman otra vez
+      osito.style.height = Math.round(D * 1.55) + 'px'; osito.style.width = Math.round(D * 1.55 * 700 / 1051) + 'px';
+      return true;
     }
-    paradas.forEach((c, i) => {
-      const pt = pts[i], col = c.estado === 'hecha' ? ['#647745', '#48592F'] : c.estado === 'actual' ? ['#C4923A', '#9C6F22'] : ['#FBF7EE', '#C9B79B'];
-      svg += '<g class="parada ' + c.estado + '" role="listitem" tabindex="0" data-semana="' + c.semana + '" aria-label="Lección ' + c.leccion + ': ' + esc(c.tema) + '" transform="translate(' + pt.x + ' ' + pt.y + ')">' +
-        (c.estado === 'actual' ? '<circle class="halo" r="40" fill="none" stroke="#FFB54A" stroke-width="5"/>' : '') +
-        '<g class="piedra"><circle r="32" cy="6" fill="' + col[1] + '"/><circle r="32" fill="' + col[0] + '"/><circle r="32" fill="url(#luz)"/>' +
-        '<text y="9" text-anchor="middle" font-size="' + (c.premium ? 22 : 26) + '" fill="' + (c.estado === 'futura' ? '#A8977A' : '#FFFDF5') + '">' + (c.premium ? '🔒' : c.estado === 'hecha' ? '★' : c.leccion) + '</text></g>' +
-        (NAVIDAD ? NIEVE_PIEDRA : '') +
-        (c.estado === 'actual' ? '<g transform="translate(' + (i % 2 ? -66 : 66) + ' -14)"><circle r="27" fill="#FBF7EE"/>' +
-          (NAVIDAD ? '<image href="assets/ilustraciones/osito-navidad-cara.webp" x="-27" y="-27" width="54" height="54" clip-path="url(#cara-osito)"/>'
-            : '<image href="assets/ilustraciones/osito-bosque.webp" x="-131" y="-104" width="262" height="231" clip-path="url(#cara-osito)"/>') +
-          '<circle r="26" fill="none" stroke="#FBF7EE" stroke-width="3"/></g>' : '') +
-        '</g>';
-    });
-    svg += '</svg>';
-    const caja = el('div', { html: svg });
-    // Enter o espacio sobre una parada (con el teclado) hace lo mismo que tocarla
-    caja.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.parada')) { e.preventDefault(); e.target.closest('.parada').dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-    caja.addEventListener('click', e => {
-      const g = e.target.closest('.parada'); if (!g) return;
-      const c = paradas.find(x => String(x.semana) === g.dataset.semana);
+    const proy = d => {
+      const s = Math.pow(geo.R, d), y = geo.hy + (geo.by - geo.hy) * s, e = geo.esc;
+      if (e) return { s, y, x: e.il + e.iw * centroCamino(ESCENA_TAPIZ, (y - e.it) / e.ih * 100) / 100 };   // sobre el caminito pintado
+      return { s, y, x: geo.cx + geo.A * s * Math.sin(Math.PI / 2 * d) };
+    };
+    const opacidad = d => d < -0.9 || d > 8 ? 0 : d < -0.15 ? (d + 0.9) / 0.75 : d > 6 ? (8 - d) / 2 : 1;
+    const pasoPx = () => (geo.by - geo.hy) * (1 - geo.R);   // lo que hay que arrastrar para correr un botón
+
+    /* lo quieto del tapiz: el cielo con la luz del horizonte, las colinas con pinitos, el suelo y el caminito */
+    function dibujoFondo() {
+      const { W, H, hy, cx, D } = geo;
+      let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+        '<defs><radialGradient id="tz-luz"><stop offset="0" stop-color="#FFF8E6" stop-opacity=".95"/><stop offset="1" stop-color="#FFF8E6" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="tz-suelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (NAVIDAD ? '#E4EDF1' : '#C3CFA2') + '"/><stop offset="1" stop-color="' + (NAVIDAD ? '#F8FBFC' : '#93A86C') + '"/></linearGradient></defs>' +
+        '<ellipse cx="' + cx + '" cy="' + hy + '" rx="' + (W * 0.55).toFixed(0) + '" ry="' + (hy * 0.95).toFixed(0) + '" fill="url(#tz-luz)"/>';
+      // dos filas de colinas con pinitos lejanos
+      [[hy - 16, NAVIDAD ? '#B9CCD6' : '#A9B98A', 7], [hy - 7, NAVIDAD ? '#9FB7C4' : '#8A9E68', 11]].forEach(([y, color, paso], f) => {
+        s += '<path d="M0 ' + (y + 8) + ' Q' + (W * 0.22).toFixed(0) + ' ' + (y - 6) + ' ' + (W * 0.45).toFixed(0) + ' ' + (y + 4) + ' T' + (W * 0.8).toFixed(0) + ' ' + (y - 2) + ' T' + W + ' ' + (y + 6) + ' V' + (hy + 2) + ' H0Z" fill="' + color + '" opacity=".75"/>';
+        for (let x = 4 + f * 5, i = 0; x < W; x += paso + azar(i + f * 50) * paso, i++) {
+          const h = 7 + azar(i * 3 + f) * (8 + f * 5), b = y + 6 + azar(i + 9) * 4;
+          s += '<path d="M' + x.toFixed(1) + ' ' + (b - h).toFixed(1) + ' l' + (h * 0.36).toFixed(1) + ' ' + h.toFixed(1) + ' h-' + (h * 0.72).toFixed(1) + 'Z" fill="' + (f ? (NAVIDAD ? '#6F8E9E' : '#5F7442') : (NAVIDAD ? '#8CA7B5' : '#7D9160')) + '" opacity=".8"/>';
+        }
+      });
+      s += '<rect x="0" y="' + hy + '" width="' + W + '" height="' + (H - hy) + '" fill="url(#tz-suelo)"/>';
+      // el caminito: de abajo al horizonte, cada vez más angosto; puntadas por el centro (es un tapiz)
+      const izq = [], der = [], centro = [];
+      for (let d = 8.6; d >= -1.7; d -= 0.1) {
+        const p = proy(d), m = D * 0.62 * p.s;
+        izq.push((p.x - m).toFixed(1) + ',' + p.y.toFixed(1)); der.unshift((p.x + m).toFixed(1) + ',' + p.y.toFixed(1)); centro.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
+      }
+      s += '<polygon points="' + izq.concat(der).join(' ') + '" fill="' + (NAVIDAD ? '#DCCDB8' : '#D8B987') + '" stroke="' + (NAVIDAD ? '#B9A78E' : '#B08758') + '" stroke-width="1.5" stroke-opacity=".55"/>' +
+        '<polyline points="' + centro.join(' ') + '" fill="none" stroke="#8A5A35" stroke-width="2" stroke-dasharray="3 8" stroke-linecap="round" opacity=".5"/>';
+      return s + '</svg>';
+    }
+
+    function crearPaso(i) {
+      const p = pasos[i], c = p.c;
+      const cara = p.tipo === 'premium' ? '🔒' : p.tipo === 'hecho' ? '★' : p.k === 0 || p.tipo === 'actual' ? String(c.leccion) : '♪';
+      const b = puff(cara, 'redondo ' + ({ hecho: '', actual: 'ocre', pendiente: 'papel', futura: 'papel', premium: 'plomo' })[p.tipo], () => tocar(i, b));
+      b.style.setProperty('--d', geo.D + 'px');
+      b.setAttribute('aria-label', 'Lección ' + c.leccion + ': ' + c.tema + ' · práctica ' + (p.k + 1) + ' de ' + p.n + (p.tipo === 'hecho' ? ' (lograda)' : p.tipo === 'futura' || p.tipo === 'premium' ? ' (cerrada)' : ''));
+      const nodo = el('div', { class: 'obj boton-tapiz ' + p.tipo + (p.k ? '' : ' cabeza') }, p.tipo === 'actual' ? el('span', { class: 'halo-tapiz', 'aria-hidden': 'true' }) : null, b);
+      nodo.style.width = nodo.style.height = geo.D + 'px';
+      return nodo;
+    }
+    /* con la escena pintada, los pinos de la cinta son el pino de la dueña (assets/tapiz/pino.webp, 240 × 362).
+       23-dic-2026, la dueña: «que los árboles que aparecen sean casi del tamaño de los del dibujo, altos, para que se vea
+       más natural»: adelante miden de 2,4 a 3,4 botones de ancho (de 3,6 a 5,1 de alto; antes, 1,35 a 2,1 de ancho). */
+    const anchoPino = k => geo.D * (2.4 + azar(k + 0.5) * 1.0);
+    function crearPinoPintado(k) {
+      const w = anchoPino(k), img = el('img', { alt: '', decoding: 'async', draggable: 'false' });
+      /* pino-suave (23-dic-2026): el mismo pino con menos color, para las acuarelas suaves de primavera e invierno */
+      const pn = 'assets/tapiz/' + (ESCENA_TAPIZ.pino || 'pino');
+      img.sizes = Math.round(w) + 'px'; img.srcset = pn + '.webp 240w, ' + pn + '@2x.webp 480w'; img.src = pn + '.webp';
+      const nodo = el('div', { class: 'obj deco pino-pintado', 'aria-hidden': 'true' }, img);
+      nodo.style.width = w.toFixed(1) + 'px'; nodo.style.height = (w * 362 / 240).toFixed(1) + 'px';
+      return nodo;
+    }
+    function crearDeco(k, soloPino) {
+      if (geo.esc) return crearPinoPintado(k);
+      const hongoAqui = !soloPino && k % 7 === 3, w = geo.D * (hongoAqui ? 0.5 : 1.25 + azar(k + 0.5) * 0.65);
+      const nodo = el('div', { class: 'obj deco', 'aria-hidden': 'true', html: hongoAqui ? '<svg viewBox="-14 -22 28 32">' + hongo(0, 0) + '</svg>' : '<svg viewBox="-24 -36 48 60">' + pino(0, 0, 1) + '</svg>' });
+      nodo.style.width = w.toFixed(1) + 'px'; nodo.style.height = (w * (hongoAqui ? 32 / 28 : 60 / 48)).toFixed(1) + 'px';
+      return nodo;
+    }
+    function ubicar(nodo, d, lado, ancla, alzar, solido) {
+      const p = proy(d), o = solido && d < 0 ? 1 : opacidad(d);   // los pinos de adelante no se borran: salen por abajo del tapiz
+      nodo.style.transform = 'translate3d(' + (p.x + p.s * lado).toFixed(1) + 'px,' + (p.y + p.s * alzar).toFixed(1) + 'px,0) translate(-50%,' + ancla + ') scale(' + p.s.toFixed(4) + ')';
+      nodo.style.opacity = o.toFixed(3);
+      /* 23-dic-2026: los pinos (solido) van siempre detrás de los botones y del osito: con los pinos altos, uno de adelante
+         tapaba los botones de más arriba */
+      nodo.style.zIndex = String(Math.round((solido ? 1000 : 3000) - d * 100));
+      nodo.style.visibility = o > 0 ? '' : 'hidden';
+      nodo.style.pointerEvents = o < 0.35 ? 'none' : '';
+    }
+    function pintar() {
+      if (!geo) return;
+      const a = Math.ceil(pos - 1.6), b = Math.floor(pos + 8.5), quedan = new Set();
+      const tener = (clave, crear) => { let n = vivos.get(clave); if (!n) { n = crear(); vivos.set(clave, n); mundo.append(n); } quedan.add(clave); return n; };
+      for (let i = Math.max(0, a); i <= Math.min(ultimo, b); i++) ubicar(tener('p' + i, () => crearPaso(i)), i - pos, 0, '-50%', 0);
+      for (let k = a * 2 - 1; k <= b * 2 + 1; k++) {
+        if (geo.esc) {   // la escena pintada: un pino de cada lado por botón, en el pasto, nunca sobre el caminito
+          const lado = (k % 2 ? 1 : -1) * (geo.esc.medio + geo.D * 0.55 + anchoPino(k) / 2 + azar(k) * geo.W * 0.2);
+          ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
+          continue;
+        }
+        const lado = (k % 2 ? 1 : -1) * (k % 7 === 3 ? geo.D * 0.95 : geo.A + geo.D * 0.85 + azar(k) * geo.W * 0.32);
+        ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
+        // en pantallas anchas (computadora), una segunda fila de pinos más afuera: si no, el prado se veía vacío
+        if (geo.W > 420) ubicar(tener('e' + k, () => crearDeco(k + 0.37, true)), k / 2 + 0.25 - pos, (k % 2 ? -1 : 1) * (geo.A + geo.D * 1.6 + geo.W * 0.14 + azar(k + 7.3) * geo.W * 0.22), '-100%', geo.D * 0.32, true);
+      }
+      // el osito junto al botón de hoy, a la izquierda (el camino dobla a la derecha justo después); mientras el bosque da el paso, camina adelante
+      const tO = caminando ? pos : hoy;
+      if (tO - pos > -1 && tO - pos < 8) { if (!osito.isConnected) mundo.append(osito); ubicar(osito, tO - pos, -geo.D * 1.02, '-100%', geo.D * 0.42); } else osito.remove();
+      vivos.forEach((n, clave) => {
+        if (quedan.has(clave)) return;
+        if (n.contains(document.activeElement)) caja.focus({ preventScroll: true });   // con teclado: el foco no se pierde
+        n.remove(); vivos.delete(clave);
+      });
+      const e = pasos[Math.max(0, Math.min(ultimo, Math.round(pos)))].c.etapa;
+      if (e !== etapaPintada) {
+        etapaPintada = e; etapaVista = e;
+        const nombre = estado.leccion && estado.leccion.etapa === e ? estado.leccion.nombreEtapa : NOMBRES_ETAPA[e - 1];
+        titulo.innerHTML = '<small>Etapa ' + e + '</small>' + esc(nombre || '');
+        ant.disabled = e <= etapas[0]; sig.disabled = e >= etapas[etapas.length - 1];
+        cielo.style.backgroundColor = NAVIDAD ? '#DCE8EE' : ZONAS[(e - 1) % ZONAS.length];
+      }
+      volver.hidden = caminando || Math.abs(pos - hoy) < 1.5;
+    }
+
+    /* mover la cinta hasta un botón; con movimiento reducido, de una vez */
+    /* lo que el alumno haga (arrastrar, la rueda, otra flecha) corta el paso del bosque, y el osito deja de caminar */
+    function parar() {
+      cancelAnimationFrame(anim); anim = 0;
+      if (caminando) { caminando = false; osito.classList.remove('camina'); }
+    }
+    function irA(destino, ms, f, alTerminar) {
+      destino = Math.max(0, Math.min(ultimo, destino));
+      parar();
+      if (quieto() || !ms) { pos = destino; pintar(); if (alTerminar) alTerminar(); return; }
+      const desde = pos, t0 = performance.now();
+      const cuadro = ahora => {
+        if (!caja.isConnected) return;
+        const x = Math.min(1, (ahora - t0) / ms);
+        pos = desde + (destino - desde) * f(x); pintar();
+        if (x < 1) anim = requestAnimationFrame(cuadro); else { anim = 0; if (alTerminar) alTerminar(); }
+      };
+      anim = requestAnimationFrame(cuadro);
+    }
+    function saltarEtapa(dir) {
       S.toque();
-      // tocar la piedra lleva directo a la lección (pedido de la dueña): la de hoy o el repaso de una pasada; las futuras tienen candado
-      if (c.premium) { club('leccion'); return; }   // versión libre: después de la etapa 3, los planes del club
-      if (c.estado === 'futura') { aviso('🔒 Lección ' + c.leccion + ': ' + c.tema + (estado.libre ? ' (se abre cuando pases la anterior con ' + PCT_PASAR + ' %)' : ' (pronto)')); return; }
-      practicar_(c.semana);
+      const e = pasos[Math.max(0, Math.min(ultimo, Math.round(pos)))].c.etapa, i = etapas.indexOf(e) + dir;
+      if (i < 0 || i >= etapas.length) return;
+      const destino = etapas[i] === pasos[hoy].c.etapa ? hoy : pasos.findIndex(p => p.c.etapa === etapas[i]);
+      irA(destino, Math.min(700, 300 + Math.abs(destino - pos) * 14), CURVA_SALIDA);
+    }
+    function tocar(i, boton) {
+      const p = pasos[i], c = p.c;
+      if (p.tipo === 'premium') { club('leccion'); return; }   // versión libre: después de la etapa 3, los planes del club
+      if (p.tipo === 'futura') { aviso('🔒 Lección ' + c.leccion + ': ' + c.tema + (estado.libre ? ' (se abre cuando pases la anterior con ' + PCT_PASAR + ' %)' : ' (pronto)')); return; }
+      // los botones que faltan de la lección de hoy: se mueven un poquito, sin palabras (se llega a ellos practicando)
+      if (p.tipo === 'pendiente') { if (!quieto()) boton.animate(cuadros(EASE_IN_OUT, 'rotate(0)', 'rotate(-7deg)', 'rotate(5deg)', 'rotate(-3deg)', 'rotate(0)'), { duration: 380 }); return; }
+      practicar_(c.semana);   // el de hoy, o el repaso de una práctica lograda
+    }
+
+    /* arrastrar: hacia abajo avanza (el tapiz se jala hacia uno); al soltar, se acomoda en un botón */
+    let arrastre = null, movio = false;
+    caja.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('.tapiz-cabeza, .tapiz-volver') || !geo) return;
+      arrastre = { id: e.pointerId, y: e.clientY, desde: pos, v: 0, uy: e.clientY, ut: performance.now() }; movio = false;
     });
+    caja.addEventListener('pointermove', e => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      const dy = e.clientY - arrastre.y;
+      if (!movio) {
+        if (Math.abs(dy) < 8) return;
+        movio = true; parar(); arrastre.desde = pos; arrastre.y = e.clientY;
+        try { caja.setPointerCapture(e.pointerId); } catch (x) { }
+      }
+      const ahora = performance.now();
+      arrastre.v = (e.clientY - arrastre.uy) / Math.max(8, ahora - arrastre.ut); arrastre.uy = e.clientY; arrastre.ut = ahora;
+      pos = Math.max(-0.4, Math.min(ultimo + 0.4, arrastre.desde + (e.clientY - arrastre.y) / pasoPx()));
+      pintar();
+    });
+    const soltar = e => {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      const v = arrastre.v; arrastre = null;
+      if (movio) irA(Math.round(pos + v * 160 / pasoPx()), 280, CURVA_SALIDA);
+    };
+    caja.addEventListener('pointerup', soltar); caja.addEventListener('pointercancel', soltar);
+    caja.addEventListener('click', e => { if (movio) { e.stopPropagation(); e.preventDefault(); movio = false; } }, true);   // arrastrar no es tocar
+    let rueda = 0;
+    caja.addEventListener('wheel', e => {
+      if (!geo) return;
+      e.preventDefault(); parar();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? geo.H : 1);
+      pos = Math.max(-0.3, Math.min(ultimo + 0.3, pos - dy / (pasoPx() * 2)));
+      pintar();
+      clearTimeout(rueda); rueda = setTimeout(() => irA(Math.round(pos), 260, CURVA_SALIDA), 140);
+    }, { passive: false });
+    caja.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); irA(Math.round(pos) + (e.key === 'ArrowUp' ? 1 : -1), 280, CURVA_SALIDA);
+    });
+    const vigia = new ResizeObserver(() => {
+      if (!caja.isConnected) { vigia.disconnect(); return; }
+      if (geo && caja.clientWidth === geo.W && caja.clientHeight === geo.H) return;
+      if (medir()) pintar();
+    });
+
+    /* ya en pantalla: se mide y se dibuja. Si viene de lograr una práctica, el botón logrado brilla y el bosque da el paso. */
+    caja.empezar = () => {
+      vigia.observe(caja);
+      if (!medir()) return;
+      const antes = pasoVisto; pasoVisto = hoy;
+      if (antes == null || hoy <= antes || hoy - antes > 2 || quieto()) { pos = hoy; pintar(); decir(); return; }
+      pos = antes; pintar();
+      const logrado = vivos.get('p' + antes);
+      if (logrado) logrado.classList.add('recien');
+      S.acierto();
+      setTimeout(() => {
+        if (!caja.isConnected || anim || arrastre) return;
+        irA(hoy, 600 * (hoy - antes), CURVA_PASO, () => { caminando = false; osito.classList.remove('camina'); pintar(); });
+        caminando = true; osito.classList.add('camina');   // después de irA, que corta cualquier paso anterior
+      }, 460);
+    };
     return caja;
   }
   function pino(x, y, k) {
@@ -444,7 +733,7 @@
     if (typeof semana !== 'number') semana = estado.leccion.semana;
     const c = estado.camino.find(x => x.semana === semana) || {};
     const leccion = semana === estado.leccion.semana ? estado.leccion
-      : { semana, etapa: c.etapa, numero: c.leccion, nivel: 'Etapa ' + c.etapa + ' · Lección ' + c.leccion, tema: c.tema, app: c.app };
+      : { semana, etapa: c.etapa, numero: c.leccion, nivel: 'Etapa ' + c.etapa + ' · Lección ' + c.leccion, tema: c.tema, app: c.app, propia: c.propia, sinHoja: c.sinHoja };
     const extra = estado.juego.hoy.terminada;   // ya terminó hoy: práctica libre (otras preguntas, menos malvaviscos)
     if (estado.juego.energia && !estado.juego.energia.queda) { club('energia'); return; }
     let mem = memoriaHoy(semana) || { fecha: estado.hoy, semana, hechas: 0, vuelta: 0 };
@@ -570,26 +859,40 @@
     ir('fin');
     S.festejo(); setTimeout(() => S.fuego(), 500); S.frase('fin', 1800);
     confeti();
-    const premios = [].concat((r && r.insignias) || [], r && r.personaje ? ['amigo:' + r.personaje] : []);
-    if (premios.length) setTimeout(() => mostrarPremios(premios), 2200);
+    const premios = premiosEnEspera.splice(0).concat((r && r.insignias) || [], r && r.personaje ? ['amigo:' + r.personaje] : []);
+    if (premios.length) setTimeout(() => premiosLuego(premios), 2200);
   }
-  /* cómo le fue para pasar a la lección siguiente (PCT_PASAR): alumnos del club, en 2 prácticas (desde el 2-dic-2026 pueden
-     ser el mismo día, con «Practicar más»); versión libre, en 1. Al pasarla, la siguiente se abre en ese momento. */
+  /* 23-dic-2026: la medalla sale 2,2 s después de la pantalla final; si para entonces el alumno ya está en otra práctica
+     (volvió al bosque y tocó el botón siguiente enseguida), su cajón tapaba el ejercicio. Ahora espera a que salga de la
+     práctica (`ir`; `premiosEnEspera` está junto a `ir`). */
+  function premiosLuego(lista) {
+    if (document.documentElement.dataset.pantalla === 'practica') premiosEnEspera = premiosEnEspera.concat(lista);
+    else mostrarPremios(lista);
+  }
+  /* cómo le fue para pasar a la lección siguiente (PCT_PASAR). Cada práctica con 70 % enciende uno de los botones de la
+     lección (los 3 del camino, 22-dic-2026: antes eran 2 prácticas para el club y 1 en la versión libre); con el último,
+     pasa, y la lección siguiente se abre en ese momento. Debajo, los mismos botoncitos del camino, encendidos. */
   function avanceTxt(a) {
     if (!a) return null;
-    if (a.dias != null) {
-      const t = a.paso ? '⭐ ¡' + a.pct + ' %! Lección lograda.'
-        : a.pct >= PCT_PASAR ? '⭐ ¡' + a.pct + ' %! Llevas ' + a.dias + ' de ' + a.necesita + ' prácticas con ' + PCT_PASAR + ' %. ¡Una más y pasas!'
-        : '💪 ' + a.pct + ' % de aciertos. Para pasar de lección necesitas ' + PCT_PASAR + ' % en ' + a.necesita + ' prácticas.';
-      return el('p', { class: 'avance-txt aparece d3' + (a.pct >= PCT_PASAR ? ' bien' : ''), text: t });
-    }
-    const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + a.pct + ' %!' : '🎉 ¡Completaste la etapa 3 con ' + a.pct + ' %!' + (Api.play ? '' : ' Terminaste la versión libre.'))
-      : a.paso ? '⭐ ¡' + a.pct + ' % de aciertos! Lección lograda.'
-      : '💪 ' + a.pct + ' % de aciertos. Con ' + PCT_PASAR + ' % pasas a la lección siguiente.';
-    return el('p', { class: 'avance-txt aparece d3' + (a.paso ? ' bien' : ''), text: texto });
+    const pct = a.pct, bien = pct >= PCT_PASAR, n = a.necesita || 3;
+    const completa = estado.libre && estado.libre.completa && !a.paso;   // ya terminó la versión libre: solo cuánto acertó
+    const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + pct + ' %!' : '🎉 ¡Completaste la etapa 3 con ' + pct + ' %!' + (Api.play ? '' : ' Terminaste la versión libre.'))
+      : a.paso ? '⭐ ¡' + pct + ' %! Lección lograda.'
+      : completa || a.dias == null ? (bien ? '⭐ ¡' + pct + ' % de aciertos!' : '💪 ' + pct + ' % de aciertos.')
+      : bien ? '⭐ ¡' + pct + ' %! Llevas ' + a.dias + ' de ' + n + ' prácticas.' + (n - a.dias === 1 ? ' ¡Una más y pasas!' : '')
+      : '💪 ' + pct + ' % de aciertos. Con ' + PCT_PASAR + ' % avanzas un botón.';
+    const lleva = a.paso ? n : a.dias || 0;
+    const botones = completa || a.dias == null ? null : el('div', { class: 'botones-avance aparece d3', 'aria-hidden': 'true' },
+      Array.from({ length: n }, (_, k) => el('span', { class: 'boton-mini' + (k < lleva ? ' lleno' : '') + (bien && k === lleva - 1 ? ' nuevo' : ''), text: k < lleva ? '★' : '' })));
+    return [el('p', { class: 'avance-txt aparece d3' + (bien || a.paso ? ' bien' : ''), text: texto }), botones];
   }
 
   /* ---------- El club (versión libre): planes con acceso total y clases en vivo, y los libros en Amazon ---------- */
+  /* Según el instrumento (23-dic-2026): piano tiene 61 lecciones y violín 59, y en Amazon solo está la serie de piano.
+     «{N}» en los textos se cambia por las lecciones de su instrumento. */
+  const insActual = () => (estado && estado.instrumento) || 'piano';
+  const enAmazon = () => insActual() === 'piano';
+  const conN = t => t.replace('{N}', ((window.Plan || {})[insActual()] || []).length || 60);
   const MOTIVOS = {
     energia: ['¡Se acabó tu energía de hoy! ⚡', 'Mañana se recarga. ¿Quieres practicar sin límites?'],
     leccion: ['Esta lección es del plan completo 🔒', 'La versión libre llega hasta la etapa 3.'],
@@ -597,7 +900,7 @@
     completa: ['¡Terminaste la versión libre! 🎉', 'Llegaste al final de la etapa 3. ¡Qué gran músico!'],
     /* el enlace de un alumno inactivo o de una app vencida abre la versión de prueba, con su avance guardado (30-oct) */
     exalumno: ['¡Te extrañamos en el club! 🌲', 'Tu avance sigue guardado. Vuelve al club para seguir con todo.'],
-    vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir con las 60 lecciones y tus libros.']
+    vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir con las {N} lecciones y tus libros.']
   };
   /* En Android (17-dic-2026): nada de WhatsApp ni Amazon (Google Play no deja mandar a pagar afuera; la dueña eligió
      dejar solo la compra en Play). Mientras no esté el cobro, la app de Android es gratis y completa: este espacio lo ve
@@ -617,13 +920,13 @@
     energia: ['¡Se acabó tu energía de hoy! ⚡', 'Con la app completa practicas sin límite.'],
     leccion: ['Esta lección es de la app completa 🔒', 'Ábrela y sigue todo el camino.'],
     libro: ['Este libro es de la app completa 📚', 'Ábrela y lee tus libros aquí.'],
-    completa: ['¡Terminaste la versión libre! 🎉', 'Sigue con las 60 lecciones.'],
+    completa: ['¡Terminaste la versión libre! 🎉', 'Sigue con las {N} lecciones.'],
     vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir.']
   };
   const precio = p => { try { return new Intl.NumberFormat('es', { style: 'currency', currency: p.currency }).format(Number(p.value)); } catch (e) { return p.value + ' ' + p.currency; } };
   const diasGratis = p => { const m = /^P(\d+)([DW])$/.exec((p && p.freeTrialPeriod) || ''); return m ? Number(m[1]) * (m[2] === 'W' ? 7 : 1) : 0; };
   function compraPlay(motivo) {
-    const [titulo, sub] = MOTIVOS_COMPRA[motivo] || ['La app completa 🌲', 'Todo el bosque, sin límites.'];
+    const [titulo, sub] = (MOTIVOS_COMPRA[motivo] || ['La app completa 🌲', 'Todo el bosque, sin límites.']).map(conN);
     const planes = el('div', { class: 'acciones planes-play' }, el('p', { class: 'cargando', text: 'Buscando los precios…' }));
     const prueba = el('p', { class: 'prueba-play', hidden: true });
     let cerrar;
@@ -631,7 +934,7 @@
       el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
       el('h2', { text: titulo }), el('p', { text: sub }),
       el('ul', { class: 'club-lista' },
-        el('li', { text: '🌲 Las 60 lecciones, sin límite de energía' }),
+        el('li', { text: conN('🌲 Las {N} lecciones, sin límite de energía') }),
         el('li', { text: '📚 Los 7 libros dentro de la app' })),
       prueba, planes,
       el('p', { class: 'renueva-play', text: 'Se renueva sola. Cancélala cuando quieras en Google Play.' }),
@@ -671,7 +974,7 @@
   }
   function clubPlay(motivo) {
     if (Api.compra.posible() && motivo !== 'exalumno') { compraPlay(motivo); return; }
-    const [titulo, sub] = MOTIVOS_PLAY[motivo] || ['El bosque de Sprinkloud 🌲', 'Practica unos minutos cada día.'];
+    const [titulo, sub] = (MOTIVOS_PLAY[motivo] || ['El bosque de Sprinkloud 🌲', 'Practica unos minutos cada día.']).map(conN);
     let cerrar;
     cerrar = cajon(el('div', { class: 'premio club' },
       el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
@@ -683,7 +986,9 @@
   function club(motivo) {
     const origen = estado && estado.libre && estado.libre.motivo;   // ex alumno o app vencida
     if (Api.play) { clubPlay(motivo || origen); return; }
-    const [titulo, sub] = MOTIVOS[motivo || origen] || ['Club musical Sprinkloud ⭐', 'Aprende música con tu maestra, tu app y tus libros.'];
+    const m = motivo || origen;
+    const [titulo, sub] = (m === 'libro' && !enAmazon() ? ['Este libro es del plan completo 📚', 'Cada libro trae sus lecciones con dibujos, ejemplos y prácticas.']
+      : MOTIVOS[m] || ['Club musical Sprinkloud ⭐', 'Aprende música con tu maestra, tu app y tus libros.']).map(conN);
     const pedir = origen === 'vencida' ? ['🌲 Renovar mi app', window.BOSQUE_CLUB.renovar] : origen === 'exalumno' ? ['💬 Volver al club', window.BOSQUE_CLUB.volver] : ['💬 Quiero un plan', window.BOSQUE_CLUB.planes];
     const abrir = url => { S.toque(); window.open(url, '_blank', 'noopener'); };
     let cerrar;
@@ -692,14 +997,14 @@
       el('h2', { text: titulo }), el('p', { text: sub }),
       el('p', { class: 'club-dice', html: 'Con un plan del <b>Club musical Sprinkloud</b> tienes:' }),
       el('ul', { class: 'club-lista' },
-        el('li', { text: '🌲 Las 60 lecciones del bosque y energía sin límite' }),
+        el('li', { text: conN('🌲 Las {N} lecciones del bosque y energía sin límite') }),
         el('li', { text: '📚 Los 7 libros dentro de la app' }),
-        el('li', { text: '🎹 Clases de música en vivo con tu maestra' }),
+        el('li', { text: (insActual() === 'violin' ? '🎻' : '🎹') + ' Clases de música en vivo con tu maestra' }),
         el('li', { text: '📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año' })),
       el('div', { class: 'acciones' },
         puff(pedir[0], 'ocre', () => abrir(pedir[1])),
         origen === 'vencida' ? null : puff('📱 Comprar solo la app', 'rosa', () => abrir(window.BOSQUE_CLUB.app)),
-        puff('📚 Libros en Amazon', 'cielo', () => abrir(window.BOSQUE_CLUB.amazon)),
+        enAmazon() ? puff('📚 Libros en Amazon', 'cielo', () => abrir(window.BOSQUE_CLUB.amazon)) : null,
         sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => { cerrar(); setTimeout(cuenta, 420); }) : null,
         puff('Ahora no', 'papel', () => cerrar())));
     cerrar = cajon(contenido);
@@ -1758,7 +2063,7 @@
       /* b.guardar (Android gratis, 17-dic-2026): un libro de su etapa que se abre al guardar su avance con Google */
       const cerrado = !b.abierto && !b.amazon && !b.guardar;
       const boton = el('button', { class: 'lomo lomo-' + LOMOS[b.etapa - 1] + (b.abierto ? '' : cerrado ? ' cerrado' : ' amazon') + (b.etapa === actual ? ' actual' : ''), type: 'button',
-        'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.guardar ? 'Libro ' + b.etapa + ': ' + b.nombre + ', se abre al guardar tu progreso' : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + (Api.play ? ', todavía cerrado' : ', en Amazon') : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
+        'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.guardar ? 'Libro ' + b.etapa + ': ' + b.nombre + ', se abre al guardar tu progreso' : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + (Api.play ? ', todavía cerrado' : enAmazon() ? ', en Amazon' : ', con el plan completo') : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
         onclick: () => b.abierto ? abrirLibro(b, boton) : b.guardar ? (sinCuenta() ? cuenta() : (S.toque(), aviso('📚 Guarda tu progreso para abrirlo'))) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
         el('span', { class: 'lomo-num', 'aria-hidden': 'true', text: b.abierto ? String(b.etapa) : '🔒' }),
         el('span', { class: 'lomo-titulo', 'aria-hidden': 'true', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }),
@@ -1798,8 +2103,9 @@
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Biblioteca' })),
       el('div', { class: 'lista-scroll' },
         el('h2', { class: 'seccion-titulo', text: 'Mis libros' }), estante,
-        el('p', { class: 'mano pista-estante', text: estado.libre ? (estado.libre.gratis ? 'Guarda tu progreso para abrir tus libros 📚' : Api.play ? 'Sigue practicando para abrir tus libros 📚' : 'Los libros de la serie están en Amazon 📚') : 'Toca un libro para leerlo cuando quieras 📖' }),
+        el('p', { class: 'mano pista-estante', text: estado.libre ? (estado.libre.gratis ? 'Guarda tu progreso para abrir tus libros 📚' : Api.play ? 'Sigue practicando para abrir tus libros 📚' : enAmazon() ? 'Los libros de la serie están en Amazon 📚' : 'Tus libros se abren con el plan completo 📚') : 'Toca un libro para leerlo cuando quieras 📖' }),
         pruebaNivel(),
+        miInstrumento(),
         el('h2', { class: 'seccion-titulo', text: 'Medallas' }), numeros, insignias,
         el('h2', { class: 'seccion-titulo', text: 'Amigos del bosque' }), amigos,
         sinCuenta() ? el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr;margin-top:18px' }, puff('🔐 Guardar mi progreso con Google', 'madera', () => cuenta())) : null,
@@ -1809,6 +2115,24 @@
     /* 12-nov-2026: el libro de su etapa se empieza a bajar al entrar a la biblioteca, antes de tocar el lomo */
     const suyo = (estado.biblioteca || []).find(b => b.abierto && estado.leccion && b.etapa === estado.leccion.etapa);
     if (suyo) Api.libro(suyo.etapa).catch(() => { });
+  }
+
+  /* cambiar de instrumento (22-dic-2026): solo quien no es alumno del club; el de ahora, dorado */
+  function miInstrumento() {
+    if (!estado.elige) return null;
+    let ocupado = false;
+    const boton = (ins, texto) => {
+      const b = puff(texto, estado.instrumento === ins ? 'ocre' : 'papel', async () => {
+        if (ocupado || estado.instrumento === ins) return;
+        ocupado = true;
+        try { await cambiarInstrumento(ins); logros(); }
+        catch (e) { ocupado = false; aviso(e.message || 'No se pudo guardar. Revisa tu internet.'); }
+      });
+      b.setAttribute('aria-pressed', String(estado.instrumento === ins));
+      return b;
+    };
+    return [el('h2', { class: 'seccion-titulo', text: 'Mi instrumento' }),
+      el('div', { class: 'casa-acciones mi-instrumento', style: 'grid-template-columns:1fr 1fr' }, boton('piano', '🎹 Piano'), boton('violin', '🎻 Violín'))];
   }
 
   /* repetir la prueba de nivel para subir (4-nov): una vez por semana; si todavía no se puede, dice desde qué día */

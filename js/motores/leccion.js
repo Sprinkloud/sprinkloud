@@ -1,6 +1,7 @@
 /* GENERADO por herramientas/copiar_motores.py desde página_Sprinkloud/practica/leccion.js: no editar a mano. */
 window.Leccion = (function () {
 'use strict';
+  var propia = null;   /* en el sitio, la lección propia del libro de violín que se abrió con ?vl=; aquí las notas salen de la semana */
   /* [tema, meta] de cada semana */
   var GUIA = [null,
     ['El pulso', 'Explicar qué es el pulso, reconocer un pulso parejo y saber qué marca el número del metrónomo.'],
@@ -85,16 +86,21 @@ window.Leccion = (function () {
     return null;   // desde la semana 24: todas (el modo normal de la app)
   }
   function notasViolin(s) {
+    if (propia && propia.notas) return propia.notas;   // 21-dic-2026: lección propia con sus notas (el vibrato)
     if (s <= 7) return ['e/4', 'g/4'];
     if (s === 8) return ['e/4', 'g/4', 'a/4'];
     if (s === 9) return ['c/4', 'd/4', 'e/4', 'g/4', 'a/4'];   // 7-nov-2026: do fijo, como el piano (Do es el dedo 3 de la cuerda Sol)
     if (s <= 19) return ['c/4', 'd/4', 'e/4', 'f/4', 'g/4', 'a/4', 'b/4', 'c/5'];   // la escala de Do (7-nov-2026: el libro pasó a do fijo; antes, la de Re con Fa♯ y Do♯)
     if (s === 20) return ['g/3', 'a/3', 'b/3', 'c/4'];                 // cuerda Sol
-    if (s === 21) return ['e/5', 'g/5', 'a/5'];                        // cuerda Mi (sin Fa♯: el juego usa naturales)
+    if (s === 21) return ['e/5', 'f/5', 'g/5', 'a/5'];                 // cuerda Mi, con Fa natural (21-dic-2026, como el libro)
     if (s === 22) return ['g/3', 'a/3', 'b/3', 'c/4', 'd/4', 'e/4'];   // líneas adicionales abajo, con las vecinas
     if (s === 23) return ['e/5', 'f/5', 'g/5', 'a/5', 'b/5'];          // líneas adicionales arriba
-    /* 25 (Las 12 notas): primera posición, con sostenidos y bemoles («dedos bajos y altos») */
-    if (s === 25) return ['d/4', 'd/4:#', 'e/4:b', 'e/4', 'f/4', 'f/4:#', 'g/4:b', 'g/4', 'g/4:#', 'a/4:b', 'a/4', 'a/4:#', 'b/4:b', 'b/4', 'c/5', 'c/5:#', 'd/5:b', 'd/5', 'd/5:#', 'e/5:b', 'e/5'];
+    /* 25 (Las 12 notas): las cuerdas Re y La con Fa♯ y Do♯ (dedo 2 alto), lo mismo que enseña el recuadro «En el violín»
+       del libro. 22-dic-2026 (la dueña): antes pedía todos los sostenidos y bemoles y confundía al alumno. */
+    if (s === 25) return ['d/4', 'e/4', 'f/4', 'f/4:#', 'g/4', 'a/4', 'b/4', 'c/5', 'c/5:#', 'd/5'];
+    /* 22-dic-2026 (revisión de los 7 libros): desde la 24, las naturales de primera posición (Sol grave a Si agudo, con el
+       dedo 4). Antes devolvía null y el violín pedía todas las notas, también ♯ y ♭ que el libro todavía no enseña. */
+    if (s >= 24) return ['g/3', 'a/3', 'b/3', 'c/4', 'd/4', 'e/4', 'f/4', 'g/4', 'a/4', 'b/4', 'c/5', 'd/5', 'e/5', 'f/5', 'g/5', 'a/5', 'b/5'];
     return null;
   }
 
@@ -119,12 +125,23 @@ window.Leccion = (function () {
       44: { tipo: 'escala', escalas: ['pentaMayor:Do4', 'pentaMenor:La4', 'pentaMayor:Do4'] }
     },
     violin: {
-      7: { tipo: 'lineaEspacio' }, 26: { tipo: 'tono' },
+      7: { tipo: 'lineaEspacio' },
+      /* 22-dic-2026: tono y semitono solo entre las notas que ya se tocan (naturales de primera posición, y Fa♯ y Do♯ de la 25-26) */
+      26: { tipo: 'tono', lugares: ['sol-0', 'sol-2', 'sol-4', 'sol-5', 'sol-7', 're-0', 're-2', 're-3', 're-4', 're-5', 're-7',
+        'la-0', 'la-2', 'la-3', 'la-4', 'la-5', 'la-7', 'mi-0', 'mi-1', 'mi-2', 'mi-3', 'mi-5', 'mi-7'] },
       13: { tipo: 'lectura' }, 24: { tipo: 'lectura' }, 50: { tipo: 'lectura' },
-      30: { tipo: 'escala', escalas: ['mayor:Sol3', 'mayor:Sol3', 'mayor:Re4', 'mayor:La4', 'mayor:Do4'] },
+      30: { tipo: 'escala', escalas: ['mayor:Sol3', 'mayor:Sol3', 'mayor:Do4'] },   // 22-dic-2026: sin Re ni La mayor (la dueña: solo la de Sol en esta lección)
       31: { tipo: 'escala', escalas: ['mayor:Sol3', 'mayor:Fa4'] },
       43: { tipo: 'escala', escalas: ['pentaMayor:Re4', 'pentaMenor:La4', 'pentaMayor:Sol3', 'pentaMenor:Mi4'] },
-      44: { tipo: 'escala', escalas: ['pentaMenor:La4', 'pentaMayor:Re4', 'pentaMenor:La4'] }   // 7-dic-2026: como en piano; La menor es la de «En el violín»
+      44: { tipo: 'escala', escalas: ['pentaMayor:Do4', 'pentaMenor:La4', 'pentaMayor:Do4'] },   // 22-dic-2026: la lección 44 improvisa en la pentatónica de Do   // 7-dic-2026: como en piano; La menor es la de «En el violín»
+      /* 22-dic-2026 (la dueña: «para los acordes… tendrás que usar el violín para pulsar los arpegios, ya que es un libro de violín»).
+         Antes, el libro de violín abría la app «Acordes» (pentagrama y teclado). Ahora se toca cada acorde nota por nota, desde
+         el bajo, en primera posición y con notas que ya conoce: 36, cualquier acorde de la lección (Do, Fa, Sol, Re mayor;
+         La, Re, Mi menor) en estado fundamental, 1ª o 2ª inversión; 37, el acorde de un grado de Do, Sol o Re mayor. */
+      36: { tipo: 'escala', acordes: true, boton: 'Empezar a tocar acordes', escalas: [['Mayor', 'Do4'], ['Mayor', 'Fa4'], ['Mayor', 'Sol3'], ['Mayor', 'Re4'], ['Menor', 'La3'], ['Menor', 'Re4'], ['Menor', 'Mi4']]
+        .reduce(function (l, x) { return l.concat(['', '1', '2'].map(function (i) { return 'ac' + x[0] + i + ':' + x[1]; })); }, []) },
+      37: { tipo: 'escala', acordes: true, grados: true, boton: 'Empezar a tocar acordes', escalas: ['Do4', 'Sol3', 'Re4']
+        .reduce(function (l, t) { return l.concat([1, 2, 3, 4, 5, 6, 7].map(function (k) { return 'grado' + k + ':' + t; })); }, []) }
     }
   };
   /* modos: el ejercicio que pide el libro en cada lección (etapa 7) */
@@ -155,5 +172,7 @@ window.Leccion = (function () {
   R[13] = R[11];
   /* desde la semana 20 (salvo las de arriba): todas las tarjetas, con el ejemplo de corcheas y semicorcheas */
   function ritmoDe(s) { return R[s] || { compas: '4/4', ejemplo: ['luna', 'choco', 'luna', 'pan', 'choco', 'luna', 'choco', 'pan'], tempo: 70 }; }
-  return { GUIA, notasPiano, notasViolin, ritmoDe, NOMBRE };
+  /* ESPECIAL (22-dic-2026): las lecciones que no son «lee esta nota»; el mástil del bosque toma de aquí los acordes de
+     las lecciones 36 y 37 del violín, para pedir los mismos que el violín virtual del sitio */
+  return { GUIA, notasPiano, notasViolin, ritmoDe, NOMBRE, ESPECIAL };
 })();

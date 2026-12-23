@@ -1,6 +1,7 @@
 /* GENERADO por herramientas/copiar_motores.py desde página_Sprinkloud/practica/palabras-datos.js: no editar a mano. */
 /* GENERADO por Libro_Sprinkloud/herramientas/palabras.js: no editar a mano.
-   Palabras de música: p = palabra, d = definición, e = etapa desde la que se pregunta. */
+   Palabras de música: p = palabra, d = definición, e = etapa desde la que se pregunta, i = solo de ese instrumento,
+   v = la definición del libro de violín, si es distinta. */
 window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus notas suenen a la altura correcta.","e":1},
   {"p":"Agudo","d":"Sonido fino y alto, como el de un ratoncito.","e":1},
   {"p":"Conjunto","d":"Varias personas que tocan o cantan juntas, cada una con su parte.","e":1},
@@ -31,20 +32,21 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Becuadro","d":"Signo que anula un sostenido o un bemol: la nota vuelve a ser natural.","e":3},
   {"p":"Becuadro (♮)","d":"Signo que anula un sostenido o un bemol: la nota vuelve a ser natural.","e":3},
   {"p":"Bemol (♭)","d":"Signo que baja una nota un semitono.","e":3},
-  {"p":"Clave de fa","d":"Clave de las notas graves. Sus dos puntitos rodean la línea 4, donde va la nota fa.","e":3},
+  {"p":"Clave de fa","d":"Clave de las notas graves. Sus dos puntitos rodean la línea 4, donde va la nota fa.","e":3,"i":"piano"},
   {"p":"Contratiempo","d":"Un sonido que empieza en la mitad débil del pulso, después de un silencio, y no sigue sonando sobre el pulso que viene.","e":3},
-  {"p":"Cromático","d":"Que avanza de semitono en semitono, usando teclas blancas y negras.","e":3},
+  {"p":"Cromático","d":"Que avanza de semitono en semitono, usando teclas blancas y negras.","e":3,"v":"Que avanza de semitono en semitono, sin saltarse ninguna nota."},
   {"p":"Enarmónico","d":"Dos nombres para el mismo sonido, como Do♯ y Re♭.","e":3},
-  {"p":"Intervalo","d":"La distancia entre dos notas. Su número se cuenta por los nombres de las notas, contando las dos (do-mi = tercera); los semitonos dicen si es mayor, menor o justo.","e":3},
+  {"p":"Intervalo","d":"La distancia entre dos notas. Su número se cuenta por los nombres de las notas, contando las dos (do-mi = tercera); los semitonos dicen si es mayor, menor o justo.","e":3,"v":"La distancia entre dos notas. Su número se cuenta por los nombres de las notas, contando las dos (do-mi = tercera); los semitonos dicen si es mayor o menor."},
   {"p":"Ligadura de prolongación","d":"Curva que une dos notas iguales: se toca una sola vez y dura lo de las dos juntas.","e":3},
   {"p":"Puntillo","d":"Punto a la derecha de una figura: le suma la mitad de lo que dura.","e":3},
   {"p":"Semicorchea","d":"Figura que dura un cuarto de pulso. Cuatro juntas se dicen «ta-ka-di-mi».","e":3},
-  {"p":"Semitono","d":"La distancia más corta entre dos notas: la tecla de al lado o el dedo pegado.","e":3},
+  {"p":"Semitono","d":"La distancia más corta entre dos notas: la tecla de al lado o el dedo pegado.","e":3,"v":"La distancia más corta entre dos notas: los dedos van pegados."},
   {"p":"Silencio de corchea","d":"Silencio que dura medio pulso, lo mismo que una corchea.","e":3},
   {"p":"Síncopa","d":"Un sonido que empieza en un lugar débil y se queda sonando sobre el pulso fuerte.","e":3},
   {"p":"Sostenido (♯)","d":"Signo que sube una nota un semitono.","e":3},
   {"p":"Tesitura","d":"Las notas que un instrumento o una voz puede tocar o cantar cómodamente.","e":3},
   {"p":"Tono","d":"Dos semitonos juntos.","e":3},
+  {"p":"Vibrato","d":"Vaivén pequeño y parejo de una nota: el dedo rueda hacia el caracol y vuelve.","e":3,"i":"violin"},
   {"p":"Acorde","d":"Tres o más notas que suenan juntas.","e":4},
   {"p":"Armadura","d":"Los sostenidos o bemoles escritos al principio del pentagrama. Valen para toda la canción.","e":4},
   {"p":"Armonía","d":"Las notas que suenan juntas acompañando a la melodía: los acordes.","e":4},
@@ -54,7 +56,6 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Escala mayor","d":"Escala que sigue la fórmula tono, tono, semitono, tono, tono, tono, semitono.","e":4},
   {"p":"Fundamental","d":"La nota que da nombre al acorde y sobre la que se construye.","e":4},
   {"p":"Grado","d":"El lugar de una nota en la escala. Se escribe con números romanos: I, II, III…","e":4},
-  {"p":"Intervalo invertido","d":"El mismo intervalo con la nota de abajo pasada una octava arriba. Los números suman 9 (una 3ª se vuelve 6ª); mayor pasa a menor y la justa sigue justa.","e":4},
   {"p":"Inversión","d":"Un acorde con sus notas en otro orden, de modo que la nota del bajo no es la fundamental. Se escribe con barra: Do/Mi.","e":4},
   {"p":"Orden de los sostenidos","d":"Fa, Do, Sol, Re, La, Mi, Si: el orden en que aparecen en la armadura. Los bemoles van al revés.","e":4},
   {"p":"Tonalidad","d":"La «casa» de una canción: la escala de la que salen sus notas.","e":4},
@@ -108,6 +109,7 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Séptima de dominante","d":"El acorde V con una nota más (la séptima). Pide volver al I.","e":6},
   {"p":"Staccato","d":"Notas cortas y separadas. Se marca con un puntito junto a la cabeza de la nota, encima o debajo.","e":6},
   {"p":"Tempo","d":"La velocidad de la música.","e":6},
+  {"p":"Tercera posición","d":"La mano sube por el mango y el dedo 1 va donde estaba el dedo 3.","e":6,"i":"violin"},
   {"p":"Brillo","d":"Qué tan luminoso u oscuro suena un modo. Del más brillante al más oscuro: lidio, jónico, mixolidio, dórico, eólico, frigio y locrio.","e":7},
   {"p":"Dórico","d":"Modo menor con la sexta mayor. Desde Re, con las notas naturales.","e":7},
   {"p":"Eólico","d":"El modo menor natural. Desde La, con las notas naturales.","e":7},
@@ -117,4 +119,4 @@ window.PALABRAS_MUSICA = [{"p":"Afinar","d":"Ajustar un instrumento para que sus
   {"p":"Locrio","d":"El modo más oscuro: segunda menor y quinta disminuida. Desde Si, con las notas naturales.","e":7},
   {"p":"Mixolidio","d":"Modo mayor con la séptima menor. Desde Sol, con las notas naturales.","e":7},
   {"p":"Modo","d":"Una receta de tonos y semitonos con su nota casa. Con las notas naturales, cada nota casa da un modo distinto, y cada modo se puede armar desde cualquier nota.","e":7},
-  {"p":"Nota característica","d":"La nota que hace único a un modo: la que lo diferencia de la escala mayor o de la menor.","e":7}];
+  {"p":"Nota característica","d":"La nota que hace único a un modo: la que lo diferencia del modo más parecido.","e":7}];

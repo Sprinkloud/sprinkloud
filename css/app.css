@@ -5,8 +5,10 @@
   --ochre: #C4923A; --ochre-deep: #9C6F22; --ochre-soft: #F1E0BC;
   --rose: #B0685A; --rose-deep: #8E4D41; --rose-soft: #F3DED8;
   --sky: #7895A6; --sky-soft: #DCE5E8;
-  --paper: #F6F0E2; --paper-deep: #EFE6D1; --surface: #FBF7EE; --cream: #FFFDF8;
-  --ink: #3A3128; --ink-soft: #6D6152; --line: #DCCFB5;
+  /* 23-dic-2026, la dueña: «la base del color más verdosa, porque la temática es un bosque». Papel de musgo claro
+     (antes #F6F0E2 crema). ink-soft 5,1:1 sobre paper y 4,6:1 sobre paper-deep (ver DESIGN.md). */
+  --paper: #E8EED8; --paper-deep: #DCE5C8; --surface: #F3F6EA; --cream: #FFFDF8;
+  --ink: #3A3128; --ink-soft: #6D6152; --line: #C9D5B2;
   --wood: #8A5A35; --wood-deep: #5E3B22; --wood-soft: #C9A27A;
   --fire: #E8742A; --fire-glow: #FFB54A;
   --mallow: #FFF4EC; --mallow-toast: #E6B98A;
@@ -57,8 +59,8 @@ body {
 body::before {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(120% 60% at 15% 0%, rgba(196, 146, 58, .10), transparent 60%),
-    radial-gradient(90% 50% at 100% 100%, rgba(100, 119, 69, .12), transparent 60%),
+    radial-gradient(120% 60% at 15% 0%, rgba(255, 246, 200, .38), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(100, 119, 69, .16), transparent 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 :root[data-hora="noche"] body::before {
@@ -88,9 +90,13 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
      nunca queda un botón tapado sin poder alcanzarlo */
   overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   opacity: 0; transform: translateY(14px); pointer-events: none;
-  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+  /* 23-dic-2026: la que no se ve queda escondida de verdad al terminar su fundido (visibility). Solo transparente, el
+     navegador seguía pintando detrás el tapiz con la acuarela grande, sus pinos y el halo que late, y en la prueba
+     de dos prácticas seguidas Chrome se quedaba sin memoria y se cerraba */
+  visibility: hidden;
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s linear 260ms;
 }
-.pantalla.activa { opacity: 1; transform: none; pointer-events: auto; }
+.pantalla.activa { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
 
 /* ---------- Botones esponjosos: una cara acolchada sobre un borde de madera que se hunde al tocarlos ---------- */
 .puff {
@@ -168,25 +174,10 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 @keyframes humo { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: .7; } 100% { opacity: 0; transform: translate(10px, -46px) scale(2.2); } }
 
 /* ---------- Camino del bosque ---------- */
-.heroe {
-  position: relative; border-radius: var(--radio); overflow: hidden; flex: none; height: min(27dvh, 230px);
-  box-shadow: var(--sombra-papel); background: var(--paper-deep);
-}
-.heroe img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
-:root[data-hora="noche"] .heroe img { filter: brightness(.55) saturate(.8) hue-rotate(-8deg); }
-.heroe .noche-luz { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
-:root[data-hora="noche"] .heroe .noche-luz { opacity: 1; }
-.luciernaga { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--luciernaga); box-shadow: 0 0 10px 3px var(--luciernaga-luz); animation: luciernaga 5s ease-in-out infinite; }
-@keyframes luciernaga { 0%, 100% { opacity: .1; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(14px, -10px); } }
-.burbuja {
-  position: absolute; left: 12px; bottom: 12px; right: 30%; padding: 10px 14px; border-radius: 18px 18px 18px 4px;
-  background: var(--cream); color: var(--ink); box-shadow: var(--sombra-papel); font-family: var(--f-hand); font-size: 1.35rem; line-height: 1.1;
-}
-.zona { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 12px 0 4px; }
+/* 23-dic-2026: sin la ilustración de arriba (.heroe, con el saludo y la guirnalda): el tapiz ocupa todo el alto */
+.zona { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .zona h2 { font-size: 1.25rem; text-align: center; flex: 1; }
 .zona h2 small { display: block; font-family: var(--f-body); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--label-ochre); }
-.mapa { flex: 1 1 0; min-height: 190px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); }
-.mapa::-webkit-scrollbar { display: none; }
 /* el cuadro para fijar la app (16-dic-2026, js/avisos.js): una tira corta bajo la ilustración, con ✕ */
 .fijar {
   position: relative; flex: none; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
@@ -203,8 +194,8 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
   background: var(--ochre-strong); color: #FFFDF8; font-weight: 800; font-size: .8rem;
 }
 .fijar .puff { min-height: 44px; }
-/* mientras está el cuadro, el mapa cede (a 320 × 640 empujaba los botones fuera de la pantalla); en pantallas bajitas, más apretado */
-.fijar ~ .mapa { min-height: 110px; }
+/* mientras está el cuadro, el tapiz cede (a 320 × 640 empujaba los botones fuera de la pantalla); en pantallas bajitas, más apretado */
+.fijar ~ .tapiz { min-height: 150px; }
 @media (max-height: 700px) {
   .fijar { margin-top: 6px; padding: 6px 44px 6px 10px; gap: 4px 8px; }
   .fijar-titulo { font-size: .92rem; }
@@ -221,18 +212,97 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 }
 .avisar-texto { margin: 0; font-weight: 800; font-size: 1.1rem; }
 .avisar-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.mapa svg { display: block; width: 100%; margin: 0 auto; height: auto; overflow: visible; }   /* tan ancho como la ilustración: el dibujo se arma con ese ancho (dibujarMapa) */
-.mapa .fondo-zona { opacity: .55; }
-:root[data-hora="noche"] .mapa .fondo-zona { opacity: .07; }
-.parada { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* sin el recuadro del navegador (abarcaba piedra, osito y halo); con teclado, un aro dorado en la piedra misma */
-.parada:focus { outline: none; }
-.parada:focus-visible .piedra > circle:nth-child(2) { stroke: var(--ochre-strong); stroke-width: 5; }
-.parada .piedra { transition: transform 160ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
-.parada:active .piedra { transform: scale(.94); }
-.parada.actual .halo { animation: halo 2.2s var(--ease-out) infinite; transform-box: fill-box; transform-origin: center; }
+/* ---------- El tapiz del bosque (22-dic-2026): el camino en perspectiva hacia el horizonte, 3 botones por lección ----------
+   Lo dibuja tapiz() en app.js: el fondo quieto (cielo, colinas, suelo, caminito) y encima la cinta de botones, pinos y
+   hongos, que se mueve solo con transform y opacity. Una trama de hilos y una costura de puntadas le dan el aire de tapiz. */
+.tapiz {
+  position: relative; flex: 1 1 0; min-height: 200px; margin-top: 12px; border-radius: var(--radio); overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none; isolation: isolate; box-shadow: var(--sombra-papel);
+  background: var(--moss-soft);
+}
+.tapiz:focus { outline: none; }
+.tapiz-cielo, .tapiz-fondo, .tapiz-trama, .tapiz-mundo { position: absolute; inset: 0; }
+.tapiz-cielo { background-color: var(--moss-soft); transition: background-color 300ms ease; }   /* cada etapa, su color */
+.tapiz-fondo svg { display: block; }
+/* la escena pintada de la dueña (23-dic-2026): el dibujo cubre el tapiz; tapiz() le pone lugar y tamaño */
+.tapiz-fondo img { position: absolute; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.tapiz.con-escena .tapiz-trama { opacity: .28; }   /* los hilos apenas: que se vea la acuarela */
+.tapiz.con-escena .tapiz-cabeza h2 {   /* sobre la acuarela, el nombre de la etapa va en una etiqueta de papel */
+  flex: 0 1 auto; margin-inline: auto; padding: 5px 16px 6px; border-radius: 999px;
+  background: rgba(255, 251, 240, .9); box-shadow: 0 2px 8px rgba(72, 89, 47, .18); text-shadow: none;
+}
+@media (max-width: 360px) {   /* en 320 px «Primeras lecturas» partía la etiqueta en dos líneas y tapaba el cielo */
+  .tapiz.con-escena .tapiz-cabeza h2 { font-size: 1.02rem; padding: 4px 12px 5px; border-radius: 18px; }
+}
+.pino-pintado img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.tapiz-trama {   /* los hilos del tejido */
+  z-index: 1; pointer-events: none; mix-blend-mode: multiply; opacity: .6;
+  background:
+    repeating-linear-gradient(0deg, rgba(94, 59, 34, .07) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(94, 59, 34, .05) 0 1px, transparent 1px 4px);
+}
+.tapiz::after {   /* la costura del borde */
+  content: ''; position: absolute; inset: 6px; z-index: 6; pointer-events: none;
+  border: 2px dashed rgba(138, 90, 53, .42); border-radius: calc(var(--radio) - 6px);
+}
+.tapiz-mundo { z-index: 2; }
+.tapiz .obj { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.tapiz .deco, .osito-camino { transform-origin: 50% 100%; pointer-events: none; }
+.tapiz .deco svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.boton-tapiz { transform-origin: 50% 50%; display: grid; place-items: center; }
+.boton-tapiz .puff { width: 100%; height: 100%; }
+.boton-tapiz .cara { font-family: var(--f-display); font-weight: 700; font-size: calc(var(--d) * .42); line-height: 1; font-variant-numeric: tabular-nums; }
+.boton-tapiz.hecho .cara { font-size: calc(var(--d) * .48); }
+.boton-tapiz.premium .cara { font-size: calc(var(--d) * .36); }
+.boton-tapiz.pendiente .cara, .boton-tapiz.futura .cara { color: var(--ink-soft); }
+.boton-tapiz.pendiente:not(.cabeza) .cara, .boton-tapiz.futura:not(.cabeza) .cara { font-size: calc(var(--d) * .34); }
+.halo-tapiz {   /* el de hoy late, como antes la piedra de hoy */
+  position: absolute; inset: -9px; border-radius: 50%; border: 4px solid var(--fire-glow); pointer-events: none;
+  animation: halo 2.2s var(--ease-out) infinite;
+}
 @keyframes halo { 0% { opacity: .7; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.5); } }
-.parada text { font-family: var(--f-display); font-weight: 700; }
+/* recién logrado: la estrella salta una vez antes de que el bosque dé el paso */
+.boton-tapiz.recien .puff { animation: recien 520ms var(--ease-out); }
+@keyframes recien { 0% { transform: scale(.9); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.osito-camino .osito-vestido { height: 100%; cursor: default; }
+.osito-camino.camina .osito-vestido { animation: camina 300ms var(--ease-in-out) infinite alternate; }   /* mientras el bosque da el paso */
+@keyframes camina { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5%) rotate(2deg); } }
+.tapiz-cabeza { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; pointer-events: none; }
+.tapiz-cabeza .btn-icono { pointer-events: auto; }
+.tapiz-cabeza h2 { font-size: 1.2rem; text-align: center; flex: 1; text-shadow: 0 1px 0 rgba(255, 253, 248, .85), 0 0 10px rgba(255, 253, 248, .6); }
+.tapiz-cabeza h2 small { display: block; font-family: var(--f-body); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--label-ochre); }
+.tapiz-cabeza .btn-icono[disabled] { opacity: .4; cursor: default; }
+/* volver al botón de hoy: la cara del osito en un círculo */
+.tapiz-volver {
+  position: absolute; right: 14px; bottom: 14px; z-index: 7; width: 50px; height: 50px; padding: 0; border-radius: 50%;
+  border: 3px solid var(--cream); box-shadow: var(--sombra-papel);
+  background: var(--cream) url(../assets/ilustraciones/osito-bosque.webp) no-repeat -96px -72px / 231px 204px;
+  transition: transform 140ms var(--ease-out);
+}
+.tapiz-volver.navidad { background: var(--cream) url(../assets/ilustraciones/osito-navidad-cara.webp) center / cover no-repeat; }
+.tapiz-volver:active { transform: scale(.94); transition-duration: 60ms; }
+/* al terminar la práctica: los botoncitos de la lección, encendidos */
+.botones-avance { display: flex; gap: 10px; justify-content: center; }
+.boton-mini {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-family: var(--f-display); font-weight: 700; color: #FFFDF5;
+  background: var(--cream); box-shadow: inset 0 -3px 0 var(--wood-soft), 0 2px 0 var(--wood-soft);
+}
+.boton-mini.lleno { background: var(--moss); box-shadow: inset 0 -3px 0 var(--moss-deep), 0 2px 0 var(--moss-deep); }
+.boton-mini.nuevo { animation: recien 520ms var(--ease-out) 700ms both; }
+/* elegir el instrumento: dos cartas grandes */
+.elegir-instrumento { flex: 1; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; }
+.elegir-instrumento h1 { font-size: 1.7rem; }
+.elegir-instrumento .portada { width: min(78vw, 360px); max-height: 30dvh; border-radius: 50% 50% 28px 28px / 38% 38% 28px 28px; overflow: hidden; box-shadow: var(--sombra-papel); }
+.elegir-instrumento .portada img { width: 100%; height: 100%; object-fit: cover; }
+.instrumentos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(100%, 440px); }
+.instrumento-carta {
+  display: grid; justify-items: center; gap: 8px; padding: 14px 10px 16px; border: 0; border-radius: var(--radio);
+  background: var(--cream); box-shadow: 0 6px 0 var(--wood-soft), var(--sombra-papel); font-family: var(--f-display); font-weight: 700; font-size: 1.3rem;
+  transition: transform 140ms var(--ease-out);
+}
+.instrumento-carta img { width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: contain; }
+.instrumento-carta:active, .instrumento-carta.elegida { transform: translateY(4px); box-shadow: 0 2px 0 var(--wood-soft), var(--sombra-papel); transition-duration: 60ms; }
+.instrumento-carta.elegida { background: var(--ochre-soft); }
 .nav { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr 1fr; gap: 8px; align-items: end; padding-top: 10px; }
 .nav .puff .cara { flex-direction: column; gap: 0; padding: 8px 4px 10px; min-height: 56px; }
 .nav .puff .cara .ico { font-size: 1.9rem; line-height: 1; display: grid; place-items: center; }   /* solo el dibujo */
@@ -731,7 +801,6 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 
 @media (min-width: 761px) {
   .pantalla { padding-left: 24px; padding-right: 24px; }
-  .heroe { height: min(32dvh, 260px); }
 }
 @media (max-height: 660px) {   /* 8-dic: a 320 × 640 la práctica bajaba 39 px; el pentagrama cede, nunca los botones */
   .escenario { min-height: 0; gap: 10px; padding-top: 4px; }
@@ -745,13 +814,12 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 /* 8-dic: a 320 px el 📷 de «Compartir» se iba a otra línea y el botón quedaba más alto que «Tienda» */
 .casa-acciones .puff .cara { white-space: nowrap; padding-inline: 10px; }
 @media (max-height: 640px) {
-  .heroe { height: 19dvh; }
-  .burbuja { font-size: 1.1rem; padding: 6px 10px; }
-  .zona { margin: 6px 0 2px; }
+  .tapiz { margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pantalla { transform: none; transition: opacity 200ms ease; }
-  .puff.respira .cara, .fogata .llama, .humo, .luciernaga, .parada.actual .halo, .fogata .brasa { animation: none !important; }
+  .pantalla { transform: none; transition: opacity 200ms ease, visibility 0s linear 200ms; }
+  .pantalla.activa { transition-delay: 0s; }
+  .puff.respira .cara, .fogata .llama, .humo, .halo-tapiz, .osito-camino .osito-vestido, .boton-tapiz.recien .puff, .boton-mini.nuevo, .fogata .brasa { animation: none !important; }
   .aparece { animation: aparecer-suave 200ms ease both; }
   @keyframes aparecer-suave { from { opacity: 0; } }
   .cajon { transform: none; opacity: 0; transition: opacity 200ms ease; }
@@ -940,7 +1008,7 @@ dialog.lh::backdrop { background: var(--velo); }
   .ranuras:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 52px); }
 }
 .ranura { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--sombra-papel); font-size: 1.6rem; line-height: 1;
-  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
+  transition: transform 140ms var(--ease-out); }
 .ranura[aria-selected="true"] { box-shadow: var(--sombra-papel), inset 0 0 0 3px var(--moss); background: var(--moss-soft); }
 .ranura:active { transform: scale(.94); transition-duration: 60ms; }
 .ropa { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
@@ -1008,13 +1076,16 @@ dialog.lh::backdrop { background: var(--velo); }
 /* ---------- Navidad (25-nov-2026, pedido de la dueña) ----------
    :root[data-temporada="navidad"] lo pone js/config.js entre las fechas de BOSQUE_NAVIDAD (o con ?navidad=1).
    Nieve que cae (solo transform, dos capas a distinta velocidad; quieta con movimiento reducido y nunca sobre la práctica),
-   guirnalda de foquitos sobre la ilustración del camino, y el botón de practicar rojo de Navidad. */
+   y el botón de practicar rojo de Navidad (la guirnalda de foquitos se fue con la ilustración del camino, 23-dic-2026). */
 :root[data-temporada="navidad"] {
   --navidad-rojo: #B8383E; --navidad-rojo-borde: #8A2629; --navidad-texto: #FFFDF8;
   --copo: rgba(255, 255, 255, .95); --copo-borde: rgba(120, 150, 175, .55);
 }
 :root[data-temporada="navidad"] .puff.ocre { --c: var(--navidad-rojo); --c-borde: var(--navidad-rojo-borde); --c-texto: var(--navidad-texto); }   /* blanco sobre rojo: 5,9:1 */
-:root[data-temporada="navidad"] .mapa .fondo-zona { opacity: .8; }
+:root[data-temporada="navidad"] .boton-tapiz .cara::before {   /* un gorrito de nieve en cada botón del camino */
+  content: ''; position: absolute; left: 14%; right: 14%; top: -3%; height: 30%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%;
+  background: #fff; box-shadow: 0 1px 0 rgba(159, 182, 198, .8); opacity: .95; pointer-events: none;
+}
 :root[data-temporada="navidad"] body::after, :root[data-temporada="navidad"] #app::after {
   content: ''; position: fixed; left: 0; right: 0; top: -240px; height: calc(100% + 240px); pointer-events: none; z-index: 2;
   background-repeat: repeat; animation: nieve-cae 16s linear infinite;
@@ -1052,12 +1123,8 @@ dialog.lh::backdrop { background: var(--velo); }
 /* dentro de la casita no nieva (19-dic-2026) */
 :root[data-temporada="navidad"][data-pantalla="chimenea"] body::after,
 :root[data-temporada="navidad"][data-pantalla="chimenea"] #app::after { display: none; }
-.heroe .guirnalda { position: absolute; left: 0; right: 0; top: 0; height: 34px; pointer-events: none; }
-.heroe .guirnalda svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.guirnalda .foco { animation: foco 2.6s ease-in-out infinite; }
-@keyframes foco { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-temporada="navidad"] body::after, :root[data-temporada="navidad"] #app::after, .guirnalda .foco { animation: none; }
+  :root[data-temporada="navidad"] body::after, :root[data-temporada="navidad"] #app::after { animation: none; }
 }
 
 /* La hoja en preguntas sueltas (PRUEBA, 8-dic-2026, ?sueltas=1): un amigo pregunta, una sola cosa, la pantalla limpia */
@@ -1088,6 +1155,7 @@ dialog.lh::backdrop { background: var(--velo); }
 .suelta-botones:has(> :nth-child(7)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }   /* muchas fichas (escalas): 3 columnas */
 .suelta-botones:has(> :nth-child(7)) .cara { min-height: 50px; }
 .suelta, .suelta-botones .cara { font-variant-emoji: text; }   /* el ♯ y el ♭ en letra, no como emoji de color */
+.grupo-silabas { white-space: nowrap; }   /* 23-dic-2026: «ta di-mi» no se corta entre dos líneas */
 .suelta-tarjeta .dibujable { border-radius: 16px; cursor: pointer; transition: box-shadow 150ms ease; }
 .suelta-tarjeta .dibujable.bien { box-shadow: 0 0 0 3px var(--hoja-bien); }
 .suelta-tarjeta .dibujable.mal { box-shadow: 0 0 0 3px var(--hoja-mal); }
@@ -1104,3 +1172,79 @@ dialog.lh::backdrop { background: var(--velo); }
   .suelta-tarjeta { min-height: 110px; padding-block: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .suelta-amigo.salta { animation: none; } .sueltas-avance i { transition: none; } }
+
+/* ---------- El mástil del violín (22-dic-2026, el violín entra al bosque) ----------
+   Las lecciones que se practican en el instrumento (js/actividades.js, 4e): el mismo mástil de los libros y de las hojas, con
+   un círculo por cada lugar que el alumno ya conoce. El número de adentro es el DEDO (0 = al aire). Siempre claro, como la
+   hoja (los colores no cambian de noche). Verde: bien. Rojo y borde a rayas: la que tocó mal. Borde ocre: dónde iba.
+   --prop (ancho ÷ alto del dibujo) lo pone el código: así en las laptops bajas (1024 × 600) el mástil no empuja la pantalla. */
+.mastil-juego { --prop: 1.6; flex: none; width: min(100%, 560px, max(250px, calc((100dvh - 372px) * var(--prop)))); margin: 2px auto 0; }
+.mastil-juego .mastil-svg { display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: var(--sombra-papel); background: #E4E1CD;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.mastil-juego .lugar-g { outline: none; }
+.mastil-juego .lugar { fill: #FFFDF8; fill-opacity: .95; stroke: #2B241C; stroke-opacity: .55; stroke-width: .6;
+  transform-box: fill-box; transform-origin: center; transition: fill 140ms ease, stroke 140ms ease, fill-opacity 140ms ease, transform 120ms var(--ease-out); }
+.mastil-juego .dedo, .mastil-juego .orden { font-family: var(--f-body); font-weight: 800; text-anchor: middle; fill: #2B241C; pointer-events: none; transition: fill 140ms ease; }
+.mastil-juego .lugar-g:active .lugar { transform: scale(.93); transition-duration: 60ms; }
+.mastil-juego .lugar-g:focus-visible .lugar { stroke: var(--ochre); stroke-opacity: 1; stroke-width: 1.8; }
+/* la primera posición, de fondo, cuando se practica la tercera: se ve, pero no se toca */
+.mastil-juego .lugar-g.suave { pointer-events: none; }
+.mastil-juego .lugar-g.suave .lugar { fill: #DDE5C4; fill-opacity: .5; stroke-opacity: .2; }
+.mastil-juego .lugar-g.suave .dedo { fill: #FBF7EE; fill-opacity: .85; }
+.mastil-juego .lugar-g.elegida .lugar { fill: var(--ochre); fill-opacity: 1; stroke: #FFFDF8; stroke-opacity: 1; stroke-width: .9; }
+.mastil-juego .lugar-g.elegida .orden { fill: var(--ochre-ink); }
+.mastil-juego .lugar-g.bien .lugar { fill: #5C7A36; fill-opacity: 1; stroke: #FFFDF8; stroke-opacity: 1; stroke-width: 1; }
+.mastil-juego .lugar-g.mal .lugar { fill: #B5523F; fill-opacity: 1; stroke: #FFFDF8; stroke-opacity: 1; stroke-width: 1; stroke-dasharray: 1.7 1.3; }
+.mastil-juego .lugar-g.bien .dedo, .mastil-juego .lugar-g.bien .orden, .mastil-juego .lugar-g.mal .dedo, .mastil-juego .lugar-g.mal .orden { fill: #FFFDF8; }
+.mastil-juego .lugar-g.donde .lugar { stroke: #F2B84B; stroke-opacity: 1; stroke-width: 2; }
+/* la cuerda entera se enciende al responder (lección 1: las cuatro cuerdas) */
+.mastil-juego .cuerda-luz { stroke: #F2B84B; stroke-width: 2.4; stroke-linecap: round; opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+.mastil-juego .lugar-g.bien .cuerda-luz { stroke: #B9D08A; opacity: .95; }
+.mastil-juego .lugar-g.mal .cuerda-luz { stroke: #E9A593; opacity: .95; }
+.mastil-juego .lugar-g.donde .cuerda-luz { opacity: .95; }
+/* el nombre de cada cuerda, en una pastilla de papel, como en los libros */
+.mastil-juego .cuerda-pastilla { pointer-events: none; transition: opacity 180ms ease; }
+.mastil-juego .cuerda-pastilla rect { fill: #FBF7EE; fill-opacity: .94; }
+.mastil-juego .cuerda-pastilla text { font-family: var(--f-body); font-weight: 800; text-anchor: middle; fill: #2B241C; }
+.mastil-juego .cuerda-pastilla.oculta { opacity: 0; }
+/* lo que se pide: el nombre de la nota, grande, con su octava en letra de mano */
+.pedido-nota { margin: 2px 0 0; text-align: center; font-family: var(--f-display); font-weight: 600; font-size: 2.2rem; line-height: 1.05; min-height: 1.1em; }
+.pedido-nota small { font-family: var(--f-hand); font-weight: 400; font-size: .68em; color: var(--ink-soft); }
+.pentagrama.chico { flex: 0 0 auto; min-height: 0; max-height: none; padding: 2px 6px; align-self: center; width: min(100%, 250px); }
+.pentagrama.chico svg { width: auto; max-width: 100%; height: 118px; max-height: none; }
+.pedido-intervalo.dos-lineas { min-height: 2.5em; display: grid; place-items: center; text-wrap: balance; line-height: 1.2; }
+/* debajo del mástil, en las series (acordes, arpegios, escalas): un punto por nota y ↩ */
+.mastil-pie { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 58px; }
+.serie-puntos { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.serie-puntos i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--wood-soft); transition: background-color 140ms ease, border-color 140ms ease; }
+.serie-puntos i.puesto { background: var(--ochre); border-color: var(--ochre-deep); }
+.mastil-pie:has(.serie-puntos:empty) { visibility: hidden; }
+@media (max-height: 660px) {
+  .pedido-nota { font-size: 1.9rem; }
+  .pentagrama.chico svg { height: min(118px, 18dvh); }
+  .mastil-pie { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .mastil-juego .lugar { transition: fill 140ms ease, stroke 140ms ease; } .mastil-juego .lugar-g:active .lugar { transform: none; } }
+/* el mástil dentro de la hoja entera (?sueltas=0): como en las hojas del sitio */
+.hoja-papel .mastil-ej { width: 100%; }
+.hoja-papel .item .mastil-svg { display: block; width: 100%; max-width: 460px; height: auto; border-radius: 10px; touch-action: manipulation; cursor: pointer; }
+.hoja-papel .mastil-svg .lugar { fill: #FBF7EE; fill-opacity: .28; stroke: #2B241C; stroke-opacity: .25; stroke-width: .5; }
+.hoja-papel .mastil-svg .lugar.elegida { fill: #647745; fill-opacity: .95; stroke: #FBF7EE; stroke-opacity: 1; stroke-width: .9; }
+.hoja-papel .mastil-svg .cuerda-nom { font: 800 4.4px var(--f-body); fill: #FBF7EE; paint-order: stroke; stroke: #2B241C; stroke-width: 1.1px; }
+.hoja-papel .mastil-svg .num-arp { font: 800 5px var(--f-body); fill: #FBF7EE; text-anchor: middle; pointer-events: none; }
+.hoja-papel .mastil-ej.ok .mastil-svg { outline: 3px solid var(--hoja-bien); outline-offset: 2px; }
+.hoja-papel .mastil-ej.mal .mastil-svg { outline: 3px solid var(--hoja-mal); outline-offset: 2px; }
+.hoja-papel .borrar-arp { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: var(--hoja-bien-fondo); box-shadow: 0 3px 0 #C9D2B0; font: 700 .95rem var(--f-body); color: var(--hoja-tinta); cursor: pointer; touch-action: manipulation; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.hoja-papel .borrar-arp:active { transform: translateY(2px); box-shadow: 0 1px 0 #C9D2B0; }
+
+/* El osito del tapiz saluda al entrar (23-dic-2026; antes el saludo iba en la ilustración de arriba, que se quitó).
+   Sale desde el osito (origen abajo a la izquierda), 200 ms; se va solo a los 4,2 s. */
+.osito-dice {
+  position: absolute; bottom: calc(100% + 4px); left: 12%; width: max-content; max-width: 170px;
+  padding: 6px 12px 7px; border-radius: 16px 16px 16px 4px; background: var(--cream); color: var(--ink); box-shadow: var(--sombra-papel);
+  font-family: var(--f-hand); font-size: 1.25rem; line-height: 1.05; text-align: left;
+  opacity: 0; transform: translateY(4px) scale(.95); transform-origin: 0 100%;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.osito-dice.ver { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .osito-dice { transform: none; transition: opacity 200ms ease; } }

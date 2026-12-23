@@ -62,14 +62,16 @@ window.Actividades = (function () {
   }
 
   /* Una ronda de preguntas y, si hubo errores, la corrección (pedido de la dueña): vuelven a salir solo las que se
-     equivocó, hasta acertarlas (como máximo 3 vueltas, para no frustrar). Los aciertos que cuentan son los del primer intento. */
+     equivocó, hasta acertarlas. Los aciertos que cuentan son los del primer intento.
+     23-dic-2026, la dueña: «solo se corrige dos veces y si se vuelve a equivocar se sigue adelante» (antes, 3 vueltas). */
+  const VUELTAS_CORRECCION = 2;
   async function conCorreccion(items, preguntar, cuenta, msj) {
     let bien = 0, pendientes = [];
     for (let i = 0; i < items.length; i++) {
       cuenta.textContent = (i + 1) + ' / ' + items.length;
       if (await preguntar(items[i])) bien++; else pendientes.push(items[i]);
     }
-    for (let vuelta = 0; pendientes.length && vuelta < 3; vuelta++) {
+    for (let vuelta = 0; pendientes.length && vuelta < VUELTAS_CORRECCION; vuelta++) {
       msj.className = 'mensaje'; msj.textContent = '¡Corrijamos! ✏️ ' + (pendientes.length === 1 ? 'Una más' : pendientes.length + ' más');
       S.pagina(); await espera(1600); msj.textContent = '';
       const otra = [];
@@ -101,6 +103,7 @@ window.Actividades = (function () {
     const ctx = r.getContext(); ctx.setFillStyle('#2B241C'); ctx.setStrokeStyle('#2B241C');
     const st = new VF.Stave(10, 20, 220); st.addClef(n.clave).setContext(ctx).draw();
     const nota = new VF.StaveNote({ keys: [n.key], duration: 'w', clef: n.clave });
+    if (n.alt) nota.addModifier(new VF.Accidental(n.alt), 0);   // 22-dic-2026: Fa♯ y Do♯ del violín (n.alt = '#' o 'b')
     VF.Formatter.FormatAndDraw(ctx, st, [nota]);
     const svg = div.querySelector('svg'); svg.setAttribute('viewBox', '0 0 240 150'); svg.style.width = ''; svg.style.height = '';
   }
@@ -677,11 +680,14 @@ window.Actividades = (function () {
       if (tipo === 'ver') {
         const m = uno(rnd, conocidos), e = Mo.escalaBlanca(m);
         /* 15-dic-2026: las opciones son solo los modos ya aprendidos (antes los 7) */
-        return { texto: 'Desde ' + e.nombres[0] + ', con las teclas blancas: ¿qué modo es?', ops: mezclar(rnd, conocidos.map(x => x.n)), correcta: m.n,
+        return { texto: 'Desde ' + e.nombres[0] + (o.ins === 'violin' ? ', con las notas naturales' : ', con las teclas blancas') + ': ¿qué modo es?', ops: mezclar(rnd, conocidos.map(x => x.n)), correcta: m.n,
           regla: e.nombres[0] + ' → ' + m.n.toLowerCase() + ': ' + m.que, dibujar: d => pentagramaNotas(d, e.claves, false) };
       }
       if (tipo === 'car') {
-        const m = uno(rnd, conocidos.filter(x => x.car !== null)), e = Mo.escalaBlanca(m), c = e.nombres[m.car];
+        /* 22-dic-2026, como modos.html del sitio: la nota característica del eólico se pregunta desde el dórico (el libro la
+           enseña ahí, para distinguirlos) y nunca en violín (su libro no la enseña) */
+        const sinEolico = o.ins === 'violin' || !conocidos.some(x => x.n === 'Dórico');
+        const m = uno(rnd, conocidos.filter(x => x.car !== null && !(sinEolico && x.n === 'Eólico'))) || Mo.MODOS_G[2], e = Mo.escalaBlanca(m), c = e.nombres[m.car];
         return { texto: '¿Cuál es la nota característica de ' + e.nombres[0] + ' ' + m.n.toLowerCase() + '?', ops: tres(rnd, e.nombres.slice(1, 7), c), correcta: c,
           regla: m.n + ': ' + m.que + ' → ' + c + ' (' + Mo.ORDINAL[m.car] + ')', dibujar: d => pentagramaNotas(d, e.claves, false), alResponder: d => { d.replaceChildren(); pentagramaNotas(d, e.claves, false, m.car); } };
       }
@@ -693,18 +699,347 @@ window.Actividades = (function () {
   }
   /* ---------- palabras de música (en cualquier lección, hasta la etapa del alumno) ---------- */
   const FIGURA_DUR = { Redonda: 'w', Blanca: 'h', Negra: 'q', Corchea: '8', Semicorchea: '16' };   // la figura sola, en VexFlow
+  /* 23-dic-2026, la dueña: «en una pregunta me aparece la respuesta… sobre un intervalo disminuido» («Si–Fa es una quinta
+     disminuida»). Las palabras de la respuesta (y las de su familia: corchea → corcheas, disminuido → disminuida) se tapan
+     en la definición con «…». Pasaba en 25 de las 118 (Corchea, Silencio, Coda, Brillo, Modo, Casillas…). */
+  const SIN_TILDE = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const NO_TAPAR = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'en', 'con']);
+  function taparPalabra(def, palabra) {
+    const raices = SIN_TILDE(palabra.replace(/\(.*?\)/g, '')).split(/[^a-z0-9]+/)
+      .filter(x => x.length >= 3 && !NO_TAPAR.has(x)).map(x => x.length <= 5 ? x : x.slice(0, Math.max(5, x.length - 2)));   // «menor» no tapa «menos»
+    if (!raices.length) return def;
+    return def.replace(/[\p{L}\d]+/gu, x => raices.some(r => SIN_TILDE(x).startsWith(r)) ? '…' : x);
+  }
   function palabras(cont, o) {
-    const todas = (window.PALABRAS_MUSICA || []).filter(x => x.e <= (o.etapa || 7));
+    /* 22-dic-2026: las del instrumento del alumno (en violín, sin «clave de fa» y con «vibrato» y «tercera posición») y con
+       la definición de su libro cuando cambia (x.v: semitono, «los dedos van pegados») */
+    const todas = (window.PALABRAS_MUSICA || []).filter(x => x.e <= (o.etapa || 7) && (!x.i || x.i === o.ins))
+      .map(x => o.ins === 'violin' && x.v ? Object.assign({}, x, { d: x.v }) : x);
     /* las figuras (la dueña, 8-dic-2026: «en lugar de la palabra, mejor las figuras»): si se pregunta por una figura, las
        opciones son las figuras dibujadas que ya conoce, y el nombre sale al responder */
     const figuras = [...new Set(todas.map(x => x.p).filter(p => FIGURA_DUR[p]))];
     return rondaElegir(cont, o, 'Palabras de música', rnd => {
-      const w = uno(rnd, todas);
+      const w0 = uno(rnd, todas), w = Object.assign({}, w0, { d: taparPalabra(w0.d, w0.p) });
       if (FIGURA_DUR[w.p] && figuras.length >= 2 && window.Hoja.dibujarCelda)
         return { texto: w.d, correcta: w.p, ops: figuras.length <= 4 ? mezclar(rnd, figuras) : tres(rnd, figuras, w.p), regla: '«' + w.p + '»',
           dibujarOp: (op, cara) => { const d = el('span', { class: 'figura-hoja' }); window.Hoja.dibujarCelda(d, { f: [FIGURA_DUR[op]] }); cara.append(d); } };
       return { texto: w.d, correcta: w.p, ops: tres(rnd, todas.map(x => x.p), w.p), regla: '«' + w.p + '»' };
     }, o.cuantas || 5, true);   // sin ejemplo (la dueña, 8-dic)
+  }
+
+  /* ---------- 4e. El violín: tocar en el mástil (22-dic-2026: el violín entra al bosque) ----------
+     Las lecciones del libro de violín que se practican en el instrumento (app «violin:…» en js/plan.js): las 4 cuerdas
+     (lección 1), la escala de Do (1.5), leer y tocar las notas de primera posición (27.5, el vibrato), los acordes nota por
+     nota (36 y 37) y la tercera posición (51.5). Y «Toca en el violín», la ronda con la que termina la hoja desde el libro 2.
+     Es el mástil de los libros y de las hojas (Hoja.mastilTocable), con sus mismos lugares (Hoja.NOTAS_VIOLIN: lo que el
+     alumno ya conoce en cada lección) y las palabras del libro («Do central: dedo 3 en la cuerda Sol»). El número de cada
+     círculo es el DEDO (0 = cuerda al aire). Suena a violín (Sonido.instrumento). Como en todas las actividades: un ejemplo
+     del osito, las preguntas y la vuelta de corrección. Sin reglas escritas: se toca y el mástil responde. */
+  const NS_SVG = 'http:/' + '/www.w3.org/2000/svg';
+  const svgN = (t, a, x) => { const e = document.createElementNS(NS_SVG, t); Object.entries(a || {}).forEach(([k, v]) => e.setAttribute(k, v)); if (x != null) e.textContent = x; return e; };
+  const CUERDAS_V = ['sol', 're', 'la', 'mi'];
+  const OCTAVA_V = m => ['grave', 'central', 'agudo', 'sobreagudo'][Math.floor(m / 12) - 4];
+  /* lugar ('cuerda-semitonos desde la cuerda al aire') → dedo. Los mismos de los juegos de lección del violín del sitio
+     (practica/violin.html: CUERDAS_AIRE, DEDOS_DO, DEDOS_TERCERA y SUAVES_PRIMERA); herramientas/probar_violin.js los compara. */
+  const DEDOS_AIRE = { 'sol-0': 0, 're-0': 0, 'la-0': 0, 'mi-0': 0 };
+  const DEDOS_DO = { 'sol-5': 3, 're-0': 0, 're-2': 1, 're-3': 2, 're-5': 3, 'la-0': 0, 'la-2': 1, 'la-3': 2 };
+  const DEDOS_TERCERA = { 'mi-5': 1, 'mi-7': 2, 'mi-8': 3, 'mi-10': 4, 'la-5': 1, 'la-7': 2, 'la-8': 3, 'la-10': 4,
+    're-5': 1, 're-7': 2, 're-9': 3, 're-10': 4, 'sol-5': 1, 'sol-7': 2, 'sol-9': 3, 'sol-10': 4 };
+  const SUAVES_PRIMERA = { 'sol-0': 0, 'sol-2': 1, 'sol-4': 2, 're-0': 0, 're-2': 1, 're-3': 2, 'la-0': 0, 'la-2': 1, 'la-3': 2, 'mi-0': 0, 'mi-1': 1, 'mi-3': 2 };
+  /* los lugares que el alumno ya conoce en la lección s */
+  const dedosHasta = s => { const m = {}; window.Hoja.NOTAS_VIOLIN.forEach(n => { if (n[4] <= s) m[n[0] + '-' + n[1]] = n[2]; }); return m; };
+  const kmaxDe = marcas => Math.max(5, ...Object.keys(marcas).map(k => Number(k.split('-')[1])));
+  /* el nombre de la nota de un lugar: el de la tabla de los libros (Hoja.NOTAS_VIOLIN: «Fa♯», «Si♭»); más arriba, en la
+     tercera posición, solo se piden notas naturales */
+  const nombreLugar = (c, k) => { const n = window.Hoja.NOTAS_VIOLIN.find(x => x[0] === c && x[1] === k); return n ? n[3] : NOMBRE_ST[(window.Hoja.AIRE_MIDI[c] + k) % 12]; };
+  const conOctava = l => l.nombre + ' ' + OCTAVA_V(l.midi);
+  /* Dos lugares de una cuerda pueden llevar el mismo dedo (desde la lección 25: Fa y Fa♯ centrales van con el dedo 2).
+     Cuando el mástil tiene los dos, cada uno se dice con las palabras del libro de violín:
+     - el dedo 2 «bajo» (pegado al 1) y el dedo 2 «alto» (pegado al 3), lección 25;
+     - el dedo 1 «pegado a la cejilla» y «separado de la cejilla» (Fa y Fa♯ agudos, lección 26) y, desde que aprende
+       Si♭ y Mi♭ (lecciones 31 y 33), el dedo 1 «bajo» y el dedo 1 sin más.
+     Mientras cada dedo tiene un solo lugar en su cuerda, se dice sin más: «dedo 2 en la cuerda Re».
+     lista: los lugares que se tocan ({ cuerda, k, dedo }). Devuelve, por lugar, { como, cola }. */
+  function modoDeDedo(lista) {
+    const gemelo = l => lista.some(x => x !== l && x.cuerda === l.cuerda && x.dedo === l.dedo);
+    const conoceBajo = lista.some(x => x.dedo === 1 && x.k === 1 && x.cuerda !== 'mi');
+    return l => {
+      if (!l.dedo || !gemelo(l)) return { como: '', cola: '' };
+      if (l.dedo === 2) return { como: l.k === 3 ? ' bajo' : ' alto', cola: '' };
+      if (l.dedo === 1 && conoceBajo) return { como: l.k === 1 ? ' bajo' : '', cola: '' };
+      if (l.dedo === 1) return { como: '', cola: l.k === 1 ? ', pegado a la cejilla' : ', separado de la cejilla' };
+      return { como: '', cola: '' };
+    };
+  }
+  const dondeVa = l => l.donde;
+  const LETRA_VF = { Do: 'c', Re: 'd', Mi: 'e', Fa: 'f', Sol: 'g', La: 'a', Si: 'b' };
+  /* la nota de un lugar, para dibujarla en el pentagrama: 'Fa♯' en la cuerda Re → { key: 'f/4', alt: '#' } */
+  function notaDeLugar(l) {
+    const m = l.nombre.match(/^(Do|Re|Mi|Fa|Sol|La|Si)(♯|♭)?$/), alt = m[2] === '♯' ? '#' : m[2] === '♭' ? 'b' : '';
+    return { key: LETRA_VF[m[1]] + '/' + (Math.floor((l.midi - (alt === '#' ? 1 : alt === 'b' ? -1 : 0)) / 12) - 1), clave: 'treble', alt };
+  }
+  /* vueltas completas de la lista, mezcladas, sin la misma dos veces seguidas */
+  function rondasDe(rnd, lista, cuantas) {
+    const out = [];
+    while (out.length < cuantas) { const m = mezclar(rnd, lista); if (out.length && m.length > 1 && m[0] === out[out.length - 1]) m.push(m.shift()); out.push(...m); }
+    return out.slice(0, cuantas);
+  }
+
+  /* El mástil con sus círculos. o: { kmax, marcas: { lugar: dedo } (se tocan), suaves: { lugar: dedo } (se ven, no se tocan),
+     verDedo, porCuerda (lección 1: vale tocar la cuerda en cualquier parte, y su nombre aparece al responder) }.
+     Como en el libro, el nombre de cada cuerda va en una pastilla a la derecha; en tercera posición el dedo 4 llega al
+     borde y las pastillas pasan a la izquierda, sobre la voluta. */
+  function tableroViolin(o) {
+    const H = window.Hoja, caja = el('div', { class: 'mastil-juego' });
+    const { svg, posiciones } = H.mastilTocable(caja, o.kmax);
+    svg.querySelectorAll('.cuerda-nom').forEach(t => t.remove());
+    svg.setAttribute('aria-label', 'Mástil del violín');
+    const izq = o.kmax > 7, fs = izq ? 7 : 6.2;
+    const borde = Math.max(...posiciones.map(p => p.cx + p.r)), x0 = izq ? 0 : 12, x1 = borde + (izq ? 2.5 : 19);
+    svg.setAttribute('viewBox', x0 + ' 14 ' + (x1 - x0).toFixed(1) + ' 72');
+    caja.style.setProperty('--prop', ((x1 - x0) / 72).toFixed(3));
+    /* por dónde pasa cada cuerda (las cuerdas se abren hacia el puente): la recta entre su primer círculo y el último */
+    const recta = {};
+    CUERDAS_V.forEach(id => { const a = posiciones.find(q => q.id === id && q.k === 0), b = posiciones.find(q => q.id === id && q.k === o.kmax);
+      recta[id] = x => a.cy + (b.cy - a.cy) * (x - a.cx) / (b.cx - a.cx); });
+    const lugares = {}, tocables = [];
+    posiciones.forEach(p => {
+      const key = p.id + '-' + p.k, marcada = key in o.marcas, suave = !marcada && !!o.suaves && key in o.suaves;
+      if (!marcada && !suave) { p.el.remove(); return; }
+      const dedo = marcada ? o.marcas[key] : o.suaves[key], midi = H.AIRE_MIDI[p.id] + p.k;
+      const g = svgN('g', { class: 'lugar-g' + (suave ? ' suave' : '') });
+      p.el.replaceWith(g);
+      if (o.porCuerda) g.append(svgN('line', { class: 'cuerda-luz', x1: (p.cx + p.r).toFixed(1), y1: p.cy.toFixed(1), x2: borde.toFixed(1), y2: recta[p.id](borde).toFixed(1) }));
+      g.append(p.el);
+      const l = lugares[key] = { key, g, cuerda: p.id, k: p.k, cx: p.cx, cy: p.cy, r: p.r, dedo, midi, suave, orden: null,
+        nombre: o.porCuerda ? H.CUERDA_NOMBRE[p.id] : nombreLugar(p.id, p.k) };
+      if (o.verDedo) g.append(svgN('text', { class: 'dedo', x: p.cx.toFixed(1), y: (p.cy + p.r * .37).toFixed(1), 'font-size': (p.r * 1.05).toFixed(1) }, String(dedo)));
+      if (suave) return;
+      tocables.push(l);
+      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+    });
+    /* cómo se dice cada lugar («dedo 2 alto en la cuerda Re») y su etiqueta para el lector de pantalla, que no repite
+       ninguna. En la lección de las cuerdas el nombre es la respuesta: ahí se dice el número de la cuerda (la 1 es la más aguda) */
+    const modo = modoDeDedo(tocables);
+    tocables.forEach(l => {
+      const m = modo(l), cuerda = H.CUERDA_NOMBRE[l.cuerda];
+      l.donde = l.dedo ? 'dedo ' + l.dedo + m.como + ' en la cuerda ' + cuerda + m.cola : 'la cuerda ' + cuerda + ' al aire';
+      l.g.setAttribute('aria-label', o.porCuerda ? 'Cuerda ' + (4 - CUERDAS_V.indexOf(l.cuerda)) : 'Cuerda ' + cuerda + (l.dedo ? ', dedo ' + l.dedo + m.como + m.cola : ' al aire'));
+    });
+    const pastillas = {};
+    CUERDAS_V.forEach(id => {
+      const t = H.CUERDA_NOMBRE[id], w = t.length * fs * .58 + fs * .7, x = izq ? 1.2 : x1 - w - 1.4, y = recta[id](x + w / 2);
+      const g = pastillas[id] = svgN('g', { class: 'cuerda-pastilla' + (o.porCuerda ? ' oculta' : '') });
+      g.append(svgN('rect', { x: x.toFixed(1), y: (y - fs * .7).toFixed(1), width: w.toFixed(1), height: (fs * 1.4).toFixed(1), rx: (fs * .7).toFixed(1) }),
+        svgN('text', { x: (x + w / 2).toFixed(1), y: (y + fs * .36).toFixed(1), 'font-size': fs }, t));
+      svg.append(g);
+    });
+    let alTocar = null;
+    function cerca(ev) {
+      const m = svg.getScreenCTM(); if (!m) return null;
+      const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+      let mejor = null, dist = Infinity;
+      tocables.forEach(l => { const d = o.porCuerda ? Math.abs(recta[l.cuerda](pt.x) - pt.y) : Math.hypot(l.cx - pt.x, l.cy - pt.y); if (d < dist) { dist = d; mejor = l; } });
+      return mejor && dist <= (o.porCuerda ? 8 : mejor.r * 2.2) ? mejor : null;
+    }
+    svg.addEventListener('click', ev => { if (!alTocar) return; const l = cerca(ev); if (l) alTocar(l); });
+    svg.addEventListener('keydown', ev => {
+      if ((ev.key !== 'Enter' && ev.key !== ' ') || !alTocar) return;
+      const l = tocables.find(x => x.g === ev.target); if (l) { ev.preventDefault(); alTocar(l); }
+    });
+    const numerar = (l, n) => {
+      if (l.orden) { l.orden.remove(); l.orden = null; }
+      if (n) { l.orden = svgN('text', { class: 'orden', x: l.cx.toFixed(1), y: (l.cy + l.r * .37).toFixed(1), 'font-size': (l.r * 1.05).toFixed(1) }, String(n)); l.g.append(l.orden); }
+    };
+    const limpiar = () => Object.values(lugares).forEach(l => { l.g.classList.remove('bien', 'mal', 'donde', 'elegida'); numerar(l, 0); });
+    /* el lugar de una altura: el que está más cerca de la cejilla */
+    const lugarDe = midi => tocables.filter(l => l.midi === midi).sort((a, b) => a.k - b.k)[0] || null;
+    return { caja, lugares, tocables, pastillas, numerar, limpiar, lugarDe, escuchar(f) { alTocar = f; } };
+  }
+
+  /* Un lugar por pregunta: sale un nombre («Do central») o una nota en el pentagrama y se toca su círculo.
+     c: { titulo, marcas, suaves, kmax, porCuerda, pentagrama, preguntas: [{ nombre, cual, valen: [lugar…] }], ejemplo } */
+  async function mastilUna(cont, o, c) {
+    const T = tableroViolin({ kmax: c.kmax || kmaxDe(Object.assign({}, c.suaves, c.marcas)), marcas: c.marcas, suaves: c.suaves, verDedo: true, porCuerda: c.porCuerda });
+    const cuenta = el('span', { class: 'contador' });
+    const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
+    const regla = el('p', { class: 'regla-armadura', 'aria-live': 'polite' });
+    const pedido = c.pentagrama ? el('div', { class: 'pentagrama tarjeta chico' }) : el('p', { class: 'pedido-nota', 'aria-live': 'polite' });
+    cont.append(consigna(c.titulo, cuenta), pedido, T.caja, msj, regla);
+    const limpiar = () => {
+      T.limpiar(); msj.className = 'mensaje'; msj.textContent = ''; regla.textContent = '';
+      if (c.porCuerda) Object.values(T.pastillas).forEach(g => g.classList.add('oculta'));
+    };
+    const lugarBueno = pr => T.lugares[pr.valen[0]];
+    const mostrar = pr => {
+      limpiar();
+      if (c.pentagrama) dibujarNota(pedido, notaDeLugar(lugarBueno(pr)));
+      else pedido.replaceChildren(pr.nombre, pr.cual ? el('small', { text: ' ' + pr.cual }) : '');
+    };
+    const explica = l => conOctava(l) + ': ' + dondeVa(l);
+    if (c.ejemplo) await ejemplo(cont, async () => {
+      mostrar(c.ejemplo); await espera(900);
+      const l = lugarBueno(c.ejemplo);
+      l.g.classList.add('bien'); S.nota(l.midi, 1.1);
+      if (c.porCuerda) { T.pastillas[l.cuerda].classList.remove('oculta'); msj.textContent = 'Esta es la cuerda ' + l.nombre; } else regla.textContent = explica(l);
+      await espera(1900); limpiar();
+    });
+    S.reiniciarEscalera();
+    const bien = await conCorreccion(c.preguntas, async pr => {
+      mostrar(pr);
+      const l = await new Promise(r => T.escuchar(r)); T.escuchar(null);
+      const ok = pr.valen.indexOf(l.key) >= 0, buena = ok ? l : lugarBueno(pr);
+      if (ok) { S.acierto(); S.nota(l.midi, .8); l.g.classList.add('bien'); msj.className = 'mensaje bien'; msj.textContent = uno(o.rnd, ['¡Sí!', '¡Muy bien!', '¡Eso!', '¡Bravo!']); }
+      else { S.error(); l.g.classList.add('mal'); buena.g.classList.add('donde'); msj.className = 'mensaje mal'; msj.textContent = c.porCuerda ? 'Esa es la cuerda ' + l.nombre : 'Ese es ' + conOctava(l); }
+      if (c.porCuerda) { T.pastillas[buena.cuerda].classList.remove('oculta'); if (!ok) T.pastillas[l.cuerda].classList.remove('oculta'); }
+      else regla.textContent = explica(buena);
+      await espera(ok ? 1000 : 2400);
+      return ok;
+    }, cuenta, msj);
+    limpiar();
+    return { aciertos: bien, intentos: c.preguntas.length };
+  }
+
+  /* Varias notas seguidas (un acorde desde el bajo, un arpegio, una escala): cada toque suena y lleva su número; tocar
+     otra vez la última (o ↩) la quita; con todas puestas se corrige (regla de la dueña para las secuencias: se deja
+     terminar y después se marca cada una). Verde, la que está bien; roja, la que no; con borde ocre, dónde iba. Vale en
+     cualquier octava, con tal de que todas vayan juntas. c: { titulo, marcas, series: [{ texto, notas: [{ midi, nombre }] }], ejemplo } */
+  async function mastilSerie(cont, o, c) {
+    const T = tableroViolin({ kmax: kmaxDe(c.marcas), marcas: c.marcas });
+    const cuenta = el('span', { class: 'contador' });
+    const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
+    const pedido = el('p', { class: 'pedido-intervalo dos-lineas' });
+    const puntos = el('div', { class: 'serie-puntos', 'aria-hidden': 'true' });
+    let tocadas = [], fin = null, actual = null;
+    const quitar = puff('↩', 'papel redondo deshacer-orden', () => { if (!fin || !tocadas.length) return; tocadas.pop(); pintar(); });
+    quitar.setAttribute('aria-label', 'Quitar la última');
+    cont.append(consigna(c.titulo, cuenta), pedido, T.caja, el('div', { class: 'mastil-pie' }, puntos, quitar), msj);
+    function pintar() {
+      T.tocables.forEach(l => { const n = tocadas.indexOf(l); l.g.classList.toggle('elegida', n >= 0); T.numerar(l, n + 1); });
+      [...puntos.children].forEach((p, i) => p.classList.toggle('puesto', i < tocadas.length));
+      quitar.disabled = !fin || !tocadas.length;
+    }
+    function presentar(pr) {
+      T.limpiar(); msj.className = 'mensaje'; msj.textContent = '';
+      actual = pr; tocadas = []; pedido.textContent = pr.texto;
+      puntos.replaceChildren(...pr.notas.map(() => el('i')));
+      pintar();
+    }
+    function tocar(l) {
+      if (!fin) return;
+      if (tocadas[tocadas.length - 1] === l) tocadas.pop();
+      else if (tocadas.indexOf(l) < 0) { tocadas.push(l); S.nota(l.midi, .8); }
+      pintar();
+      if (tocadas.length === actual.notas.length) { const f = fin; fin = null; quitar.disabled = true; f(); }
+    }
+    const nombres = pr => pr.notas.map(x => x.nombre).join(' · ');
+    await ejemplo(cont, async () => {
+      const pr = c.ejemplo; presentar(pr); await espera(800);
+      for (let i = 0; i < pr.notas.length; i++) { tocadas.push(T.lugarDe(pr.notas[i].midi)); pintar(); S.nota(pr.notas[i].midi, .8); await espera(pr.notas.length > 5 ? 380 : 560); }
+      tocadas.forEach(l => { l.g.classList.remove('elegida'); l.g.classList.add('bien'); });
+      msj.className = 'mensaje bien'; msj.textContent = nombres(pr);
+      await espera(1900); presentar(pr); puntos.replaceChildren(); pedido.textContent = '';
+    });
+    S.reiniciarEscalera();
+    const bien = await conCorreccion(c.series, async pr => {
+      presentar(pr);
+      await new Promise(r => { fin = r; pintar(); T.escuchar(tocar); });
+      T.escuchar(null);
+      await espera(280);
+      /* en cualquier octava: el corrimiento (ninguno, una octava arriba o abajo…) con más notas bien */
+      const midis = tocadas.map(l => l.midi);
+      let mejor = null;
+      [0, 12, -12, 24, -24].forEach(d => { const b = pr.notas.map((x, i) => midis[i] === x.midi + d), n = b.filter(Boolean).length; if (!mejor || n > mejor.n) mejor = { d, b, n }; });
+      tocadas.forEach((l, i) => { l.g.classList.remove('elegida'); l.g.classList.add(mejor.b[i] ? 'bien' : 'mal'); });
+      pr.notas.forEach((x, i) => { if (mejor.b[i]) return; const va = T.tocables.filter(l => l.midi === x.midi + mejor.d && tocadas.indexOf(l) < 0).sort((a, b) => a.k - b.k)[0]; if (va) va.g.classList.add('donde'); });
+      const ok = mejor.n === pr.notas.length;
+      msj.className = 'mensaje ' + (ok ? 'bien' : 'mal'); msj.textContent = (ok ? '¡Sí! ' : 'Era ') + nombres(pr);
+      if (ok) S.acierto();
+      else {   // se oye cómo era: las notas buenas, una por una
+        S.error();
+        const paso = pr.notas.length > 5 ? 300 : 420;
+        pr.notas.forEach((x, i) => S.luego(700 + i * paso, () => S.nota(x.midi + mejor.d, .8)));
+      }
+      await espera(ok ? 1500 : Math.max(4200, 1500 + pr.notas.length * 300));
+      return ok;
+    }, cuenta, msj);
+    T.limpiar(); puntos.replaceChildren(); pedido.textContent = '';
+    return { aciertos: bien, intentos: c.series.length };
+  }
+  const mayuscula = t => t.charAt(0).toUpperCase() + t.slice(1);
+  /* una serie del sitio ('acMayor1:Do4', 'grado4:Sol3', 'mayor:Sol3') → su texto y sus notas (motores/escalas.js) */
+  function serieDe(clave) {
+    const E = window.SprinkloudEscalas, [tipo, raiz] = clave.split(':');
+    return { clave, texto: mayuscula(E.titulo(tipo, raiz).replace(/^el acorde del g/, 'g')), notas: E.armar(tipo, raiz).map(n => ({ midi: n.midi, nombre: n.nombre })) };
+  }
+  /* n series distintas de la lista (con la semilla del día) y una más para el ejemplo del osito */
+  function seriesDelDia(rnd, lista, n) {
+    const m = mezclar(rnd, [...new Set(lista)]);
+    return { series: m.slice(0, Math.min(n, Math.max(1, m.length - 1))), ejemplo: m[m.length - 1] };
+  }
+  /* la actividad de la lección: el modo sale de la app del plan ('violin:cuerdas', 'violin:dedos'…) */
+  function mastil(cont, o) {
+    const H = window.Hoja, modo = (o.app || '').split(':')[1] || 'dedos', s = Math.floor(o.semana);
+    const pregunta = (marcas, porCuerda) => key => { const [c, k] = key.split('-');
+      return porCuerda ? { nombre: H.CUERDA_NOMBRE[c], cual: '', valen: [key] } : { nombre: nombreLugar(c, Number(k)), cual: OCTAVA_V(H.AIRE_MIDI[c] + Number(k)), valen: [key] }; };
+    const otra = (lista, primera) => lista.find(k => k !== primera) || lista[0];
+    if (modo === 'cuerdas') {
+      const keys = Object.keys(DEDOS_AIRE), orden = rondasDe(o.rnd, keys, o.cuantas || 8), p = pregunta(DEDOS_AIRE, true);
+      return mastilUna(cont, o, { titulo: 'Toca la cuerda', marcas: DEDOS_AIRE, kmax: 5, porCuerda: true, preguntas: orden.map(p), ejemplo: p(otra(mezclar(o.rnd, keys), orden[0])) });
+    }
+    if (modo === 'tercera') {
+      /* la lección empieza en la cuerda Mi: la primera mitad de las preguntas es de esa cuerda; después, de las cuatro */
+      const keys = Object.keys(DEDOS_TERCERA), deMi = keys.filter(k => k.startsWith('mi-')), n = o.cuantas || 10;
+      const primeras = rondasDe(o.rnd, deMi, Math.ceil(n / 2));
+      let resto = rondasDe(o.rnd, keys, n - primeras.length + 1);
+      resto = resto[0] === primeras[primeras.length - 1] ? resto.slice(1) : resto.slice(0, -1);
+      const p = pregunta(DEDOS_TERCERA);
+      return mastilUna(cont, o, { titulo: 'Toca en tercera posición', marcas: DEDOS_TERCERA, suaves: SUAVES_PRIMERA, kmax: 10, preguntas: primeras.concat(resto).map(p), ejemplo: p(otra(mezclar(o.rnd, deMi), primeras[0])) });
+    }
+    if (modo === 'notas') {
+      /* leer en el pentagrama y tocar: las notas de primera posición que ya conoce, con sus sostenidos (vale cualquier
+         lugar donde suene esa nota: Re central es la cuerda Re al aire o el dedo 4 en la cuerda Sol) */
+      const marcas = dedosHasta(s), porMidi = {};
+      Object.keys(marcas).sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1])).forEach(key => { const [c, k] = key.split('-'), m = H.AIRE_MIDI[c] + Number(k); (porMidi[m] = porMidi[m] || []).push(key); });
+      const p = pregunta(marcas), una = m => Object.assign(p(porMidi[m][0]), { valen: porMidi[m] });
+      const alteradas = Object.keys(porMidi).filter(m => /[♯♭]/.test(p(porMidi[m][0]).nombre)), naturales = Object.keys(porMidi).filter(m => alteradas.indexOf(m) < 0);
+      const n = o.cuantas || 10, a = mezclar(o.rnd, alteradas).slice(0, Math.min(3, Math.floor(n / 3))), nat = mezclar(o.rnd, naturales);
+      const lista = mezclar(o.rnd, a.concat(nat.slice(0, n - a.length)));
+      return mastilUna(cont, o, { titulo: 'Toca la nota en el violín', marcas, pentagrama: true, preguntas: lista.map(una), ejemplo: una(nat[nat.length - 1]) });
+    }
+    if (modo === 'arpegios') {
+      const esp = (L.ESPECIAL.violin[s] || L.ESPECIAL.violin[36]), d = seriesDelDia(o.rnd, esp.escalas, o.cuantas || 5);
+      return mastilSerie(cont, o, { titulo: esp.grados ? 'Toca sus 3 notas, desde la fundamental' : 'Toca sus 3 notas, desde el bajo', marcas: dedosHasta(s), series: d.series.map(serieDe), ejemplo: serieDe(d.ejemplo) });
+    }
+    const keys = Object.keys(DEDOS_DO), orden = rondasDe(o.rnd, keys, o.cuantas || 10), p = pregunta(DEDOS_DO);
+    return mastilUna(cont, o, { titulo: 'Toca en el violín', marcas: DEDOS_DO, kmax: 5, preguntas: orden.map(p), ejemplo: p(otra(mezclar(o.rnd, keys), orden[0])) });
+  }
+  /* «Toca en el violín»: con lo que termina la hoja del alumno de violín desde el libro 2 (en el libro 1 el violín se
+     practica en sus lecciones 1 y 1.5; la dueña, 16-dic-2026). Lo mismo que pide el último ejercicio de la hoja de papel y
+     el violín virtual del sitio en esa lección: una escala (30, 31, 43 y 44), los arpegios de las triadas (34 y 35) o, en
+     las demás, 3 notas por su nombre entre las que ya conoce, con más peso para las nuevas. Devuelve null si no hay ronda. */
+  function rondaViolin(o) {
+    const H = window.Hoja, s = Math.floor(o.semana);
+    if (o.ins !== 'violin' || s < 7 || o.sinMastil) return null;
+    o = Object.assign({}, o, { rnd: azarCon(semillaDe('toca|' + o.semillaNum)) });
+    const esp = L.ESPECIAL.violin[s], marcas = dedosHasta(s);
+    if (esp && esp.tipo === 'escala' && !esp.acordes) {
+      const d = seriesDelDia(o.rnd, esp.escalas, 1);
+      return cont => mastilSerie(cont, o, { titulo: 'Toca la escala, subiendo', marcas, series: d.series.map(serieDe), ejemplo: serieDe(d.ejemplo) });
+    }
+    if (s === 34 || s === 35) {
+      const posibles = H.arpegiosPosibles(s === 34 ? ['mayor', 'menor'] : ['aumentada', 'disminuida', 'mayor', 'menor'], s).posibles;
+      const m = mezclar(o.rnd, posibles).map(x => ({ texto: x.titulo, notas: x.c.map(p => ({ midi: p.midi, nombre: p.nom })) }));
+      if (m.length < 2) return null;
+      return cont => mastilSerie(cont, o, { titulo: 'Toca el arpegio, subiendo', marcas, series: m.slice(0, Math.min(2, m.length - 1)), ejemplo: m[m.length - 1] });
+    }
+    const lugar = key => { const [c, k] = key.split('-'), n = H.NOTAS_VIOLIN.find(x => x[0] === c && x[1] === Number(k)); return { key, nombre: n[3], cual: OCTAVA_V(H.AIRE_MIDI[c] + Number(k)), desde: n[4] }; };
+    const todos = Object.keys(marcas).map(lugar), ultima = Math.max(...todos.map(x => x.desde));
+    const porNombre = {};
+    todos.forEach(x => { const t = x.nombre + ' ' + x.cual; (porNombre[t] = porNombre[t] || { nombre: x.nombre, cual: x.cual, valen: [], nueva: false }).valen.push(x.key); if (x.desde === ultima) porNombre[t].nueva = true; });
+    const lista = Object.values(porNombre), nuevas = mezclar(o.rnd, lista.filter(x => x.nueva)).slice(0, 2);
+    const elegidas = mezclar(o.rnd, nuevas.concat(mezclar(o.rnd, lista.filter(x => nuevas.indexOf(x) < 0)).slice(0, 3 - nuevas.length)));
+    return cont => mastilUna(cont, o, { titulo: 'Toca en el violín', marcas, preguntas: elegidas });
   }
 
   /* ---------- 5. La hoja de práctica de la lección, resuelta en la pantalla ---------- */
@@ -714,7 +1049,7 @@ window.Actividades = (function () {
     const revisar = puff('✓ Revisar', 'grande');
     const acciones = el('div', { class: 'hoja-acciones' }, revisar);
     cont.append(consigna('Resuelve tu hoja'), scroll, acciones);
-    window.Hoja.armar(papel, o.semana, o.ins, o.semillaNum);
+    window.Hoja.armar(papel, o.semana, o.ins, o.semillaNum, o.clave);
     /* Al revisar, lo que está bien queda fijo y solo se corrige lo que salió en rojo. Si vuelve a equivocarse,
        aparecen las respuestas de lo que falta. Cuenta lo que estuvo bien la primera vez. */
     return new Promise(listo => {
@@ -761,10 +1096,45 @@ window.Actividades = (function () {
   const esLista = c => c.el.tagName === 'SELECT';
   const buenaDe = c => esLista(c) ? c.solucion : c.muestra;
   /* las opciones de una casilla: la buena y hasta 3 que el motor de la hoja da por malas (así nunca sale otra buena) */
+  /* 23-dic-2026, la dueña: «encontré varios ejercicios de ritmo… las 4 opciones no tenían las sílabas correspondientes».
+     Dos fallas: (1) las fichas que sobran salían de todas las casillas «largas» de la hoja, y en las lecciones 19 y 49 se
+     mezclaban respuestas de números («1, 2 y 4») con las sílabas; ahora el montón es por tipo de casilla (clase + nombre);
+     (2) las sílabas se cambiaban de a pedazos y salían ritmos que no existen («ti-ti di», «ta-ka ta-i ti») o que no llenan el
+     compás («ta ta-a» en 4/4). Ahora cada opción es un ritmo entero hecho con las figuras de la hoja y con los mismos pulsos. */
+  const claveCampo = c => c.el.className + '|' + (c.el.getAttribute('aria-label') || '');
+  const esSilabas = c => c.el.getAttribute('aria-label') === 'Sílabas';
+  function partirRitmo(txt, celdas) {   // «ta di-mi ti-ti» → [celda, celda] (o null si no se puede leer con esas figuras)
+    const t = String(txt).split(' '), cs = celdas.map(x => ({ x, t: x.s.split(' ') })), memo = {};
+    const ir = i => {
+      if (i === t.length) return [];
+      if (i in memo) return memo[i];
+      for (const c of cs) if (c.t.every((w, k) => t[i + k] === w)) { const r = ir(i + c.t.length); if (r) return (memo[i] = [c.x].concat(r)); }
+      return (memo[i] = null);
+    };
+    return ir(0);
+  }
+  const pulsosDe = cs => cs.reduce((a, x) => a + x.p, 0);
+  function opcionesSilabas(c, pool, rnd, celdas, prueba, malas) {
+    const partes = partirRitmo(c.muestra, celdas);
+    if (!partes) return false;
+    const total = pulsosDe(partes), igual = cs => !!cs && Math.abs(pulsosDe(cs) - total) < 1e-6;
+    mezclar(rnd, pool).forEach(v => malas.size < 3 && igual(partirRitmo(v, celdas)) && prueba(v));   // otros ritmos de la misma hoja
+    for (let k = 0; k < 30 && malas.size < 3; k++) {   // el mismo ritmo con una figura cambiada por otra que dura lo mismo
+      const v = partes.slice(), j = Math.floor(rnd() * v.length), otras = celdas.filter(x => x.p === v[j].p && x.s !== v[j].s);
+      if (otras.length) { v[j] = uno(rnd, otras); prueba(v.map(x => x.s).join(' ')); }
+    }
+    for (let k = 0; k < 30 && malas.size < 3; k++) {   // un ritmo nuevo con los mismos pulsos
+      let r = total; const v = [];
+      while (r > 1e-6) { const caben = celdas.filter(x => x.p <= r + 1e-6); if (!caben.length) break; const x = uno(rnd, caben); v.push(x); r -= x.p; }
+      if (r < 1e-6) prueba(v.map(x => x.s).join(' '));
+    }
+    return true;
+  }
   function opcionesDe(c, pool, rnd, celdas) {
     if (esLista(c)) return [...c.el.options].map(x => x.value).filter(Boolean);
     const buena = c.muestra, malas = new Set();
     const prueba = v => { v = String(v); if (v && v !== buena && !malas.has(v) && !c.ok(v)) malas.add(v); };
+    if (esSilabas(c) && celdas && opcionesSilabas(c, pool || [], rnd, celdas, prueba, malas)) return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
     mezclar(rnd, pool).forEach(v => malas.size < 3 && prueba(v));
     const clase = c.el.className || '';
     if (/nota/.test(clase) && malas.size < 3) { const i = NATURALES.findIndex(x => String(buena).startsWith(x)); [1, -1, 2, -2, 3].forEach(d => malas.size < 3 && prueba(NATURALES[(i + d + 7) % 7])); }
@@ -778,9 +1148,9 @@ window.Actividades = (function () {
     return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
   }
   async function sueltas(cont, o) {
-    const rnd = o.rnd, piezas = window.Hoja.piezas(o.semana, o.ins, o.semillaNum);
+    const rnd = o.rnd, piezas = window.Hoja.piezas(o.semana, o.ins, o.semillaNum, o.clave);
     const pool = {};   // las respuestas de toda la hoja, por tipo de casilla: de ahí salen las fichas que sobran
-    piezas.forEach(p => p.items.forEach(it => it.campos.forEach(c => { if (!esLista(c)) (pool[c.el.className] = pool[c.el.className] || new Set()).add(c.muestra); })));
+    piezas.forEach(p => p.items.forEach(it => it.campos.forEach(c => { if (!esLista(c)) (pool[claveCampo(c)] = pool[claveCampo(c)] || new Set()).add(c.muestra); })));
     /* sin ejemplo (la dueña, 8-dic: «para este tipo de preguntas no necesitamos el ejemplo, es muy intuitivo»).
        15-dic-2026: los ítems se reparten por turnos (uno de cada ejercicio, después el segundo…, hasta 3 por ejercicio y 10
        en total) y quedan en el orden de la hoja. Antes se tomaban 3 del primero, 3 del segundo… y en las hojas con muchos
@@ -820,7 +1190,7 @@ window.Actividades = (function () {
     /* una casilla: se toca la respuesta y se corrige al momento */
     function una(q, i, comoEjemplo) {
       const { cara, botones, it } = montar(q, i, comoEjemplo), c = q.it.campos[0];
-      const ops = q.ops || (q.ops = opcionesDe(c, [...(pool[c.el.className] || [])], rnd, q.sec.celdas));
+      const ops = q.ops || (q.ops = opcionesDe(c, [...(pool[claveCampo(c)] || [])], rnd, q.sec.celdas));
       const buena = buenaDe(c);
       /* la casilla sola se esconde; si va dentro de una serie («Do · __ · Mi»), queda la serie con un hueco
          (8-dic: la dueña vio el cuadro vacío, porque se escondía la serie entera, y no supo qué poner) */
@@ -834,7 +1204,15 @@ window.Actividades = (function () {
       } else if (resp) resp.hidden = true;
       /* las sílabas van en palabras, sin dibujar las figuras (la dueña, 8-dic: dibujadas «se vuelve muy fácil»: se comparan dibujos) */
       const bs = ops.map(v => puff('', 'papel', () => elegir(v)));
-      bs.forEach((b, k) => { b.dataset.v = ops[k]; b.querySelector('.cara').textContent = ops[k]; });
+      /* 23-dic-2026: cada figura con sus sílabas queda junta en una línea («ta di-mi», «ta-ka di»): antes se cortaba
+         «ta-ka / di» y costaba leer el ritmo */
+      const grupos = v => esSilabas(c) && q.sec.celdas && partirRitmo(v, q.sec.celdas);
+      bs.forEach((b, k) => {
+        b.dataset.v = ops[k];
+        const g = grupos(ops[k]), cara = b.querySelector('.cara');
+        if (g) cara.replaceChildren(el('span', {}, g.flatMap((x, j) => (j ? [' '] : []).concat(el('span', { class: 'grupo-silabas', text: x.s })))));   // un solo hijo: .cara es flex
+        else cara.textContent = ops[k];
+      });
       botones.replaceChildren(...bs);
       let fin;
       const hecho = new Promise(r => { fin = r; });
@@ -863,7 +1241,7 @@ window.Actividades = (function () {
         const s = [];
         q.it.campos.forEach(c => { if (esLista(c)) s.push(...opcionesDe(c)); else s.push(c.muestra); });
         const otra = q.it.campos.find(c => !esLista(c));
-        const extra = otra ? opcionesDe(otra, [...(pool[otra.el.className] || [])], rnd, q.sec.celdas).filter(v => !s.includes(v)).slice(0, 2) : [];
+        const extra = otra ? opcionesDe(otra, [...(pool[claveCampo(otra)] || [])], rnd, q.sec.celdas).filter(v => !s.includes(v)).slice(0, 2) : [];
         q.banco = mezclar(rnd, [...new Set(s.concat(extra))]);
       }
       const activo = () => huecos.forEach((h, k) => h.classList.toggle('activo', k === puestos.length));
@@ -1012,19 +1390,35 @@ window.Actividades = (function () {
   }
 
   /* ---------- El plan de hoy: la actividad de la lección, la hoja, la voz y un repaso ---------- */
-  const ICONOS = { notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
-  function tipoDe(app) { return /^oido/.test(app) ? 'oido' : /^armaduras/.test(app) ? 'armadura' : /^circulo/.test(app) ? 'circulo' : /^acordes/.test(app) ? 'acordes' : /^modos/.test(app) ? 'modos' : app === 'notas' ? 'notas' : 'ritmo'; }
-  function correr(tipo, cont, o) { return ({ notas, oido, armadura, circulo, acordes, modos, palabras })[tipo] ? ({ notas, oido, armadura, circulo, acordes, modos, palabras })[tipo](cont, o) : ritmo(cont, o); }
+  const ICONOS = { notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', mastil: '🎻', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
+  function tipoDe(app) { return /^violin/.test(app) ? 'mastil' : /^oido/.test(app) ? 'oido' : /^armaduras/.test(app) ? 'armadura' : /^circulo/.test(app) ? 'circulo' : /^acordes/.test(app) ? 'acordes' : /^modos/.test(app) ? 'modos' : app === 'notas' ? 'notas' : 'ritmo'; }
+  function correr(tipo, cont, o) { const A = { notas, oido, armadura, circulo, acordes, modos, palabras, mastil }; return A[tipo] ? A[tipo](cont, o) : ritmo(cont, o); }
+  /* la hoja del día: en preguntas sueltas (o entera, con ?sueltas=0 o si no salió ninguna suelta) y, en violín desde el
+     libro 2, la ronda «Toca en el violín», que cuenta junto con la hoja */
+  async function hojaDelDia(cont, o) {
+    const r = SUELTAS ? await sueltas(cont, o) : null;
+    if (!r) return hoja(cont, o);
+    const toca = rondaViolin(o);
+    if (!toca) return r;
+    cont.replaceChildren(); S.callar();
+    const v = await toca(cont);
+    return { aciertos: r.aciertos + v.aciertos, intentos: r.intentos + v.intentos };
+  }
   function plan(estado) {
-    const l = estado.leccion, ins = estado.instrumento;
+    const l = estado.leccion, ins = estado.instrumento === 'violin' ? 'violin' : 'piano';
     const semillaNum = semillaDe(estado.alumno + '|' + estado.hoy + '|' + l.semana);
     const rnd = azarCon(semillaNum);
-    const base = { semana: l.semana, ins, rnd, semillaNum, app: l.app, etapa: l.etapa };
+    /* 22-dic-2026 (cada instrumento sigue su libro): una lección propia de un libro (violín 1.5, 27.5 y 51.5; aumentados y
+       disminuidos, la 29.5 de los dos) va ENTRE dos semanas de la guía. Los motores reciben la semana entera (29: lo que el
+       alumno sabe hasta ahí) y la hoja, la clave de la lección ('4-3' = etapa y número en su libro). */
+    const s = Math.floor(l.semana), clave = l.propia ? l.etapa + '-' + l.numero : '';
     const tipo = tipoDe(l.app);
+    const base = { semana: s, ins, rnd, semillaNum, app: l.app, etapa: l.etapa, clave, sinMastil: tipo === 'mastil' };
     const lista = [{ tipo, icono: ICONOS[tipo], correr: cont => correr(tipo, cont, base) }];
     // piano, lecciones de intervalos: primero en el teclado (se ven los semitonos) y después de oído
     if (ins === 'piano' && INTERVALOS_TECLADO[l.semana]) lista.unshift({ tipo: 'teclado', icono: ICONOS.teclado, correr: cont => teclado(cont, base) });
-    if (window.Hoja.tieneHoja(l.semana)) lista.push({ tipo: 'hoja', icono: ICONOS.hoja, correr: cont => SUELTAS ? sueltas(cont, base).then(r => r || hoja(cont, base)) : hoja(cont, base) });
+    const conHoja = !l.sinHoja && (l.propia ? window.Hoja.propia(ins, clave) : window.Hoja.tieneHoja(s));
+    if (conHoja) lista.push({ tipo: 'hoja', icono: ICONOS.hoja, correr: cont => hojaDelDia(cont, base) });
     // palabras de música, un día sí y otro no, con las palabras hasta su etapa (pedido de la dueña, 29-oct)
     if (l.semana > 6 && rnd() < .5) lista.push({ tipo: 'palabras', icono: ICONOS.palabras, correr: cont => palabras(cont, base) });
     if (l.semana >= 8 && hayVoz()) {
@@ -1032,15 +1426,19 @@ window.Actividades = (function () {
       if (window.Voz && window.Voz.soportado()) window.Voz.preparar().catch(() => { });   // se va bajando mientras hace las otras actividades
     }
     if (l.semana > 1) {
-      /* los temas complejos (intervalos, armaduras, relativas y el círculo) se repasan más: valen 3 veces (pedido de la dueña) */
-      const COMPLEJOS = /^(oido:intervalos|armaduras|circulo|acordes|modos|oido:mayorMenor|oido:triadas)/;
-      const anteriores = [].concat(...estado.camino.filter(c => c.semana < l.semana).map(c => COMPLEJOS.test(c.app || '') ? [c.semana, c.semana, c.semana] : [c.semana]));
-      const s = uno(rnd, anteriores);
-      const appRepaso = (estado.camino.find(c => c.semana === s) || {}).app || 'ritmo';
-      const t = tipoDe(appRepaso);
-      lista.push({ tipo: 'repaso', icono: ICONOS.repaso, correr: cont => correr(t, cont, Object.assign({}, base, { semana: s, app: appRepaso, cuantas: 5 })) });
+      /* los temas complejos (intervalos, armaduras, relativas, el círculo y, en violín, los acordes nota por nota) se repasan
+         más: valen 3 veces (pedido de la dueña) */
+      const COMPLEJOS = /^(oido:intervalos|armaduras|circulo|acordes|modos|oido:mayorMenor|oido:triadas|violin:arpegios)/;
+      const anteriores = [].concat(...estado.camino.filter(c => c.semana < l.semana).map(c => COMPLEJOS.test(c.app || '') ? [c, c, c] : [c]));
+      const c = uno(rnd, anteriores);
+      if (c) {
+        const appRepaso = c.app || 'ritmo', t = tipoDe(appRepaso);
+        lista.push({ tipo: 'repaso', icono: ICONOS.repaso, correr: cont => correr(t, cont, Object.assign({}, base, { semana: Math.floor(c.semana), app: appRepaso, cuantas: 5, clave: '', sinMastil: t === 'mastil' })) });
+      }
     }
     return lista;
   }
-  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar };
+  /* VIOLIN: las tablas del mástil, para herramientas/probar_violin.js (las compara con las del violín virtual del sitio) */
+  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar,
+    VIOLIN: { DEDOS_AIRE, DEDOS_DO, DEDOS_TERCERA, SUAVES_PRIMERA, dedosHasta, serieDe, nombreLugar, OCTAVA_V, modoDeDedo } };
 })();

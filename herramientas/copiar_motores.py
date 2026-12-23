@@ -33,6 +33,12 @@ DESTINO.mkdir(parents=True, exist_ok=True)
 # 1. Hoja de práctica: de la guía hasta tieneHoja (sin la página que la arma e imprime)
 h = lineas('hojas.html')
 codigo = entre(h, '/* ---------- La guía (semana', 'const tieneHoja', incluir_hasta=True)
+# 22-dic-2026 (el violín entra al bosque): las hojas de las lecciones propias de cada libro (PROPIAS: «Aumentados y
+# disminuidos» en los dos; el vibrato y la tercera posición en violín), que en el sitio van después, con el código de la página
+codigo += '\n' + entre(h, 'function aumentadosDisminuidos', 'const insRutaHoja')
+# el dibujo del mástil: en el sitio está en /images; aquí, con lo demás del violín (assets/violin)
+assert codigo.count("'/images/violin-mastil-h.webp'") == 1
+codigo = codigo.replace("'/images/violin-mastil-h.webp'", "'assets/violin/mastil-h.webp'")
 # 15-dic-2026 (la dueña: «lo anterior sigue sonando y se mezcla todo»): el 🔊 de «Lee la melodía» tiene su propio audio. En
 # la app, empezar la melodía calla lo demás (Sonido.callar), y Sonido.callar (otra pregunta, otra actividad, salir) la
 # apaga con un fundido corto: cada melodía va por su propio volumen (sesionHoja), que se baja a 0 en 30 ms.
@@ -69,9 +75,19 @@ function leyenda(celdas, compas) {
 }
 /* La hoja de una lección dentro de la app: las mismas preguntas, con la semilla del día. Para no adivinar (pedido de la
    dueña), cada ejercicio trae su primer ítem resuelto como ejemplo, y los de ritmo, las figuras con su nombre y sus pulsos. */
-function armar(contenedor, s, ins, semillaDelDia) {
+/* 22-dic-2026: `clave` ('4-3' = etapa y lección en su libro) pide la hoja de una lección propia del libro de ese instrumento
+   (PROPIAS), que no está en la guía común; sin clave, la de la semana. */
+const propia = (ins, clave) => !!(clave && PROPIAS[ins] && PROPIAS[ins][clave]);
+function seccionesDe(s, ins, clave) {
+  const p = propia(ins, clave) ? PROPIAS[ins][clave] : null;
+  LISTA_OCTAVAS = ['grave', 'central', 'agudo'].concat(p && p.sobreagudo ? ['sobreagudo'] : []);
+  if (!p) return ejerciciosDe(s, ins);
+  OCTAVAS = ins === 'violin'; UNA_LINEA = false;
+  return p.ejercicios();
+}
+function armar(contenedor, s, ins, semillaDelDia, clave) {
   campos = []; idCampo = 0; semilla = semillaDelDia;
-  const secciones = ejerciciosDe(s, ins);
+  const secciones = seccionesDe(s, ins, clave);
   contenedor.replaceChildren(...secciones);
   secciones.forEach(sec => {
     if (sec._celdas) sec.insertBefore(leyenda(sec._celdas, sec._compas), sec.querySelector('.items'));
@@ -109,9 +125,9 @@ function soluciones() {
 }
 /* 8-dic-2026 (las preguntas sueltas del bosque, idea de la dueña): las mismas preguntas de la hoja, sin armarla. Cada
    ejercicio con su título, su consigna, sus figuras (ritmo) y sus ítems; cada ítem con su nodo y sus campos. */
-function piezas(s, ins, semillaDelDia) {
+function piezas(s, ins, semillaDelDia, clave) {
   campos = []; idCampo = 0; semilla = semillaDelDia;
-  const secciones = ejerciciosDe(s, ins), todos = campos.slice();
+  const secciones = seccionesDe(s, ins, clave), todos = campos.slice();
   return secciones.map(sec => {
     const h3 = sec.querySelector('h3'), p = sec.querySelector('p.consigna');
     return { titulo: h3 ? String(h3.childNodes[0] ? h3.childNodes[0].textContent : h3.textContent).trim() : '', consigna: p ? p.textContent : '',
@@ -120,7 +136,9 @@ function piezas(s, ins, semillaDelDia) {
 }
 /* y el dibujo de una figura (o grupo) de ritmo, como en el cuadro «Las figuras de esta hoja» */
 const dibujarCelda = (div, c) => ritmoEn(div, c.f, null, 46 + 30 * c.f.length);
-return { GUIA, armar, revisar, fijarBien, soluciones, tieneHoja, SIN_HOJA, piezas, dibujarCelda };
+/* y lo del violín, para la actividad del mástil (js/actividades.js): dónde está cada nota y el dibujo que se toca */
+return { GUIA, armar, revisar, fijarBien, soluciones, tieneHoja, SIN_HOJA, piezas, dibujarCelda, propia,
+  NOTAS_VIOLIN, AIRE_MIDI, CUERDA_NOMBRE, mastilTocable, arpegiosPosibles };
 })();
 """)
 
@@ -199,8 +217,11 @@ le = lineas('leccion.js')
 codigo = entre(le, '  /* [tema, meta] de cada semana */', '  function ritmoDe(s)', incluir_hasta=True)
 escribir('leccion.js', AVISO.format('leccion.js') + """window.Leccion = (function () {
 'use strict';
+  var propia = null;   /* en el sitio, la lección propia del libro de violín que se abrió con ?vl=; aquí las notas salen de la semana */
 """ + codigo + """
-  return { GUIA, notasPiano, notasViolin, ritmoDe, NOMBRE };
+  /* ESPECIAL (22-dic-2026): las lecciones que no son «lee esta nota»; el mástil del bosque toma de aquí los acordes de
+     las lecciones 36 y 37 del violín, para pedir los mismos que el violín virtual del sitio */
+  return { GUIA, notasPiano, notasViolin, ritmoDe, NOMBRE, ESPECIAL };
 })();
 """)
 
@@ -225,3 +246,7 @@ datos('modos.html', 'const MODOS_G = ', 'modos.js', ('Modos', ['MODOS_G', 'BLANC
 
 # 8. Palabras de música: el archivo entero (lo genera Libro_Sprinkloud/herramientas/palabras.js)
 escribir('palabras.js', AVISO.format('palabras-datos.js') + (SITIO / 'palabras-datos.js').read_text(encoding='utf-8'))
+
+# 9. Escalas y acordes nota por nota (22-dic-2026): el archivo entero. Lo usa el mástil del violín para los arpegios de
+#    las lecciones 36 y 37 (armar, titulo y corregir)
+escribir('escalas.js', AVISO.format('escalas.js') + (SITIO / 'escalas.js').read_text(encoding='utf-8'))

@@ -40,7 +40,7 @@ const CELLS = [
 const SILABAS = {
   pan:"ta", luna:"ti-ti", choco:"ta-ka-di-mi", gran:"ta di-mi", cama:"ta-ka di", vali:"ta-ka mi", blan:"ta mi", ques:"ta-ka",
   musi:"ta-ki-da", y:"ti", lee:"ta-i", bla2:"ta-a", bla3:"ta-a-a", red:"ta-a-a-a",
-  s16:"sh", s8:"sh", s4:"sh", s2:"sh-sh", ct:"sh ti", pc:"ti sh",
+  s16:"sh", s8:"sh", s4:"sh", s2:"sh-sh", ct:"sh di", pc:"ti sh",   /* 22-dic-2026: «sh di», como el libro 3 (la dueña) */
   tres8:"ta-ki-da", negp6:"ta", neg8:"ta da", och4:"ta ki", blap6:"ta-a", s4p6:"sh", s8n6:"sh ki"
 };
 const silaba = c => '<span class="sil">' + (SILABAS[c.id] || "") + '</span>';
