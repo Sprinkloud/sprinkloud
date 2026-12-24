@@ -366,7 +366,6 @@
       : sinEnergia ? '¡Se acabó tu energía! Vuelve mañana ⚡'
       : j.hoy.terminada ? '¡Ya practicaste hoy! 🌙'   // 2-dic-2026: «Practicar más» también cuenta para pasar de lección
       : (primerNombre(estado.alumno) ? '¡Hola, ' + primerNombre(estado.alumno) + '!' : '¡Hola!');   // 26-nov-2026: solo el nombre
-    const mapa = tapiz(saludo);
     const practicar = puff(icono(sinEnergia ? 'energia' : j.hoy.terminada ? 'estrella' : 'jugar'), 'grande ' + (j.hoy.terminada || sinEnergia ? '' : 'ocre respira'),
       () => lb && lb.completa ? club('completa') : practicar_(estado.leccion.semana));
     practicar.setAttribute('aria-label', j.hoy.terminada ? 'Practicar más' : 'Practicar');
@@ -380,7 +379,10 @@
       conNombre(puff(icono('tienda'), 'rosa', () => tienda()), 'Tienda'),
       conNombre(puff(icono('biblioteca'), 'cielo', () => logros()), 'Biblioteca'));
     const reporte = el('button', { class: 'enlace-texto reportar', type: 'button', text: '💬 Reportar un error o reclamo', onclick: () => { S.toque(); reportar({ pantalla: 'camino' }); } });
-    llenar(p, fichas(), window.Avisos.cajaFijar(), mapa, nav, reporte);   // 16-dic-2026: el cuadro para fijar la app
+    /* 23-dic-2026, la dueña: «que todos los botones estén dentro del tapiz para que no parezca algo sobrepuesto, sino que
+       todo se vea muy profesional y con buen terminado». Las fichas van arriba y la barra abajo, dentro de la costura. */
+    const mapa = tapiz(saludo, fichas(), el('div', { class: 'tapiz-abajo tapiz-hud' }, nav, reporte));
+    llenar(p, window.Avisos.cajaFijar(), mapa);   // 16-dic-2026: el cuadro para fijar la app
     ir('camino');
     mapa.empezar();   // ya en pantalla: mide el tapiz y lo dibuja (y da el paso animado si viene de lograr una práctica)
   }
@@ -414,7 +416,17 @@
   /* 23-dic-2026 (tarde), la dueña: «el tapiz que ahora usamos… no me gusta porque las imágenes no van con nuestro estilo,
      te dejé 2 nuevas… una para primavera y otra para invierno». Las dos tienen el mismo sendero (864 × 1152, una sola
      medida: Gemini no da más). Las de la mañana (nieve, sol) quedan para comparar con ?escena=nieve|sol. */
+  /* 23-dic-2026 (noche), la dueña: el mapa «estilo watercolor, pintado a mano, cozy classic book, super cute como la imagen
+     del bosque base», como el mapa de un juego que sube en curvas. Gemini (Libro_Sprinkloud, etapa 28) pintó dos y ella
+     eligió la B («ponle el B para no complicarnos»): mapa-primavera (756 × 1344, vista de pájaro, el sendero cruza un
+     puentecito) y mapa-invierno (la misma con nieve, mismo sendero). «centro»: qué parte del ancho del dibujo queda en el
+     medio de la pantalla. «sinPinos»: el mapa ya trae sus árboles; los pinos de la cinta tapaban sus cositas. */
+  const CAMINO_MAPA = [[100, 48], [95, 48], [90, 52], [85, 50], [80, 46], [77, 42], [75, 38], [72, 34.5], [69, 38], [66, 46], [63, 55],
+    [60, 61], [57, 63.5], [54, 63], [51, 59], [48.5, 54], [46.5, 46], [44.5, 37], [42, 30], [39.5, 27.5], [37, 30], [35, 36], [33, 44],
+    [31, 51], [29, 55], [27, 54.5], [25, 51.5], [23, 48], [21, 46], [19.5, 46]];
   const ESCENAS_TAPIZ = {
+    mapa: { img: 'assets/tapiz/mapa-primavera', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA },
+    'mapa-invierno': { img: 'assets/tapiz/mapa-invierno', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA },
     invierno: { img: 'assets/tapiz/sendero-invierno', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
       camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
     primavera: { img: 'assets/tapiz/sendero-primavera', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
@@ -424,7 +436,7 @@
     sol: { img: 'assets/tapiz/sendero-sol', ancho: 1536, alto: 1024,
       camino: [[100, 50], [94, 53], [88, 57], [82, 57.5], [78, 57], [74, 59], [70, 62], [66, 61], [62, 63], [58, 65], [56, 65.5]] }
   };
-  const ESCENA_TAPIZ = ESCENAS_TAPIZ[(location.search.match(/[?&]escena=(\w+)/) || [])[1]] || ESCENAS_TAPIZ[NAVIDAD ? 'invierno' : 'primavera'];
+  const ESCENA_TAPIZ = ESCENAS_TAPIZ[(location.search.match(/[?&]escena=([\w-]+)/) || [])[1]] || ESCENAS_TAPIZ[NAVIDAD ? 'mapa-invierno' : 'mapa'];   // 23-dic-2026: el mapa B (la dueña: «pon el B»)
   let sinEscena = false;   // el dibujo no cargó: el tapiz de antes
   const centroCamino = (esc, yPct) => {   // el centro del caminito (en % del ancho) a ese alto del dibujo
     const c = esc.camino;
@@ -443,7 +455,7 @@
     return pasos;
   }
 
-  function tapiz(saludo) {
+  function tapiz(saludo, barra, abajo) {
     const pasos = pasosDelCamino(), ultimo = pasos.length - 1;
     let hoy = pasos.findIndex(p => p.tipo === 'actual');
     if (hoy < 0) { hoy = 0; pasos.forEach((p, i) => { if (p.tipo === 'hecho') hoy = i; }); }   // terminó la guía (o la versión libre)
@@ -455,8 +467,10 @@
     const volver = el('button', { class: 'tapiz-volver' + (NAVIDAD ? ' navidad' : ''), type: 'button', 'aria-label': 'Volver a mi lección', title: 'Volver a mi lección', hidden: true,
       onclick: () => { S.toque(); irA(hoy, Math.min(700, 300 + Math.abs(hoy - pos) * 14), CURVA_SALIDA); } });
     const cielo = el('div', { class: 'tapiz-cielo' }), fondo = el('div', { class: 'tapiz-fondo', 'aria-hidden': 'true' }), mundo = el('div', { class: 'tapiz-mundo' });
+    /* arriba, las fichas y el nombre de la etapa; abajo (abajo), la barra de botones: todo dentro del tapiz (23-dic-2026) */
+    const arriba = el('div', { class: 'tapiz-arriba tapiz-hud' }, barra, el('div', { class: 'zona tapiz-cabeza' }, ant, titulo, sig));
     const caja = el('div', { class: 'tapiz', role: 'region', 'aria-label': 'Camino de lecciones', tabindex: '-1' },
-      cielo, fondo, el('div', { class: 'tapiz-trama', 'aria-hidden': 'true' }), mundo, el('div', { class: 'zona tapiz-cabeza' }, ant, titulo, sig), volver);
+      cielo, fondo, el('div', { class: 'tapiz-trama', 'aria-hidden': 'true' }), mundo, arriba, abajo, volver);
     const osito = el('div', { class: 'obj osito-camino', 'aria-hidden': 'true' }, ositoVestido(estado.juego.puesto || {}));
     /* el osito saluda al entrar (23-dic-2026): la burbujita sale, se queda un momento y se va. El texto también queda en la
        región del tapiz para los lectores de pantalla. */
@@ -470,12 +484,21 @@
     function medir() {
       const W = caja.clientWidth, H = caja.clientHeight;
       if (!W || !H) return false;
-      const D = Math.round(Math.max(48, Math.min(70, H * 0.2)));
-      geo = { W, H, D, cx: W / 2, hy: Math.round(H * 0.3), by: H - D * 0.62 - 10, A: Math.min(W * 0.2, 92), R: R_TAPIZ };
+      /* las barras de arriba y de abajo van dentro del tapiz (23-dic-2026): los botones del camino viven entre las dos */
+      const arr = arriba.offsetTop + arriba.offsetHeight, aba = abajo ? abajo.offsetHeight : 0;
+      caja.style.setProperty('--abajo', aba + 'px');
+      const D = Math.round(Math.max(48, Math.min(70, (H - arr - aba) * 0.2)));
+      geo = { W, H, D, cx: W / 2, hy: Math.round(arr + (H - arr - aba) * 0.12), by: H - aba - D * 0.62 - 8, A: Math.min(W * 0.2, 92), R: R_TAPIZ };
       if (!sinEscena) {
         // el dibujo cubre el tapiz, apoyado abajo y centrado en el caminito; el horizonte es donde el caminito se pierde
-        const e = ESCENA_TAPIZ, k = Math.max(W / e.ancho, H / e.alto), iw = e.ancho * k, ih = e.alto * k;
-        const il = Math.max(W - iw, Math.min(0, W / 2 - iw * 0.56)), it = H - ih;
+        const e = ESCENA_TAPIZ, hz = e.camino[e.camino.length - 1][0] / 100;
+        let k = Math.max(W / e.ancho, H / e.alto);
+        /* el mapa (alto y angosto): el horizonte siempre a la vista, debajo de la barra de arriba. En una pantalla ancha
+           (computadora) el dibujo queda centrado, y a los lados el mismo dibujo desenfocado (.tapiz-relleno) */
+        if (e.centro) k = Math.min(k, (H - arr * 0.85) / (e.alto * (1 - hz)));
+        const iw = e.ancho * k, ih = e.alto * k;
+        const il = iw < W ? (W - iw) / 2 : Math.max(W - iw, Math.min(0, W / 2 - iw * (e.centro || 0.56))), it = H - ih;
+        caja.classList.toggle('angosta', iw < W - 1);
         geo.esc = { il, it, iw, ih, medio: iw * 0.13 };   // medio: medio caminito adelante, en px
         geo.hy = it + ih * e.camino[e.camino.length - 1][0] / 100;
         /* 23-dic-2026 (la dueña: «que los círculos esponjosos no queden tan apretados uno encima de otro»): el sendero pintado
@@ -484,10 +507,11 @@
         const L = geo.by - geo.hy, g = D * 1.25 / 2;
         geo.R = Math.max(0.6, Math.min(R_TAPIZ, (L - g) / (L + g)));
         caja.classList.add('con-escena');
-        let img = fondo.querySelector('img');
+        let img = fondo.querySelector('img.tapiz-dibujo');
         if (!img) {
           fondo.innerHTML = '';
-          img = el('img', { alt: '', decoding: 'async' });
+          if (e.centro) fondo.append(el('img', { class: 'tapiz-relleno', alt: '', decoding: 'async', src: e.img + '.webp' }));
+          img = el('img', { class: 'tapiz-dibujo', alt: '', decoding: 'async' });
           img.addEventListener('error', () => { if (sinEscena) return; sinEscena = true; caja.classList.remove('con-escena'); if (medir()) pintar(); });
           img.sizes = Math.round(iw) + 'px';   // antes que srcset, para que elija bien la primera vez
           img.srcset = e.anchos ? e.anchos.map(w => e.img + '.webp ' + w + 'w').join(', ') : e.img + '.webp 960w, ' + e.img + '@2x.webp 1536w'; img.src = e.img + '.webp';
@@ -581,6 +605,7 @@
       const tener = (clave, crear) => { let n = vivos.get(clave); if (!n) { n = crear(); vivos.set(clave, n); mundo.append(n); } quedan.add(clave); return n; };
       for (let i = Math.max(0, a); i <= Math.min(ultimo, b); i++) ubicar(tener('p' + i, () => crearPaso(i)), i - pos, 0, '-50%', 0);
       for (let k = a * 2 - 1; k <= b * 2 + 1; k++) {
+        if (geo.esc && ESCENA_TAPIZ.sinPinos) break;   // el mapa ya trae sus árboles
         if (geo.esc) {   // la escena pintada: un pino de cada lado por botón, en el pasto, nunca sobre el caminito
           const lado = (k % 2 ? 1 : -1) * (geo.esc.medio + geo.D * 0.55 + anchoPino(k) / 2 + azar(k) * geo.W * 0.2);
           ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
@@ -648,7 +673,7 @@
     /* arrastrar: hacia abajo avanza (el tapiz se jala hacia uno); al soltar, se acomoda en un botón */
     let arrastre = null, movio = false;
     caja.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.target.closest('.tapiz-cabeza, .tapiz-volver') || !geo) return;
+      if (e.button !== 0 || e.target.closest('.tapiz-hud button, .tapiz-volver') || !geo) return;
       arrastre = { id: e.pointerId, y: e.clientY, desde: pos, v: 0, uy: e.clientY, ut: performance.now() }; movio = false;
     });
     caja.addEventListener('pointermove', e => {

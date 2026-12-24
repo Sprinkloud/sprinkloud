@@ -226,6 +226,10 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .tapiz-fondo svg { display: block; }
 /* la escena pintada de la dueña (23-dic-2026): el dibujo cubre el tapiz; tapiz() le pone lugar y tamaño */
 .tapiz-fondo img { position: absolute; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+/* el mapa en una pantalla ancha (23-dic-2026): a los lados, el mismo dibujo desenfocado; el dibujo se funde en sus bordes */
+.tapiz-fondo img.tapiz-relleno { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(.85) brightness(1.06); opacity: 0; }
+.tapiz.angosta .tapiz-fondo img.tapiz-relleno { opacity: 1; }
+.tapiz.angosta .tapiz-fondo img.tapiz-dibujo { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
 .tapiz.con-escena .tapiz-trama { opacity: .28; }   /* los hilos apenas: que se vea la acuarela */
 .tapiz.con-escena .tapiz-cabeza h2 {   /* sobre la acuarela, el nombre de la etapa va en una etiqueta de papel */
   flex: 0 1 auto; margin-inline: auto; padding: 5px 16px 6px; border-radius: 999px;
@@ -267,14 +271,30 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .osito-camino .osito-vestido { height: 100%; cursor: default; }
 .osito-camino.camina .osito-vestido { animation: camina 300ms var(--ease-in-out) infinite alternate; }   /* mientras el bosque da el paso */
 @keyframes camina { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5%) rotate(2deg); } }
-.tapiz-cabeza { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; pointer-events: none; }
-.tapiz-cabeza .btn-icono { pointer-events: auto; }
+/* 23-dic-2026, la dueña: «que todos los botones estén dentro del tapiz para que no parezca algo sobrepuesto». Arriba, las
+   fichas y la etapa; abajo, la barra. Van dentro de la costura (z 5 < 6), sobre un velo de papel en el que la acuarela se
+   funde, como en el borde de una lámina pintada. */
+.tapiz-hud { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; }
+.tapiz-hud button, .tapiz-hud .ficha { pointer-events: auto; }
+.tapiz-arriba { top: 0; display: grid; gap: 4px; padding: 14px 14px 0; }
+.tapiz-arriba::before {
+  content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 78%, transparent) 0, color-mix(in srgb, var(--paper) 40%, transparent) 55%, transparent);
+}
+.tapiz-abajo { bottom: 0; padding: 30px 14px 8px; }
+.tapiz-abajo::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--paper) 62%, transparent) 34%, color-mix(in srgb, var(--paper) 90%, transparent) 72%);
+}
+.tapiz-abajo .nav { padding-top: 0; max-width: 540px; margin-inline: auto; }   /* en la computadora, del ancho del mapa */
+.tapiz-abajo .enlace-texto.reportar { margin: 2px auto 0; min-height: 34px; padding: 4px 10px; font-size: .86rem; }
+.tapiz-cabeza { pointer-events: none; }
 .tapiz-cabeza h2 { font-size: 1.2rem; text-align: center; flex: 1; text-shadow: 0 1px 0 rgba(255, 253, 248, .85), 0 0 10px rgba(255, 253, 248, .6); }
 .tapiz-cabeza h2 small { display: block; font-family: var(--f-body); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--label-ochre); }
 .tapiz-cabeza .btn-icono[disabled] { opacity: .4; cursor: default; }
 /* volver al botón de hoy: la cara del osito en un círculo */
 .tapiz-volver {
-  position: absolute; right: 14px; bottom: 14px; z-index: 7; width: 50px; height: 50px; padding: 0; border-radius: 50%;
+  position: absolute; right: 14px; bottom: calc(var(--abajo, 0px) + 6px); z-index: 7; width: 50px; height: 50px; padding: 0; border-radius: 50%;
   border: 3px solid var(--cream); box-shadow: var(--sombra-papel);
   background: var(--cream) url(../assets/ilustraciones/osito-bosque.webp) no-repeat -96px -72px / 231px 204px;
   transition: transform 140ms var(--ease-out);
@@ -813,9 +833,10 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 }
 /* 8-dic: a 320 px el 📷 de «Compartir» se iba a otra línea y el botón quedaba más alto que «Tienda» */
 .casa-acciones .puff .cara { white-space: nowrap; padding-inline: 10px; }
-@media (max-height: 640px) {
-  .tapiz { margin-top: 8px; }
-}
+/* el tapiz llena la pantalla del camino (23-dic-2026): los botones ya van adentro */
+#camino.pantalla { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+#camino .tapiz { margin-top: 0; }
+#camino > * + .tapiz { margin-top: 8px; }   /* debajo del cuadro para fijar la app */
 @media (prefers-reduced-motion: reduce) {
   .pantalla { transform: none; transition: opacity 200ms ease, visibility 0s linear 200ms; }
   .pantalla.activa { transition-delay: 0s; }
