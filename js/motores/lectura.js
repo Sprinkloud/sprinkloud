@@ -222,8 +222,14 @@
     setTimeout(evaluar, 2500);   /* por si el navegador nunca avisa que terminó */
   }
 
-  function click(t, fuerte) {
+  function click(t, fuerte, suave) {
     var o = audio.createOscillator(), g = audio.createGain();
+    if (suave) {   /* la app del bosque: mientras se dicen las notas, un tic que no tapa la voz */
+      o.frequency.value = 2400;
+      g.gain.setValueAtTime(fuerte ? .14 : .09, t); g.gain.exponentialRampToValueAtTime(.001, t + .025);
+      o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .03);
+      return;
+    }
     o.frequency.value = fuerte ? 1500 : 1000;
     g.gain.setValueAtTime(fuerte ? .5 : .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
     o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .07);
@@ -255,7 +261,7 @@
     else dlg.querySelector('.lh-escucho').textContent = '';
     for (var i = 0; i < 12; i++) {
       (function (i) {
-        click(t0 + i * pulso, i % 4 === 0);
+        click(t0 + i * pulso, i % 4 === 0, est.mic && i >= 4);
         timers.push(setTimeout(function () {
           if (i < 4) { cuenta.textContent = String(i + 1); return; }
           cuenta.textContent = '¡Di la nota!';

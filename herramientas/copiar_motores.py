@@ -178,6 +178,25 @@ reemplazos.append((
     "      nuevas();\n      if (!o.en) dlg.showModal();\n      dibujar();\n"
     "      /* la app del bosque: el micrófono se pide al abrir y queda encendido (sin botón), para que el ejercicio se haga bien */\n"
     "      if (o.microfono && Reconocedor) { var bm = dlg.querySelector('.lh-mic'); bm.hidden = true; if (!est.mic) alternarMic(bm); }\n"))
+# 24-dic-2026 (la dueña: «cuando sostenía con mi voz la nota me tomaba como correcta, y cuando la decía corta la toma como
+# equivocada»): la nota se dice justo sobre el clic, y un clic fuerte tapaba la consonante de una nota corta («do» llegaba
+# como «o»); la sostenida sobrevivía porque sigue sonando después. Con el micrófono, durante las 8 notas el clic es un tic
+# suave y cortito (25 ms, agudo, lejos de la voz); la cuenta de 4 de antes no cambia.
+reemplazos.append((
+    "  function click(t, fuerte) {\n    var o = audio.createOscillator(), g = audio.createGain();\n"
+    "    o.frequency.value = fuerte ? 1500 : 1000;\n"
+    "    g.gain.setValueAtTime(fuerte ? .5 : .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);\n"
+    "    o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .07);\n  }\n",
+    "  function click(t, fuerte, suave) {\n    var o = audio.createOscillator(), g = audio.createGain();\n"
+    "    if (suave) {   /* la app del bosque: mientras se dicen las notas, un tic que no tapa la voz */\n"
+    "      o.frequency.value = 2400;\n"
+    "      g.gain.setValueAtTime(fuerte ? .14 : .09, t); g.gain.exponentialRampToValueAtTime(.001, t + .025);\n"
+    "      o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .03);\n      return;\n    }\n"
+    "    o.frequency.value = fuerte ? 1500 : 1000;\n"
+    "    g.gain.setValueAtTime(fuerte ? .5 : .3, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);\n"
+    "    o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .07);\n  }\n"))
+reemplazos.append(("        click(t0 + i * pulso, i % 4 === 0);\n",
+                   "        click(t0 + i * pulso, i % 4 === 0, est.mic && i >= 4);\n"))
 # (7-nov: el ancho mínimo de 220, para celulares de 320 px, ya viene del sitio)
 for a, b in reemplazos:
     if b in lec and a not in lec:   # el sitio ya trae el arreglo (7-nov: el ancho de 220 se pasó también a página_Sprinkloud)

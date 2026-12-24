@@ -54,7 +54,11 @@ window.Voz = (function () {
     constructor() { this.lang = 'es'; this.continuous = true; this.interimResults = true; this.maxAlternatives = 1; this._finales = []; this._parcial = ''; }
     async start() {
       if (!modelo) { this._fallo('network'); return; }
-      try { this._stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); }
+      /* 24-dic-2026 (la dueña: la nota sostenida valía y la corta no): sin cancelador de eco ni supresor de ruido. El
+         cancelador baja el micrófono mientras suena el clic de la cuenta, justo cuando empieza la nota, y el supresor se come
+         los sonidos cortos; a una nota corta le quitaban la consonante. El clic que entra al micrófono no confunde a Vosk
+         (probado con el tic suave de lectura.js). El volumen automático se queda: ayuda a las voces bajitas. */
+      try { this._stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 } }); }
       catch (e) { this._fallo('not-allowed'); return; }
       this._ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (this._ctx.state === 'suspended') await this._ctx.resume();

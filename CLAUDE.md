@@ -120,6 +120,22 @@ La dueña: «ya que tenemos los libros de violín listos y terminados crea la ap
 - **Lo probado:**
   - el modelo dentro de la app, con un audio de la voz de Windows (`prueba-voz.wav`, fuera de git): 9 de 9;
   - **falta probarlo con el micrófono real** (lo prueba la dueña).
+- **Las notas cortas no valían (24-dic-2026, la dueña: «cuando sostenía con mi voz la nota me tomaba como correcta, y cuando la decía corta la toma como equivocada»):**
+  - **Hipótesis:** el clic fuerte del metrónomo cae justo en el comienzo de cada nota. El cancelador de eco y el supresor de ruido del celular tapan ese pedacito, que es la consonante. Una nota sostenida sigue sonando después del clic y se entiende.
+  - **`js/voz.js`:** `getUserMedia` con `echoCancellation: false` y `noiseSuppression: false`. `autoGainControl` sigue en `true`, por las voces bajitas.
+  - **`copiar_motores.py`:** dos parches en `lectura.js`.
+    - `click(t, fuerte, suave)`: con `suave`, un tic de 2400 Hz, 25 ms, volumen .09 (.14 en el tiempo fuerte).
+    - Las 8 notas se tocan con `est.mic && i >= 4`. Los 4 clics de la cuenta no cambian, y el sitio tampoco.
+  - **Probado con audios de la voz de Windows** (Sabina, Chrome con micrófono falso y el `Reconocedor` real; el arnés quedó en el scratchpad de la sesión):
+
+    | Audio | Resultado |
+    |---|---|
+    | Notas de 0,13 s con el clic de antes | 3, 2 y 1 de 8 |
+    | Notas de 0,13 s con el tic suave | 4, 4 y 2 de 8 |
+    | Tic suave y sin los filtros | 5 de 8 |
+    | Notas limpias de 0,22 s | 8 de 8 |
+
+    `[unk]` en la gramática no era la causa. El micrófono falso no tiene el eco del parlante, así que esto es solo una señal: **falta la prueba con el micrófono de la dueña.**
 
 ## Tamaño en cada pantalla (29-oct)
 - **Cada pantalla puede bajar con scroll** (`.pantalla { overflow-y: auto }`) cuando la ventana es más baja que su contenido; antes, en la computadora, la barra de tareas tapaba botones que no se podían alcanzar.
