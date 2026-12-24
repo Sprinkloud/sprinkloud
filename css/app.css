@@ -226,10 +226,6 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .tapiz-fondo svg { display: block; }
 /* la escena pintada de la dueña (23-dic-2026): el dibujo cubre el tapiz; tapiz() le pone lugar y tamaño */
 .tapiz-fondo img { position: absolute; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
-/* el mapa en una pantalla ancha (23-dic-2026): a los lados, el mismo dibujo desenfocado; el dibujo se funde en sus bordes */
-.tapiz-fondo img.tapiz-relleno { inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(.85) brightness(1.06); opacity: 0; }
-.tapiz.angosta .tapiz-fondo img.tapiz-relleno { opacity: 1; }
-.tapiz.angosta .tapiz-fondo img.tapiz-dibujo { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
 .tapiz.con-escena .tapiz-trama { opacity: .28; }   /* los hilos apenas: que se vea la acuarela */
 .tapiz.con-escena .tapiz-cabeza h2 {   /* sobre la acuarela, el nombre de la etapa va en una etiqueta de papel */
   flex: 0 1 auto; margin-inline: auto; padding: 5px 16px 6px; border-radius: 999px;

@@ -424,9 +424,16 @@
   const CAMINO_MAPA = [[100, 48], [95, 48], [90, 52], [85, 50], [80, 46], [77, 42], [75, 38], [72, 34.5], [69, 38], [66, 46], [63, 55],
     [60, 61], [57, 63.5], [54, 63], [51, 59], [48.5, 54], [46.5, 46], [44.5, 37], [42, 30], [39.5, 27.5], [37, 30], [35, 36], [33, 44],
     [31, 51], [29, 55], [27, 54.5], [25, 51.5], [23, 48], [21, 46], [19.5, 46]];
+  /* 23-dic-2026, noche, la dueña: en la computadora, sin «esa parte difuminada, porque la verdad queda feo». El mismo mapa
+     en CUADRADO (Gemini pintó solo los lados, @ampliar): su centro es el mapa del celular, así el camino es el mismo, corrido
+     al centro (el mapa del celular empieza en x = 294 de 1344 y mide 756). Se usa cuando el tapiz es ancho (W/H > 0,75). */
+  const caminoAncho = c => c.map(([y, x]) => [y, +((294 + x / 100 * 756) / 1344 * 100).toFixed(2)]);
+  const MAPA_ANCHO = { ancho: 1024, alto: 1024, anchos: [1024], centro: 0.5, sinPinos: true, camino: caminoAncho(CAMINO_MAPA) };
   const ESCENAS_TAPIZ = {
-    mapa: { img: 'assets/tapiz/mapa-primavera', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA },
-    'mapa-invierno': { img: 'assets/tapiz/mapa-invierno', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA },
+    mapa: { img: 'assets/tapiz/mapa-primavera', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA,
+      ancha: Object.assign({ img: 'assets/tapiz/mapa-ancho-primavera' }, MAPA_ANCHO) },
+    'mapa-invierno': { img: 'assets/tapiz/mapa-invierno', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA,
+      ancha: Object.assign({ img: 'assets/tapiz/mapa-ancho-invierno' }, MAPA_ANCHO) },
     invierno: { img: 'assets/tapiz/sendero-invierno', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
       camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
     primavera: { img: 'assets/tapiz/sendero-primavera', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
@@ -479,6 +486,7 @@
     const decir = () => { if (!dice) return; requestAnimationFrame(() => dice.classList.add('ver')); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
     let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
     const vivos = new Map();   // lo que está en pantalla (solo lo cercano: el camino entero tiene 180 botones)
+    let escena = ESCENA_TAPIZ, sinAncha = false;   // el dibujo que se ve: el de la escena o su versión cuadrada (.ancha)
 
     /* medidas: el botón de adelante mide D; el horizonte queda a 30 % del alto; A es cuánto se curva el camino */
     function medir() {
@@ -491,16 +499,18 @@
       geo = { W, H, D, cx: W / 2, hy: Math.round(arr + (H - arr - aba) * 0.12), by: H - aba - D * 0.62 - 8, A: Math.min(W * 0.2, 92), R: R_TAPIZ };
       if (!sinEscena) {
         // el dibujo cubre el tapiz, apoyado abajo y centrado en el caminito; el horizonte es donde el caminito se pierde
-        const e = ESCENA_TAPIZ, hz = e.camino[e.camino.length - 1][0] / 100;
-        let k = Math.max(W / e.ancho, H / e.alto);
-        /* el mapa (alto y angosto): el horizonte siempre a la vista, debajo de la barra de arriba. En una pantalla ancha
-           (computadora) el dibujo queda centrado, y a los lados el mismo dibujo desenfocado (.tapiz-relleno) */
-        if (e.centro) k = Math.min(k, (H - arr * 0.85) / (e.alto * (1 - hz)));
+        // en un tapiz ancho (computadora), el mapa cuadrado si la escena lo tiene (23-dic-2026)
+        const e = ESCENA_TAPIZ.ancha && !sinAncha && W / H > 0.75 ? ESCENA_TAPIZ.ancha : ESCENA_TAPIZ, hz = e.camino[e.camino.length - 1][0] / 100;
+        if (e !== escena) { escena = e; fondo.innerHTML = ''; }
+        const k = Math.max(W / e.ancho, H / e.alto);
         const iw = e.ancho * k, ih = e.alto * k;
-        const il = iw < W ? (W - iw) / 2 : Math.max(W - iw, Math.min(0, W / 2 - iw * (e.centro || 0.56))), it = H - ih;
-        caja.classList.toggle('angosta', iw < W - 1);
+        const il = iw < W ? (W - iw) / 2 : Math.max(W - iw, Math.min(0, W / 2 - iw * (e.centro || 0.56)));
+        /* el dibujo cubre el tapiz, apoyado abajo; si así el horizonte queda detrás de las fichas, baja lo justo (el pie del
+           dibujo queda debajo de la barra de abajo). Ya no hay costados difuminados: la dueña, «queda feo». */
+        let it = H - ih;
+        if (it + ih * hz < arr * 0.85) it = Math.min(0, arr * 0.85 - ih * hz);
         geo.esc = { il, it, iw, ih, medio: iw * 0.13 };   // medio: medio caminito adelante, en px
-        geo.hy = it + ih * e.camino[e.camino.length - 1][0] / 100;
+        geo.hy = it + ih * hz;
         /* 23-dic-2026 (la dueña: «que los círculos esponjosos no queden tan apretados uno encima de otro»): el sendero pintado
            es corto, y con 0,74 los botones se tocaban. Cada paso se achica lo justo para que entre dos botones quede un
            cuarto de botón libre: (1 − R)·L ≥ 1,25·D·(1 + R)/2, con L el largo del caminito en pantalla. */
@@ -510,9 +520,13 @@
         let img = fondo.querySelector('img.tapiz-dibujo');
         if (!img) {
           fondo.innerHTML = '';
-          if (e.centro) fondo.append(el('img', { class: 'tapiz-relleno', alt: '', decoding: 'async', src: e.img + '.webp' }));
           img = el('img', { class: 'tapiz-dibujo', alt: '', decoding: 'async' });
-          img.addEventListener('error', () => { if (sinEscena) return; sinEscena = true; caja.classList.remove('con-escena'); if (medir()) pintar(); });
+          img.addEventListener('error', () => {
+            if (sinEscena) return;
+            if (escena !== ESCENA_TAPIZ) sinAncha = true;   // el cuadrado no cargó: el mapa alto
+            else { sinEscena = true; caja.classList.remove('con-escena'); }
+            if (medir()) pintar();
+          });
           img.sizes = Math.round(iw) + 'px';   // antes que srcset, para que elija bien la primera vez
           img.srcset = e.anchos ? e.anchos.map(w => e.img + '.webp ' + w + 'w').join(', ') : e.img + '.webp 960w, ' + e.img + '@2x.webp 1536w'; img.src = e.img + '.webp';
           fondo.append(img);
@@ -526,7 +540,7 @@
     }
     const proy = d => {
       const s = Math.pow(geo.R, d), y = geo.hy + (geo.by - geo.hy) * s, e = geo.esc;
-      if (e) return { s, y, x: e.il + e.iw * centroCamino(ESCENA_TAPIZ, (y - e.it) / e.ih * 100) / 100 };   // sobre el caminito pintado
+      if (e) return { s, y, x: e.il + e.iw * centroCamino(escena, (y - e.it) / e.ih * 100) / 100 };   // sobre el caminito pintado
       return { s, y, x: geo.cx + geo.A * s * Math.sin(Math.PI / 2 * d) };
     };
     const opacidad = d => d < -0.9 || d > 8 ? 0 : d < -0.15 ? (d + 0.9) / 0.75 : d > 6 ? (8 - d) / 2 : 1;
@@ -576,7 +590,7 @@
     function crearPinoPintado(k) {
       const w = anchoPino(k), img = el('img', { alt: '', decoding: 'async', draggable: 'false' });
       /* pino-suave (23-dic-2026): el mismo pino con menos color, para las acuarelas suaves de primavera e invierno */
-      const pn = 'assets/tapiz/' + (ESCENA_TAPIZ.pino || 'pino');
+      const pn = 'assets/tapiz/' + (escena.pino || 'pino');
       img.sizes = Math.round(w) + 'px'; img.srcset = pn + '.webp 240w, ' + pn + '@2x.webp 480w'; img.src = pn + '.webp';
       const nodo = el('div', { class: 'obj deco pino-pintado', 'aria-hidden': 'true' }, img);
       nodo.style.width = w.toFixed(1) + 'px'; nodo.style.height = (w * 362 / 240).toFixed(1) + 'px';
@@ -605,7 +619,7 @@
       const tener = (clave, crear) => { let n = vivos.get(clave); if (!n) { n = crear(); vivos.set(clave, n); mundo.append(n); } quedan.add(clave); return n; };
       for (let i = Math.max(0, a); i <= Math.min(ultimo, b); i++) ubicar(tener('p' + i, () => crearPaso(i)), i - pos, 0, '-50%', 0);
       for (let k = a * 2 - 1; k <= b * 2 + 1; k++) {
-        if (geo.esc && ESCENA_TAPIZ.sinPinos) break;   // el mapa ya trae sus árboles
+        if (geo.esc && escena.sinPinos) break;   // el mapa ya trae sus árboles
         if (geo.esc) {   // la escena pintada: un pino de cada lado por botón, en el pasto, nunca sobre el caminito
           const lado = (k % 2 ? 1 : -1) * (geo.esc.medio + geo.D * 0.55 + anchoPino(k) / 2 + azar(k) * geo.W * 0.2);
           ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
