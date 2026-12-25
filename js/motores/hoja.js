@@ -45,6 +45,8 @@ const TRIADAS = { mayor: [4, 7], menor: [3, 7], aumentada: [4, 8], disminuida: [
 const triada = (r, tipo) => [r, arriba(r, 2, TRIADAS[tipo][0]), arriba(r, 4, TRIADAS[tipo][1])];
 const tipoDe = (n3, n5, r) => Object.keys(TRIADAS).find(k => semis(n3) - semis(r) === TRIADAS[k][0] && semis(n5) - semis(r) === TRIADAS[k][1]);
 const simple = ns => ns.every(n => Math.abs(n.a) <= 1);
+const ALTERADAS = [[0, 1], [1, -1], [2, -1], [3, 1], [4, 1], [5, -1], [6, -1]];   // Do♯ Re♭ Mi♭ Fa♯ Sol♯ La♭ Si♭
+const notaBase = o => { if (azar() < .45) { const [l, a] = uno(ALTERADAS); return nota(l, a, o); } return nota(Math.floor(azar() * 7), 0, o); };
 const mod12 = x => ((x % 12) + 12) % 12;
 /** Tipo de la triada que se forma sobre el grado k de una escala (con las notas de la misma escala). */
 function tipoGrado(ns, k) {
@@ -450,7 +452,7 @@ const T = {
   intervalos({ cuales, cant = 6, extra = [], ejemplo = null }) {
     /* extra (7-nov-2026, lección 29): aumentados y disminuidos; con la 4ª aumentada sale «Tritono» (son el mismo intervalo) */
     const lista = INTERVALOS.filter(x => cuales.includes(x.st) && !(x.n === 'Tritono' && extra.includes('4ª aumentada'))).concat(INTERVALOS_AD.filter(x => extra.includes(x.n)));
-    const preguntas = distintos(cant, () => { let a, b, iv; do { iv = uno(lista); a = nota(Math.floor(azar() * 7), 0, 4); b = arriba(a, iv.p, iv.st); } while (!simple([b])); return { a, b, iv }; },
+    const preguntas = distintos(cant, () => { let a, b, iv; do { iv = uno(lista); a = notaBase(4); b = arriba(a, iv.p, iv.st); } while (!simple([b])); return { a, b, iv }; },
       x => nombre(x.a) + x.iv.st);
     /* 27-nov-2026 (la dueña: que las hojas sean igual de didácticas que el libro): los mismos dos pasos del libro, con su
        ejemplo arriba y una casilla para cada paso: cuántas notas (el número) y cuántos semitonos (el nombre) */
@@ -922,7 +924,7 @@ const T = {
   /* 27, 28 y 29 · la nota de arriba de un intervalo */
   notaArriba({ cuales, cant = 4 }) {
     const lista = INTERVALOS.concat(INTERVALOS_AD).filter(x => cuales.includes(x.n));
-    const qs = distintos(cant, () => { let a, iv, b; do { iv = uno(lista); a = nota(Math.floor(azar() * 7)); b = arriba(a, iv.p, iv.st); } while (!simple([b])); return { a, iv, b }; }, x => nombre(x.a) + x.iv.n);
+    const qs = distintos(cant, () => { let a, iv, b; do { iv = uno(lista); a = notaBase(); b = arriba(a, iv.p, iv.st); } while (!simple([b])); return { a, iv, b }; }, x => nombre(x.a) + x.iv.n);
     return preguntas('Escribe la nota de arriba', null, qs.map(({ a, iv, b }) => ({
       t: nombre(a) + ' + ' + (iv.n === '8ª justa' ? 'octava' : iv.n), w: [campoNota(b)] })));
   },

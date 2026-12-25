@@ -54,6 +54,17 @@ for a, b in [
      "  if (sesionHoja) { const s = sesionHoja, t = audioHoja.currentTime; s.gain.setValueAtTime(1, t); s.gain.linearRampToValueAtTime(0, t + 0.03); setTimeout(() => s.disconnect(), 80); sesionHoja = null; }\n"
      "  sonidosHoja = []; clearTimeout(finHoja); if (botonHoja) botonHoja.classList.remove('sonando');\n"
      "}\n"),
+    # 25-dic-2026 (la dueña: «en los intervalos usa bemoles y sostenidos también, tanto en piano y violín»): en «Nombra el
+    # intervalo» y «Escribe la nota de arriba», la nota de abajo puede ser Do♯, Re♭, Mi♭, Fa♯, Sol♯, La♭ o Si♭ (casi la mitad de
+    # las veces). La de arriba sigue saliendo por letras y semitonos (arriba()), y nunca con doble alteración.
+    ("const simple = ns => ns.every(n => Math.abs(n.a) <= 1);\n",
+     "const simple = ns => ns.every(n => Math.abs(n.a) <= 1);\n"
+     "const ALTERADAS = [[0, 1], [1, -1], [2, -1], [3, 1], [4, 1], [5, -1], [6, -1]];   // Do♯ Re♭ Mi♭ Fa♯ Sol♯ La♭ Si♭\n"
+     "const notaBase = o => { if (azar() < .45) { const [l, a] = uno(ALTERADAS); return nota(l, a, o); } return nota(Math.floor(azar() * 7), 0, o); };\n"),
+    ("let a, b, iv; do { iv = uno(lista); a = nota(Math.floor(azar() * 7), 0, 4); b = arriba(a, iv.p, iv.st); } while (!simple([b]));",
+     "let a, b, iv; do { iv = uno(lista); a = notaBase(4); b = arriba(a, iv.p, iv.st); } while (!simple([b]));"),
+    ("let a, iv, b; do { iv = uno(lista); a = nota(Math.floor(azar() * 7)); b = arriba(a, iv.p, iv.st); } while (!simple([b]));",
+     "let a, iv, b; do { iv = uno(lista); a = notaBase(); b = arriba(a, iv.p, iv.st); } while (!simple([b]));"),
 ]:
     assert codigo.count(a) == 1, a[:60]
     codigo = codigo.replace(a, b)
@@ -153,7 +164,7 @@ reemplazos = [
 ]
 reemplazos.append((
     "  var Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;\n",
-    "  /* la app del bosque trae su propio oído (js/voz.js, Vosk con las 7 sílabas); si no, el del navegador */\n"
+    "  /* la app del bosque trae su propio oído (js/voz.js, Whisper dentro del navegador); si no, el del navegador */\n"
     "  var Reconocedor = window.BosqueReconocedor || window.SpeechRecognition || window.webkitSpeechRecognition;\n"))
 # 10-dic-2026 (la dueña vio a una alumna: «se vio como una ventana emergente y cuando terminó no supo si seguir haciendo
 # una nueva o poner cerrar… debería ser como un ejercicio más que al finalizar continúe al siguiente»): con `en` (un
@@ -197,6 +208,25 @@ reemplazos.append((
     "    o.connect(g); g.connect(sesion || audio.destination); o.start(t); o.stop(t + .07);\n  }\n"))
 reemplazos.append(("        click(t0 + i * pulso, i % 4 === 0);\n",
                    "        click(t0 + i * pulso, i % 4 === 0, est.mic && i >= 4);\n"))
+# 25-dic-2026 (la dueña, al pasar a Whisper: «lo que suena es sílabas sin sentido… se debería separar de dos en dos las
+# letras y si tiene un mínimo de parecido a la original pasa»): lo oído ya se parte en sílabas (silabas()); ahora una sílaba
+# vale por la nota si se le parece (la vocal o la consonante) y no se parece MÁS a otra nota. «so» o «lo» por Do valen;
+# «la» por Fa no (es La), «si» por Sol tampoco (es Si). Antes valía solo con la vocal Y la consonante de su grupo.
+reemplazos.append((
+    "  function parecido(nombre, sil) {\n    var n = SONIDO[nombre];\n    if (n.v.indexOf(sil.v) < 0) return 0;\n"
+    "    if (nombre === 'Mi' && sil.v === 'e' && 'mn'.indexOf(sil.c) < 0) return 0;   /* \"e\" vale como mi solo en \"me\" */\n"
+    "    return sil.c && n.c.indexOf(sil.c) >= 0 ? 2 : 1;\n  }\n",
+    "  function puntaje(nombre, sil) { var n = SONIDO[nombre]; return (n.v.indexOf(sil.v) >= 0 ? 1 : 0) + (sil.c && n.c.indexOf(sil.c) >= 0 ? 1 : 0); }\n"
+    "  /* la app del bosque (25-dic-2026): vale con un parecido mínimo, si no se parece más a otra nota */\n"
+    "  function parecido(nombre, sil) {\n    var p = puntaje(nombre, sil);\n    if (!p) return 0;\n"
+    "    for (var otra in SONIDO) if (otra !== nombre && puntaje(otra, sil) > p) return 1;\n    return 2;\n  }\n"))
+# Whisper escribe a veces «le» por «la»: con la l en el grupo de Re, «le» se parecía más a Re y La no valía. Sin la l, «le»
+# se parece igual a Re (la vocal) y a La (la consonante), y vale para las dos.
+reemplazos.append(("Re: { v: 'e', c: 'rdlt' }", "Re: { v: 'e', c: 'rdt' }"))
+# Whisper escucha la grabación entera al terminar: en un celular tarda unos segundos. Sin esto, a los 2,5 s se revisaba
+# sin texto («No me llegó nada por el micrófono»).
+reemplazos.append(("    setTimeout(evaluar, 2500);   /* por si el navegador nunca avisa que terminó */\n",
+                   "    setTimeout(evaluar, window.BosqueReconocedor ? 35000 : 2500);   /* por si el navegador nunca avisa que terminó (Whisper tarda unos segundos en escuchar) */\n"))
 # (7-nov: el ancho mínimo de 220, para celulares de 320 px, ya viene del sitio)
 for a, b in reemplazos:
     if b in lec and a not in lec:   # el sitio ya trae el arreglo (7-nov: el ancho de 220 se pasó también a página_Sprinkloud)

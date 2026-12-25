@@ -1,0 +1,12 @@
+El oído del osito (lectura en voz alta), desde el 25-dic-2026: Whisper «tiny» de OpenAI (licencia MIT), corriendo dentro
+del navegador con transformers.js 3.5.1 (Hugging Face, Apache-2.0) y ONNX Runtime Web (Microsoft, MIT).
+
+- whisper/transformers.min.js, whisper/ort-wasm-simd-threaded.jsep.js (el .mjs de npm, renombrado: así todo servidor lo da
+  como JavaScript; js/voz.js le dice a ONNX dónde está) y .wasm: de npm @huggingface/transformers@3.5.1/dist
+  (en transformers.min.js, los 3 caracteres U+FFFD de un texto se escribieron como \ufffd: hace lo mismo).
+- whisper/whisper-tiny/: del repositorio onnx-community/whisper-tiny de Hugging Face. El codificador va completo
+  (encoder_model.onnx, 31 MB): el comprimido (_quantized) entendía mal las notas. El decodificador va comprimido
+  (decoder_model_merged_quantized.onnx, 29 MB).
+- En total unos 85 MB: se bajan la primera vez que el alumno hace la lectura en voz alta y quedan en la caché del navegador.
+
+Antes (29-oct al 24-dic-2026) era Vosk (vosk-model-small-es-0.42); la dueña: «definitivamente no sirve».

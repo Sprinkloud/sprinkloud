@@ -1139,7 +1139,12 @@ window.Actividades = (function () {
     return true;
   }
   function opcionesDe(c, pool, rnd, celdas) {
-    if (esLista(c)) return [...c.el.options].map(x => x.value).filter(Boolean);
+    if (esLista(c)) {
+      const todas = [...c.el.options].map(x => x.value).filter(Boolean);
+      /* 25-dic-2026 (la dueña: «un montón de opciones»): de una lista larga (los 12 intervalos) quedan la buena y 3 más */
+      if (!rnd || todas.length <= 4) return todas;
+      return mezclar(rnd, [c.solucion].concat(mezclar(rnd, todas.filter(v => v !== c.solucion)).slice(0, 3)));
+    }
     const buena = c.muestra, malas = new Set();
     const prueba = v => { v = String(v); if (v && v !== buena && !malas.has(v) && !c.ok(v)) malas.add(v); };
     if (esSilabas(c) && celdas && opcionesSilabas(c, pool || [], rnd, celdas, prueba, malas)) return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
@@ -1252,21 +1257,31 @@ window.Actividades = (function () {
         const extra = otra ? opcionesDe(otra, [...(pool[claveCampo(otra)] || [])], rnd, q.sec.celdas).filter(v => !s.includes(v)).slice(0, 2) : [];
         q.banco = mezclar(rnd, [...new Set(s.concat(extra))]);
       }
+      /* 25-dic-2026 (la dueña, en «Nombra el intervalo»: «un montón de opciones»): si las casillas son de distinto tipo
+         (cuántas notas, cuántos semitonos y el nombre), salen solo las 4 opciones de la casilla que toca; al llenarla,
+         las de la siguiente. Antes salían juntas las de todas (17 fichas). Las series (completar una escala) siguen con
+         el montón de fichas de siempre. */
+      const porCasilla = q.it.campos.some(esLista) || new Set(q.it.campos.map(claveCampo)).size > 1;
+      if (porCasilla && !q.opsPaso) q.opsPaso = q.it.campos.map(c => opcionesDe(c, [...(pool[claveCampo(c)] || [])], rnd, q.sec.celdas));
       const activo = () => huecos.forEach((h, k) => h.classList.toggle('activo', k === puestos.length));
       if (comoEjemplo) {
         return espera(600).then(() => { huecos.forEach(h => { h.textContent = h.dataset.sol; h.classList.add('bien'); }); salta(cara); return espera(2000); });
       }
-      let fin;
+      let fin, bs = [];
       const hecho = new Promise(r => { fin = r; });
-      const bs = q.banco.map(v => { const b = puff(v, 'papel', () => poner(v)); b.querySelector('.cara').textContent = v; return b; });
-      const quitar = puff('↩', 'papel', () => { if (!fin || !puestos.length) return; puestos.pop(); huecos[puestos.length].textContent = ''; activo(); });
+      const ficha = v => { const b = puff(v, 'papel', () => poner(v)); b.querySelector('.cara').textContent = v; return b; };
+      const quitar = puff('↩', 'papel', () => { if (!fin || !puestos.length) return; puestos.pop(); huecos[puestos.length].textContent = ''; activo(); pintar(); });
       quitar.setAttribute('aria-label', 'Quitar la última');
-      botones.replaceChildren(...bs, quitar);
+      function pintar() {
+        bs = (porCasilla ? q.opsPaso[Math.min(puestos.length, n - 1)] : q.banco).map(ficha);
+        botones.replaceChildren(...bs, quitar);
+      }
+      pintar();
       activo();
       function poner(v) {
         if (!fin || puestos.length >= n) return;
         huecos[puestos.length].textContent = v; puestos.push(v); activo();
-        if (puestos.length < n) return;
+        if (puestos.length < n) { if (porCasilla) pintar(); return; }
         const f = fin; fin = null;
         bs.concat(quitar).forEach(b => { b.disabled = true; });
         const oks = q.it.campos.map((c, k) => esLista(c) ? puestos[k] === buenaDe(c) : c.ok(puestos[k]));
@@ -1312,16 +1327,42 @@ window.Actividades = (function () {
 
   /* ---------- 6. Lectura en voz alta: di el nombre de cada nota (la lectura hablada del sitio) ---------- */
   const hayVoz = () => !!((window.Voz && window.Voz.soportado()) || window.SpeechRecognition || window.webkitSpeechRecognition);
+  /* 25-dic-2026 (la dueña: «casi siempre me sale la clave de sol y no tiene líneas adicionales, tampoco me aparece la clave
+     de fa… tiene que ir en coherencia de lo que se ha enseñado por lecciones, y ya cuando se ha enseñado todo sobre el tema,
+     aparece aleatoriamente de todo… en las lecciones de violín no hay clave de fa»). Antes, desde la 24 el piano usaba la
+     lista general y ganaba siempre la clave con más notas (la de sol), sin líneas adicionales. Ahora, lo enseñado hasta esa
+     lección, acumulado:
+       piano: 8 mi sol la · 9 do re mi sol la · 10-19 la escala de Do (Do central a Do agudo) · 20 clave de fa, sus líneas ·
+              21 clave de fa entera · 22 clave de sol con líneas adicionales (La3 a Si5) · 23 clave de fa con líneas
+              adicionales (Fa2 a Mi4) · desde la 24, de todo: cada lectura en clave de sol o de fa, al azar.
+       violín (solo clave de sol): hasta la 19 igual · 20 + la cuerda Sol (líneas abajo) · 21-22 + la cuerda Mi (Re5 a La5) ·
+              23 + Si5 (líneas arriba) · desde la 24, toda la primera posición (Sol3 a Si5). */
+  const ESCALA_DO = ['c/4', 'd/4', 'e/4', 'f/4', 'g/4', 'a/4', 'b/4', 'c/5'];
+  const SOL_TODO = ['a/3', 'b/3', 'c/4', 'd/4', 'e/4', 'f/4', 'g/4', 'a/4', 'b/4', 'c/5', 'd/5', 'e/5', 'f/5', 'g/5', 'a/5', 'b/5'];
+  const FA_LINEAS = ['g/2', 'b/2', 'd/3', 'f/3', 'a/3'], FA_ENTERA = ['g/2', 'a/2', 'b/2', 'c/3', 'd/3', 'e/3', 'f/3', 'g/3', 'a/3'];
+  const FA_TODO = ['f/2'].concat(FA_ENTERA, ['b/3', 'c/4', 'd/4', 'e/4']);
+  const VIOLIN_TODO = ['g/3', 'a/3', 'b/3', 'c/4', 'd/4', 'e/4', 'f/4', 'g/4', 'a/4', 'b/4', 'c/5', 'd/5', 'e/5', 'f/5', 'g/5', 'a/5', 'b/5'];
+  function poolLectura(semana, ins, rnd) {
+    const s = Math.floor(semana);
+    if (s <= 8) return { clave: 'treble', notas: ['e/4', 'g/4', 'a/4'] };
+    if (s === 9) return { clave: 'treble', notas: ['c/4', 'd/4', 'e/4', 'g/4', 'a/4'] };
+    if (s <= 19) return { clave: 'treble', notas: ESCALA_DO };
+    if (ins === 'violin') {
+      if (s === 20) return { clave: 'treble', notas: ['g/3', 'a/3', 'b/3'].concat(ESCALA_DO) };
+      if (s <= 22) return { clave: 'treble', notas: ['g/3', 'a/3', 'b/3'].concat(ESCALA_DO, ['d/5', 'e/5', 'f/5', 'g/5', 'a/5']) };
+      if (s === 23) return { clave: 'treble', notas: VIOLIN_TODO };
+      return { clave: 'treble', notas: VIOLIN_TODO };
+    }
+    if (s === 20) return { clave: 'bass', notas: FA_LINEAS };
+    if (s === 21) return { clave: 'bass', notas: FA_ENTERA };
+    if (s === 22) return { clave: 'treble', notas: SOL_TODO };
+    if (s === 23) return { clave: 'bass', notas: FA_TODO };
+    return rnd() < .5 ? { clave: 'treble', notas: SOL_TODO } : { clave: 'bass', notas: FA_TODO };
+  }
   async function voz(cont, o) {
-    /* 7-nov: la lectura usa una sola clave. Antes pedía solo las de clave de sol, y en las lecciones de clave de fa
-       (p. ej. la 21) llegaba una lista vacía: VexFlow fallaba y la actividad quedaba trabada. Ahora usa la clave con más notas. */
-    const pool = poolNotas(o.semana, o.ins);
-    const deSol = pool.filter(n => n.clave === 'treble'), deFa = pool.filter(n => n.clave === 'bass');
-    const clave = deFa.length > deSol.length ? 'bass' : 'treble';
-    const keys = (clave === 'bass' ? deFa : deSol).map(n => n.key);
-    if (keys.length < 2) return null;   // sin notas para leer: se salta
+    const { clave, notas: keys } = poolLectura(o.semana, o.ins, o.rnd);
     cont.append(consigna('Di cada nota en voz alta, sin parar 🎤'));
-    /* el oído del osito (Vosk): la primera vez se baja (40 MB) y queda guardado en el celular */
+    /* el oído del osito (Whisper, 25-dic-2026): la primera vez se baja (unos 85 MB) y queda guardado en el celular */
     if (window.Voz && window.Voz.soportado() && !window.Voz.listo()) {
       const barra = el('i'), pct = el('span', { text: '0 %' });
       const carga = el('div', { class: 'tarjeta preparando' }, el('p', { class: 'mano', text: 'Preparando el oído del osito… 👂' }), el('div', { class: 'barra-carga' }, barra), pct);
@@ -1447,6 +1488,6 @@ window.Actividades = (function () {
     return lista;
   }
   /* VIOLIN: las tablas del mástil, para herramientas/probar_violin.js (las compara con las del violín virtual del sitio) */
-  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar,
+  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar, _poolLectura: poolLectura,   // _poolLectura: para las pruebas
     VIOLIN: { DEDOS_AIRE, DEDOS_DO, DEDOS_TERCERA, SUAVES_PRIMERA, dedosHasta, serieDe, nombreLugar, OCTAVA_V, modoDeDedo } };
 })();

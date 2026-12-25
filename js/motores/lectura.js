@@ -11,7 +11,7 @@
   /* Cómo suele escribir el reconocedor de voz cada nombre de nota */
   var OIDO = { do: 'Do', dos: 'Do', doh: 'Do', re: 'Re', rey: 'Re', reh: 'Re', mi: 'Mi', me: 'Mi', mis: 'Mi', fa: 'Fa', far: 'Fa', fah: 'Fa',
     sol: 'Sol', sole: 'Sol', sold: 'Sol', la: 'La', lah: 'La', si: 'Si', see: 'Si' };
-  /* la app del bosque trae su propio oído (js/voz.js, Vosk con las 7 sílabas); si no, el del navegador */
+  /* la app del bosque trae su propio oído (js/voz.js, Whisper dentro del navegador); si no, el del navegador */
   var Reconocedor = window.BosqueReconocedor || window.SpeechRecognition || window.webkitSpeechRecognition;
   var CSS = '' +
     '.lh{border:0;border-radius:18px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--surface,#FBF7EE);color:var(--ink,#3A3128);box-shadow:0 20px 60px rgba(0,0,0,.25)}' +
@@ -91,7 +91,7 @@
   function limpio(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   /* cómo suena cada nota: sus vocales y las consonantes con que el reconocedor suele escribirla */
   var SONIDO = {
-    Do: { v: 'o', c: 'dtbpgk' }, Re: { v: 'e', c: 'rdlt' }, Mi: { v: 'ie', c: 'mnb' }, Fa: { v: 'a', c: 'fvpjh' },
+    Do: { v: 'o', c: 'dtbpgk' }, Re: { v: 'e', c: 'rdt' }, Mi: { v: 'ie', c: 'mnb' }, Fa: { v: 'a', c: 'fvpjh' },
     Sol: { v: 'o', c: 'szcx' }, La: { v: 'a', c: 'lry' }, Si: { v: 'i', c: 'szcx' }
   };
   /** "tosido" → to · si · do, cada sílaba con su consonante y su vocal. Palabras conocidas ("rey", "me") se corrigen antes. */
@@ -110,11 +110,13 @@
     return out;
   }
   /** 2 = suena como esa nota; 1 = misma vocal pero otra consonante (cuenta como error); 0 = nada que ver */
+  function puntaje(nombre, sil) { var n = SONIDO[nombre]; return (n.v.indexOf(sil.v) >= 0 ? 1 : 0) + (sil.c && n.c.indexOf(sil.c) >= 0 ? 1 : 0); }
+  /* la app del bosque (25-dic-2026): vale con un parecido mínimo, si no se parece más a otra nota */
   function parecido(nombre, sil) {
-    var n = SONIDO[nombre];
-    if (n.v.indexOf(sil.v) < 0) return 0;
-    if (nombre === 'Mi' && sil.v === 'e' && 'mn'.indexOf(sil.c) < 0) return 0;   /* "e" vale como mi solo en "me" */
-    return sil.c && n.c.indexOf(sil.c) >= 0 ? 2 : 1;
+    var p = puntaje(nombre, sil);
+    if (!p) return 0;
+    for (var otra in SONIDO) if (otra !== nombre && puntaje(otra, sil) > p) return 1;
+    return 2;
   }
   /** Empareja en orden las notas del ejercicio con las sílabas oídas (la mejor alineación); una nota está bien si su sílaba suena como ella. */
   function alinear(esperadas, sils) {
@@ -219,7 +221,7 @@
     /* si el reconocedor ya estaba apagado, no va a avisar "end": se revisa ya */
     if (!oido.corriendo) { evaluar(); return; }
     try { rec.stop(); } catch (x) { evaluar(); }
-    setTimeout(evaluar, 2500);   /* por si el navegador nunca avisa que terminó */
+    setTimeout(evaluar, window.BosqueReconocedor ? 35000 : 2500);   /* por si el navegador nunca avisa que terminó (Whisper tarda unos segundos en escuchar) */
   }
 
   function click(t, fuerte, suave) {

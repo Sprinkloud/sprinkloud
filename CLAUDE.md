@@ -110,7 +110,54 @@ La dueña: «ya que tenemos los libros de violín listos y terminados crea la ap
 - las futuras muestran el candado.
 - **Sin recuadro de foco al tocar:** el navegador dibujaba un cuadro grande alrededor de la piedra, el osito y el halo. Ahora `.parada:focus` no lleva outline, y con teclado (`:focus-visible`) se ve un aro dorado solo en la piedra.
 
-## El oído del osito: lectura en voz alta con Vosk (`js/voz.js`, 29-oct)
+## Intervalos de la hoja con sostenidos y bemoles, y 4 fichas por casilla (25-dic-2026, publicado)
+La dueña: «en los intervalos usa bemoles y sostenidos también, tanto en piano y violín». Mandó la captura de «Nombra el intervalo», con 17 fichas a la vez.
+- **Sostenidos y bemoles** (parche de `copiar_motores.py` en `motores/hoja.js`; el sitio no cambió):
+  - En «Nombra el intervalo» y «Escribe la nota de arriba», la nota de abajo puede ser Do♯, Re♭, Mi♭, Fa♯, Sol♯, La♭ o Si♭ (`notaBase`, 45 %).
+  - La nota de arriba sigue saliendo de `arriba()` (letras y semitonos), y se descarta si necesitaría doble alteración. Por eso, en «Nombra el intervalo», la nota de abajo queda alterada en un 14 % de las preguntas.
+- **Menos fichas** (`js/actividades.js`, la hoja en preguntas sueltas):
+  - En una pregunta con casillas de distinto tipo (cuántas notas, cuántos semitonos, el nombre), salen solo las 4 opciones de la casilla que toca. Al llenarla, salen las de la siguiente, y ↩ vuelve a la anterior (`porCasilla`, `q.opsPaso`).
+  - Una lista larga (los 12 intervalos) deja la buena y 3 más (`opcionesDe` con `rnd`).
+  - Las series (completar una escala) siguen con su montón de fichas.
+- **Pruebas:** `herramientas/probar_intervalos_hoja.js`, con 40 hojas de las lecciones 27 a 29, en piano y en violín:
+  - las casillas de «Nombra el intervalo» son coherentes con el nombre (0 incoherentes);
+  - las notas de arriba coinciden con un cálculo aparte (0 mal);
+  - hay notas de abajo alteradas;
+  - en la práctica, cada casilla muestra 4 fichas como máximo.
+
+## El oído del osito con Whisper y las notas de la lectura por lección (25-dic-2026, publicado)
+La dueña: «la lectura de voz de la app definitivamente no sirve… usemos whisper»; «lo que suena es sílabas sin sentido… se debería separar de dos en dos las letras y si tiene un mínimo de parecido a la original pasa»; «casi siempre me sale la clave de sol y no tiene líneas adicionales, tampoco me aparece la clave de fa… en coherencia de lo que se ha enseñado por lecciones… en las lecciones de violín no hay clave de fa».
+- **Whisper reemplaza a Vosk** (`js/voz.js`, misma cara de SpeechRecognition: `window.BosqueReconocedor`, y misma API `Voz.preparar/soportado/listo`):
+  - Es Whisper «tiny» con transformers.js 3.5.1 y ONNX Runtime Web. Los archivos están en `assets/voz/whisper/`, unos 85 MB (ver `assets/voz/LEEME.txt`). Se borraron `vosk.js` y el modelo de Vosk.
+  - **El codificador va completo** (`encoder_model.onnx`, fp32). Con el comprimido, Whisper entendía «¿Vale?» o «solo solo solo…».
+  - **El cargador de ONNX va como `.js`**, no como `.mjs`: un servidor que no conoce `.mjs` lo entrega mal y el navegador no lo importa. Por eso `wasmPaths` lleva `{mjs, wasm}`.
+  - **Cómo escucha:** graba sin filtros mientras el alumno lee y, al parar, Whisper oye la grabación entera (`language: 'spanish'`) y avisa una vez con el texto.
+  - **Juntar los pedazos con voz** quitando los silencios se probó y empeoraba el resultado: se dejó la grabación tal cual.
+- **La calificación** (parches de `copiar_motores.py` en `motores/lectura.js`; el sitio no cambió):
+  - `silabas()` ya partía lo oído en sílabas.
+  - `parecido()` ahora da por buena una sílaba si se parece a la nota (la vocal o la consonante, `puntaje`) y no se parece más a otra nota. «so» o «lo» valen por Do; «la» por Fa no, ni «si» por Sol.
+  - Re ya no tiene la l en su grupo: Whisper escribe «le» por «la».
+  - `evaluar` espera hasta 35 s a Whisper; antes eran 2,5 s.
+- **Qué notas salen** (`poolLectura` en `js/actividades.js`, acumulado por lección). Antes, desde la 24 el piano usaba la lista general y ganaba siempre la clave de sol, sin líneas adicionales.
+
+  | Lección | Piano | Violín (solo clave de sol) |
+  |---|---|---|
+  | 8 | Mi, Sol y La | Mi, Sol y La |
+  | 9 | Do, Re, Mi, Sol y La | Do, Re, Mi, Sol y La |
+  | 10 a 19 | la escala de Do | la escala de Do |
+  | 20 | clave de fa, sus líneas | más la cuerda Sol |
+  | 21 | clave de fa entera | más la cuerda Mi (hasta La5) |
+  | 22 | clave de sol con líneas adicionales, de La3 a Si5 | igual que la 21 |
+  | 23 | clave de fa con líneas adicionales, de Fa2 a Mi4 | más Si5 |
+  | 24 en adelante | cada lectura en clave de sol o de fa al azar, con todo lo anterior | toda la primera posición, de Sol3 a Si5 |
+- **Pruebas:**
+  - `herramientas/probar_lectura_whisper.js` (con `correr_revision.js`): las claves y notas por lección, y la calificación de frases como las de Whisper.
+  - `node herramientas/probar_oido_whisper.js <wav>`: el oído de punta a punta con el micrófono falso. «Sol, mi, le, do, re, fa, si, sol.» dio 8 de 8 con la regla nueva. Prepararse tomó 1,9 s y escuchar 1,8 s en la computadora.
+  - `node herramientas/probar_lectura_app.js <wav> 24 piano`: la lectura dentro de una práctica. Escuchó y dio «N de 8 · otra vez», sin errores.
+  - Las notas extremas (Fa2 y Mi4 en clave de fa; La3 y Si5 en clave de sol) se dibujan con sus líneas adicionales, sin cortarse.
+- **Falta:** probarlo con la voz real de la dueña y ver cuánto tarda Whisper en un celular.
+
+## El oído del osito: lectura en voz alta con Vosk (`js/voz.js`, 29-oct; reemplazado por Whisper el 25-dic-2026)
 - **Por qué:** el reconocimiento de voz del navegador está hecho para frases y se pierde con sílabas sueltas. Con un audio de prueba entendió 4 de 9; Vosk entendió 9 de 9.
 - **Qué se usa:**
   - vosk-browser 0.0.8 (Apache-2.0, `assets/voz/vosk.js`);
