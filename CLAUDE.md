@@ -92,6 +92,11 @@ La dueña: «haremos 3 botones esponjosos por lección en lugar de solo 1, así 
 - **Prueba:** `?demo=1&semana=5&practicas=1` empieza la lección con 1 botón logrado (0 a 2). `node herramientas/correr_revision.js herramientas/probar_tapiz.js 390x844` hace dos prácticas perfectas y revisa el camino (`INS=violin`, `PRACTICAS=2 VUELTAS=1` para el paso a la lección siguiente).
 - Probado en el navegador a 320×640, 390×844, 1024×600, 1280×720, 1366×768 y 1920×1080, sin desbordes ni errores; `revisar_cortes.js` piano y violín a 320×640 sin hallazgos.
 
+## Intervalos con 4 opciones y el título que abre el libro (25-dic-2026, publicado)
+- **Intervalos de oído** (la dueña, en la etapa 4: «me aparecen todos los intervalos de opciones… solo necesitamos algunas opciones más aparte de la correcta»): en `oido()` de `js/actividades.js`, cuando un ejercicio trae más de 4 opciones (la lección 29, «todos»: 12) quedan la correcta y 3 más al azar (con `o.rnd`, la misma semilla del día), en su orden. Vale para el ejemplo y las preguntas. El motor del sitio (`js/motores/oido.js`) no cambió.
+- **El título de la etapa en el camino es un botón** (`.tapiz-titulo` en `tapiz()`; la dueña: «cuando el usuario presione ahí abra directo el libro y la lección»): abre el libro de esa etapa en la lección que se está mirando en el camino (`abrirLibro(b, null, semana, alCerrar)`: `semana` elige la primera hoja de esa lección; `alCerrar` vuelve al camino). Si el libro está cerrado, hace lo mismo que el lomo de la biblioteca (Amazon, guardar el progreso o «Se abre cuando llegues…»). Se ve igual que antes y se hunde al tocarlo.
+- **Prueba:** `node herramientas/correr_revision.js herramientas/probar_titulo_y_opciones.js 390x844`: la etapa 4 abre el libro 4 en «Intervalos 3» (lección 2, hoja 5 de 26), al cerrar vuelve al camino, y la lección 29 de violín muestra 4 opciones en cada pregunta. Sin errores.
+
 ## Violín en el bosque (22 y 23-dic-2026, publicado el 23-dic)
 La dueña: «ya que tenemos los libros de violín listos y terminados crea la app de violín en el bosque, para que los alumnos de violín entren al bosque con instrumento violín».
 - Cada alumno entra con su instrumento: su libro, su camino (`window.Plan.violin`, 59 lecciones; piano 61) y sus prácticas (las de violín, en el mástil, con sonido de violín). Ver `herramientas/probar_violin.js`.
@@ -691,6 +696,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 14-dic-2026: 24 medallas de la etapa 22 (commit 8d5b934). Quedan 52 de 53 con dibujo; falta `mapa1`, que se apartó por las letras de la brújula.
   - 17-dic-2026: nada (Gemini no entregó dibujos nuevos desde el 14-dic).
   - 21-dic-2026: nada. Llegó solo `bosque-mapa1` y se apartó otra vez por las letras de la brújula.
+  - 24-dic-2026: nada para la app. Se revisaron 61 dibujos del 22 y 23-dic: se apartaron `bosque-mapa1` (letras otra vez) y 9 de temporada (bufanda del osito verde y azul, un zorro con dos colas, un ratón café).
 
 ## Libro 5 sin desfase (15-dic-2026, publicado)
 Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).

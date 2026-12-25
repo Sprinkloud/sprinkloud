@@ -316,6 +316,14 @@ window.Actividades = (function () {
     /* semana (15-dic-2026, libro 5 sin desfase): «¿Tensión o reposo?» usa solo los acordes ya aprendidos en esa lección */
     const opts = { nivel: nivel || 'segundas y terceras', forma: M.opciones && M.opciones.forma ? M.opciones.forma[0] : '', semana: o.semana };
     const cuantas = o.cuantas || 6;
+    /* 25-dic-2026 (la dueña, en la etapa 4: «me aparecen todos los intervalos de opciones… solo necesitamos algunas
+       opciones más aparte de la correcta»): con más de 4 opciones quedan la correcta y 3 más al azar, en su orden */
+    const crear = () => {
+      const pr = M.crear(opts);
+      if (pr.opciones.length <= 4) return pr;
+      const otras = pr.opciones.filter(x => x !== pr.correcta).map(x => [o.rnd(), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(p => p[1]);
+      return Object.assign({}, pr, { opciones: pr.opciones.filter(x => x === pr.correcta || otras.includes(x)) });
+    };
     const cuenta = el('span', { class: 'contador' });
     const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
     let actual = null, esperando = null;
@@ -328,13 +336,13 @@ window.Actividades = (function () {
       ops.forEach(op => fila.append(botones[op] = puff(op, 'papel', () => esperando && esperando(op))));
     }
     await ejemplo(cont, async () => {
-      actual = M.crear(opts); pintar(actual.opciones);
+      actual = crear(); pintar(actual.opciones);
       await espera(S.tocar(actual.pasos) * 1000 + 200);
       botones[actual.correcta].classList.add('pista', 'bien'); msj.textContent = actual.correcta + '!';
       await espera(1500); botones[actual.correcta].classList.remove('pista', 'bien'); msj.textContent = '';
     });
     S.reiniciarEscalera();
-    const lista = Array.from({ length: cuantas }, () => M.crear(opts));
+    const lista = Array.from({ length: cuantas }, crear);
     const bien = await conCorreccion(lista, async pr => {
       actual = pr; pintar(actual.opciones);
       S.luego(250, () => S.tocar(actual.pasos));

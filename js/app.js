@@ -467,7 +467,20 @@
     let hoy = pasos.findIndex(p => p.tipo === 'actual');
     if (hoy < 0) { hoy = 0; pasos.forEach((p, i) => { if (p.tipo === 'hecho') hoy = i; }); }   // terminó la guía (o la versión libre)
     const etapas = [...new Set(estado.camino.map(c => c.etapa))];
-    const titulo = el('h2', {});
+    /* 25-dic-2026 (la dueña): tocar el título de la etapa abre su libro en la lección que se está mirando en el camino */
+    const tituloBtn = el('button', { class: 'tapiz-titulo', type: 'button', onclick: () => {
+      const e = etapaPintada, b = (estado.biblioteca || []).find(x => x.etapa === e);
+      const c = pasos[Math.max(0, Math.min(ultimo, Math.round(pos)))].c;
+      if (!b) { S.toque(); return; }
+      if (!b.abierto) {
+        if (b.guardar) { if (sinCuenta()) cuenta(); else { S.toque(); aviso('📚 Guarda tu progreso para abrirlo'); } }
+        else if (b.amazon) club('libro');
+        else { S.toque(); aviso('🔒 Se abre cuando llegues a la Etapa ' + e); }
+        return;
+      }
+      parar(); logros(); abrirLibro(b, null, c.etapa === e ? c.semana : 0, () => camino());
+    } });
+    const titulo = el('h2', {}, tituloBtn);
     const ant = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa anterior', text: '◀', onclick: () => saltarEtapa(-1) });
     const sig = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Etapa siguiente', text: '▶', onclick: () => saltarEtapa(1) });
     // el osito en un círculo: vuelve al botón de hoy cuando se mira otra parte del camino
@@ -642,7 +655,8 @@
       if (e !== etapaPintada) {
         etapaPintada = e; etapaVista = e;
         const nombre = estado.leccion && estado.leccion.etapa === e ? estado.leccion.nombreEtapa : NOMBRES_ETAPA[e - 1];
-        titulo.innerHTML = '<small>Etapa ' + e + '</small>' + esc(nombre || '');
+        tituloBtn.innerHTML = '<small>Etapa ' + e + '</small>' + esc(nombre || '');
+        tituloBtn.setAttribute('aria-label', 'Abrir el libro de la Etapa ' + e + (nombre ? ': ' + nombre : ''));
         ant.disabled = e <= etapas[0]; sig.disabled = e >= etapas[etapas.length - 1];
         cielo.style.backgroundColor = NAVIDAD ? '#DCE8EE' : ZONAS[(e - 1) % ZONAS.length];
       }
@@ -2237,7 +2251,8 @@
     }));
     dib.after(el('p', { class: 'ejemplos-titulo', text: 'Escúchalo' }), fila);
   }
-  async function abrirLibro(b, lomo) {
+  /* semana y alCerrar (25-dic-2026): desde el título de la etapa en el camino, el libro abre en esa lección y al cerrarlo vuelve al camino */
+  async function abrirLibro(b, lomo, semana, alCerrar) {
     S.toque();
     const p = $('#logros');
     const cerrar = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Cerrar el libro', text: '✕' });
@@ -2254,7 +2269,7 @@
     cerrar.focus();
     let hojas = [], i = 0, libro = null;
     const llave = 'bosque-libro-' + estado.instrumento + '-' + b.etapa;
-    function salir() { document.removeEventListener('keydown', teclas); lector.remove(); S.callar(); S.pagina(); if (lomo) lomo.focus(); }
+    function salir() { document.removeEventListener('keydown', teclas); lector.remove(); S.callar(); S.pagina(); if (alCerrar) alCerrar(); else if (lomo) lomo.focus(); }
     cerrar.onclick = salir;
     function teclas(e) {
       if (!lector.isConnected) { document.removeEventListener('keydown', teclas); return; }
@@ -2275,6 +2290,8 @@
     estiloLibro(libro.css);
     hojas = hojasDe(libro, b.etapa < (estado.leccion ? estado.leccion.etapa : 1));
     try { i = Math.min(hojas.length - 1, Math.max(0, Number(localStorage.getItem(llave)) || 0)); } catch (e) { }
+    const deLeccion = semana ? hojas.findIndex(h => h.semana === semana) : -1;
+    if (deLeccion >= 0) i = deLeccion;
     const dato = k => 'data:image/webp;base64,' + libro.imgs[k].replace(/-/g, '+').replace(/_/g, '/');
     function mostrar(dir) {
       S.callar();   // el ejemplo de la hoja anterior no sigue sonando en la nueva
