@@ -1304,6 +1304,11 @@ dialog.lh::backdrop { background: var(--velo); }
 .toque-figura { display: block; line-height: 0; }
 .toque-figura svg { height: 54px; width: auto; max-width: 100%; }
 .toque-celda .sil { font: 700 .82rem/1.1 var(--f-body); color: var(--hoja-tinta-suave); white-space: nowrap; }
+/* la fracción del compás al principio, como en la partitura (los dos números uno sobre otro) */
+.toque-compas {
+  align-self: stretch; display: flex; flex-direction: column; justify-content: center; margin: 0 8px 18px 2px;
+  font: 700 1.55rem/.9 var(--f-display); color: var(--hoja-tinta); font-variant-numeric: tabular-nums; text-align: center;
+}
 .toque-barra { align-self: stretch; width: 2px; margin: 4px 5px 18px; background: var(--hoja-tinta); opacity: .5; border-radius: 1px; }
 .toque-figura .nt { transition: fill 120ms var(--ease-out), color 120ms var(--ease-out); }
 .toque-figura .nt.suena { fill: var(--ochre-strong); color: var(--ochre-strong); }

@@ -65,11 +65,7 @@ for a, b in [
      "let a, b, iv; do { iv = uno(lista); a = notaBase(4); b = arriba(a, iv.p, iv.st); } while (!simple([b]));"),
     ("let a, iv, b; do { iv = uno(lista); a = nota(Math.floor(azar() * 7)); b = arriba(a, iv.p, iv.st); } while (!simple([b]));",
      "let a, iv, b; do { iv = uno(lista); a = notaBase(); b = arriba(a, iv.p, iv.st); } while (!simple([b]));"),
-    # 26-dic-2026 (la dueña, lección 5: «empieza en mi, se queda, sube y baja; puse mi mi fa mi y me dijo que era sol… si el
-    # ejercicio dice que sube, lo coherente es que la siguiente nota es fa»): de mi a sol no es «sube» (eso sería mi-fa) sino
-    # un salto. Con solo sol y mi, la melodía dice «salta arriba» y «salta abajo».
-    ("T.melodiaDescrita({ notas: [nota(2), nota(4)], movs: [['sube', 1], ['baja', -1], ['se queda igual', 0]] })",
-     "T.melodiaDescrita({ notas: [nota(2), nota(4)], movs: [['salta arriba', 1], ['salta abajo', -1], ['se queda igual', 0]] })"),
+    # (26-dic-2026: aquí iba el parche de la lección 5, «salta arriba / salta abajo»; desde el 27-dic ya viene así del sitio)
 ]:
     assert codigo.count(a) == 1, a[:60]
     codigo = codigo.replace(a, b)

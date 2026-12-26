@@ -1457,18 +1457,21 @@ window.Actividades = (function () {
   };
   /* [foto, x %, y %, pregunta para tocar, pregunta de elegir, respuesta corta, la pista entera (la del libro)] */
   const PUNTOS_POSTURA = [
-    ['cuerpo', 45, 40, '¿Dónde descansa el violín?', '¿Dónde descansa el violín?', 'En el hombro izquierdo', 'El violín descansa en el hombro izquierdo y la mandíbula lo sostiene.'],
+    /* 27-dic-2026, correcciones de la dueña: «es elemental usar hombrera»; el pulgar «no tiene que hundirse, todo lo contrario,
+       se dobla el nudo del dedo»; medio y anular en el ojo del talón; «el meñique nunca se estira, se queda doblado sobre la
+       vara»; «el índice se recuesta, recostando todos los dedos». Las mismas pistas del libro (diagramas.html). */
+    ['cuerpo', 45, 40, '¿Dónde descansa el violín?', '¿Sobre qué descansa el violín?', 'En el hombro, sobre la hombrera', 'El violín descansa en el hombro izquierdo, sobre la hombrera, y la mandíbula lo sostiene.'],
     ['cuerpo', 61, 51, '¿Por dónde cruza el arco?', '¿Por dónde cruza el arco?', 'Entre el puente y el diapasón', 'El arco cruza derecho, entre el puente y el diapasón.'],
     ['cuerpo', 30, 74, '¿Dónde está la mano del arco?', '¿Cómo va la mano del arco?', 'Suave, sin apretar', 'La mano del arco va suave, sin apretar.'],
     ['cuerpo', 9, 73, '¿Dónde está el codo del arco?', '¿Qué hace el codo para tocar la cuerda Sol?', 'Sube', 'El codo va suelto: sube para la cuerda Sol y baja para la Mi.'],
     ['izq', 62, 52, '¿Dónde van los dedos redondos?', '¿Cómo van los dedos de la mano izquierda?', 'Redondos, de puntita', 'Los dedos van redondos, de puntita sobre la cuerda.'],
     ['izq', 52, 76, '¿Dónde va la muñeca recta?', '¿Cómo va la muñeca izquierda?', 'Recta', 'La muñeca va recta: la palma no toca el mástil.'],
     ['izq', 46, 91, '¿Qué queda debajo del violín?', '¿Qué queda debajo del violín?', 'El brazo izquierdo', 'El brazo queda debajo del violín.'],
-    ['preparar', 47, 83, '¿Dónde se tocan el pulgar y el dedo medio?', '¿Qué dedo toca el pulgar para hacer el círculo?', 'El dedo medio', 'Primero, el pulgar toca el dedo medio: un círculo.'],
-    ['tomar', 49, 41, '¿Dónde va el pulgar?', '¿Cómo va el pulgar en el arco?', 'Doblado, entre la vara y la nuez', 'El pulgar va doblado, entre la vara y la nuez.'],
-    ['tomar', 26, 32, '¿Dónde va el índice?', '¿Qué dedo abraza la vara?', 'El índice', 'El índice abraza la vara.'],
-    ['tomar', 24, 55, '¿Dónde caen el medio y el anular?', '¿Dónde caen el medio y el anular?', 'Junto a la nuez', 'El medio y el anular caen junto a la nuez.'],
-    ['cerca', 86, 44, '¿Dónde va el meñique?', '¿Cómo va el meñique en el arco?', 'Redondo, de puntita sobre la vara', 'El meñique va redondo, de puntita sobre la vara.']
+    ['preparar', 47, 83, '¿Dónde se tocan el pulgar y el dedo medio?', '¿Qué dedo toca el pulgar para hacer el círculo?', 'El dedo medio', 'Primero, el pulgar, doblado, toca el dedo medio: un círculo.'],
+    ['tomar', 49, 41, '¿Dónde va el pulgar?', '¿Cómo va el pulgar en el arco?', 'Doblado en su nudo, nunca hundido', 'El pulgar se dobla en su nudo, entre la vara y el talón: nunca se hunde.'],
+    ['tomar', 26, 32, '¿Dónde va el índice?', '¿Cómo va el índice en el arco?', 'Recostado sobre la vara', 'El índice se recuesta sobre la vara, y los demás dedos se recuestan con él.'],
+    ['tomar', 24, 55, '¿Dónde quedan el medio y el anular?', '¿Dónde quedan el medio y el anular?', 'En el ojo del talón', 'El medio y el anular quedan en el ojo del talón.'],
+    ['cerca', 86, 44, '¿Dónde va el meñique?', '¿Cómo va el meñique en el arco?', 'Doblado sobre la vara', 'El meñique va doblado sobre la vara: nunca se estira.']
   ];
   /* la acuarela en su marco; poner(x, y, clase, texto) pone una marca encima (el número o la equis) */
   function fotoPostura(id) {
@@ -1571,6 +1574,8 @@ window.Actividades = (function () {
       /* los temas complejos (intervalos, armaduras, relativas, el círculo y, en violín, los acordes nota por nota) se repasan
          más: valen 3 veces (pedido de la dueña) */
       const COMPLEJOS = /^(oido:intervalos|armaduras|circulo|acordes|modos|oido:mayorMenor|oido:triadas|violin:arpegios)/;
+      /* 27-dic-2026: el repaso puede sacar la lección 1 (el pulso con el tambor); la dueña, al saber que es de vez en cuando:
+         «está bien que aparezca de vez en cuando» */
       const anteriores = [].concat(...estado.camino.filter(c => c.semana < l.semana).map(c => COMPLEJOS.test(c.app || '') ? [c, c, c] : [c]));
       const c = uno(rnd, anteriores);
       if (c) {

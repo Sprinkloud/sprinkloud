@@ -1521,6 +1521,7 @@ function ejerciciosDe(s, ins) {
         ? [['En la cuerda Re, ¿cuál es el dedo 1?', 'Mi'], ['En la cuerda Re, ¿cuál es el dedo 3?', 'Sol']]
         : [['¿Cuál se escribe más arriba?', 'Sol'], ['¿Cuál se escribe más abajo?', 'Mi']]) }),
       T.elegir({ titulo: '¿Sube, baja o se queda igual?', ops: ['Sube', 'Baja', 'Se queda igual'], cant: 3, items: [['sol → mi', 'Baja'], ['mi → sol', 'Sube'], ['mi → mi', 'Se queda igual'], ['sol → sol', 'Se queda igual']] }),
+      // 27-dic-2026 (la dueña): de mi a sol no es «sube» (eso sería mi-fa) sino un salto: «salta arriba / salta abajo»
       T.melodiaDescrita({ notas: [nota(2), nota(4)], movs: [['salta arriba', 1], ['salta abajo', -1], ['se queda igual', 0]] }), T.contarNotas({ notas: [nota(4), nota(2)] })],
     6: () => [T.ostinato({ celdas: K2, tipo: 'es' }), T.ostinato({ celdas: K2, tipo: 'medir', cant: 2 }), T.ostinato({ celdas: K2, tipo: 'continuar' }), T.verdaderoFalso({ frases: VF_FRASES[6], cant: 3 })],
     7: () => [T.lineaEspacio({}), T.posicion({}), T.dibujar({ notas: N([2, 4], [4, 4], [6, 4], [1, 5], [3, 5], [3, 4], [5, 4], [0, 5], [2, 5]), porLugar: true })],

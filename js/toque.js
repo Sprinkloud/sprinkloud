@@ -162,6 +162,9 @@ window.Toque = (function () {
   function dibujar(ej, notas) {
     const caja = el('div', { class: 'toque-ritmo' });
     const largo = COMPAS[ej.compas].bar;
+    // la fracción al principio, como en la partitura: dice de antemano cuánto se cuenta
+    const [arriba, abajo] = ej.compas.split('/');
+    caja.append(el('span', { class: 'toque-compas', 'aria-label': 'Compás de ' + ej.compas }, el('b', { text: arriba }), el('b', { text: abajo })));
     let t = 0;
     ej.ids.forEach((id, ci) => {
       const larga = notas.some(n => n.ci === ci && n.larga);
@@ -235,12 +238,15 @@ window.Toque = (function () {
     /* el ejercicio sonando: con `osito`, lo toca el osito; si no, escucha los toques del alumno. Devuelve cuándo empezó */
     async function sonar(ej, notas, q, osito) {
       const cm = COMPAS[ej.compas], porCompas = Math.round(cm.bar / cm.pulso);
-      const previa = 4;   // la cuenta antes de empezar: siempre 1, 2, 3, 4 (26-dic-2026, la dueña: «esperaba que empezara en 4 y en algunas empezó en 3»)
+      // la cuenta antes de empezar es un compás entero, como dice la fracción del principio (3/4: 1, 2, 3; 4/4: 1, 2, 3, 4);
+      // los compases de 2 pulsos (2/4, 2/2, 6/8) cuentan dos veces: 1, 2, 1, 2 (27-dic-2026, la dueña: «que apareciera la fracción
+      // en el principio… así ya se sabrá de antemano cuál va a ser el conteo inicial»)
+      const previa = porCompas < 3 ? porCompas * 2 : porCompas;
       const pulsos = Math.round(notasDe(ej).total / cm.pulso);
       const t0 = ahora() + .3, ini = t0 + previa * cm.pulso * q;
       if (!osito && actual) actual.ini = ini;
-      for (let b = 0; b < previa + pulsos; b++) S.clic(t0 + b * cm.pulso * q, b < previa ? b === 0 : (b - previa) % porCompas === 0);
-      for (let b = 0; b < previa; b++) S.luego((t0 - ahora() + b * cm.pulso * q) * 1000, () => { msj.className = 'mensaje'; msj.textContent = String(b + 1); });
+      for (let b = 0; b < previa + pulsos; b++) S.clic(t0 + b * cm.pulso * q, (b < previa ? b : b - previa) % porCompas === 0);
+      for (let b = 0; b < previa; b++) S.luego((t0 - ahora() + b * cm.pulso * q) * 1000, () => { msj.className = 'mensaje'; msj.textContent = String(b % porCompas + 1); });
       S.luego((ini - ahora()) * 1000, () => { msj.textContent = ''; });
       notas.forEach(n => {
         const cuando = ini + n.t * q;
