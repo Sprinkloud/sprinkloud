@@ -3,3 +3,11 @@ prueba-voz.wav
 demo-libros/
 herramientas/subir-stickers/
 herramientas/grabar-frases/crudas/
+
+# 26-dic-2026 (revisión de seguridad): nunca subir claves ni archivos locales
+.clasp.json
+.env*
+*.keystore
+*.jks
+.firma.json
+Keila y Claude.txt

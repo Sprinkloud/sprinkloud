@@ -257,7 +257,7 @@
 
   /* ---------- La prueba de nivel (30-oct; más justa desde el 4-nov): al entrar la primera vez, y desde la biblioteca para
      subir de nivel (repetir). Las reglas están en js/encuesta.js: un toque equivocado no decide el nivel. ---------- */
-  const PCT_PASAR = 70;   // el porcentaje para pasar de lección (17-nov-2026: antes 80). El mismo de js/api.js y del servidor (PARA_PASAR)
+  const PCT_PASAR = 65;   // el porcentaje para pasar de lección (26-dic-2026; antes 70, y hasta el 17-nov-2026, 80). El mismo de js/api.js y del servidor (PARA_PASAR)
   const PAUSA_ENCUESTA = 600;   // ms sin poder responder al aparecer cada pregunta: el toque de la anterior no cuenta aquí
   function encuesta(repetir) {
     const p = $('#practica'), E = window.Encuesta;
@@ -455,12 +455,23 @@
   /* los botones de todo el camino: n por lección (n = las prácticas que pide para pasar). En la lección de ahora, los que
      ya logró son estrellas, el siguiente es el de hoy y los demás esperan. */
   function pasosDelCamino() {
-    const a = estado.avance || {}, n = a.necesita || 3, hechos = Math.min(n, a.dias || 0), pasos = [];
+    const a = estado.avance || {}, n = a.necesita || 4, hechos = Math.min(n, a.dias || 0), pasos = [];
+    const notas = estado.juego.botones || {};
     estado.camino.forEach(c => {
-      for (let k = 0; k < n; k++) pasos.push({ c, k, n, tipo: c.premium ? 'premium' : c.estado === 'hecha' ? 'hecho' : c.estado === 'futura' ? 'futura' : k < hechos ? 'hecho' : k === hechos ? 'actual' : 'pendiente' });
+      for (let k = 0; k < n; k++) {
+        const tipo = c.premium ? 'premium' : c.estado === 'hecha' ? 'hecho' : c.estado === 'futura' ? 'futura' : k < hechos ? 'hecho' : k === hechos ? 'actual' : 'pendiente';
+        pasos.push({ c, k, n, tipo, color: tipo === 'hecho' ? colorNota((notas[String(c.semana)] || [])[k]) : '' });
+      }
     });
     return pasos;
   }
+  /* 26-dic-2026 (la dueña): el botón logrado se queda con su figurita y toma el color de su nota: 100 % morado, 90 % o más
+     dorado, 75 % o más plateado y 65 % o más verde (con 65 % ya pasa). Sin nota guardada (lo logrado antes), verde. */
+  const colorNota = p => p >= 100 ? 'morado' : p >= 90 ? 'oro' : p >= 75 ? 'plata' : 'verde';
+  /* la figurita de cada botón: el número de la lección en el primero, ♪ en el 2.º y el 3.º, y 🥁 en el 4.º, la práctica de
+     ritmo (js/toque.js) */
+  const RITMO_BOTON = 3;
+  const caraBoton = p => p.tipo === 'premium' ? '🔒' : p.k === RITMO_BOTON ? '🥁' : p.k === 0 || p.tipo === 'actual' ? String(p.c.leccion) : '♪';
 
   function tapiz(saludo, barra, abajo) {
     const pasos = pasosDelCamino(), ultimo = pasos.length - 1;
@@ -588,8 +599,7 @@
 
     function crearPaso(i) {
       const p = pasos[i], c = p.c;
-      const cara = p.tipo === 'premium' ? '🔒' : p.tipo === 'hecho' ? '★' : p.k === 0 || p.tipo === 'actual' ? String(c.leccion) : '♪';
-      const b = puff(cara, 'redondo ' + ({ hecho: '', actual: 'ocre', pendiente: 'papel', futura: 'papel', premium: 'plomo' })[p.tipo], () => tocar(i, b));
+      const b = puff(caraBoton(p), 'redondo ' + ({ hecho: 'logro-' + p.color, actual: 'ocre', pendiente: 'papel', futura: 'papel', premium: 'plomo' })[p.tipo], () => tocar(i, b));
       b.style.setProperty('--d', geo.D + 'px');
       b.setAttribute('aria-label', 'Lección ' + c.leccion + ': ' + c.tema + ' · práctica ' + (p.k + 1) + ' de ' + p.n + (p.tipo === 'hecho' ? ' (lograda)' : p.tipo === 'futura' || p.tipo === 'premium' ? ' (cerrada)' : ''));
       const nodo = el('div', { class: 'obj boton-tapiz ' + p.tipo + (p.k ? '' : ' cabeza') }, p.tipo === 'actual' ? el('span', { class: 'halo-tapiz', 'aria-hidden': 'true' }) : null, b);
@@ -695,7 +705,7 @@
       if (p.tipo === 'futura') { aviso('🔒 Lección ' + c.leccion + ': ' + c.tema + (estado.libre ? ' (se abre cuando pases la anterior con ' + PCT_PASAR + ' %)' : ' (pronto)')); return; }
       // los botones que faltan de la lección de hoy: se mueven un poquito, sin palabras (se llega a ellos practicando)
       if (p.tipo === 'pendiente') { if (!quieto()) boton.animate(cuadros(EASE_IN_OUT, 'rotate(0)', 'rotate(-7deg)', 'rotate(5deg)', 'rotate(-3deg)', 'rotate(0)'), { duration: 380 }); return; }
-      practicar_(c.semana);   // el de hoy, o el repaso de una práctica lograda
+      practicar_(c.semana, p.k);   // el de hoy, o el repaso de una práctica lograda (el 4.º botón es la de ritmo)
     }
 
     /* arrastrar: hacia abajo avanza (el tapiz se jala hacia uno); al soltar, se acomoda en un botón */
@@ -778,23 +788,32 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   /* ---------- La práctica del día ---------- */
-  function memoriaHoy(semana) { try { const m = JSON.parse(localStorage.getItem('bosque-hoy') || 'null'); return m && m.fecha === estado.hoy && m.semana === semana ? m : null; } catch (e) { return null; } }
+  function memoriaHoy(semana, boton) {
+    try {
+      const m = JSON.parse(localStorage.getItem('bosque-hoy') || 'null');
+      return m && m.fecha === estado.hoy && m.semana === semana && (m.boton || 0) === boton ? m : null;
+    } catch (e) { return null; }
+  }
   function recordar(m) { try { localStorage.setItem('bosque-hoy', JSON.stringify(m)); } catch (e) { } }
 
   /* semana: la lección que se tocó en el camino (sin semana: la de hoy). Una lección pasada se practica igual, de repaso. */
-  async function practicar_(semana) {
+  /* boton: cuál de los 4 botones de la lección se tocó (26-dic-2026). Sin boton, el de hoy de esa lección. El cuarto es la
+     práctica de ritmo (js/toque.js); los otros, la práctica de siempre. */
+  async function practicar_(semana, boton) {
     if (typeof semana !== 'number') semana = estado.leccion.semana;
+    const n = (estado.avance && estado.avance.necesita) || 4;
+    if (typeof boton !== 'number') boton = semana === estado.leccion.semana ? Math.min(n - 1, (estado.avance && estado.avance.dias) || 0) : 0;
     const c = estado.camino.find(x => x.semana === semana) || {};
     const leccion = semana === estado.leccion.semana ? estado.leccion
       : { semana, etapa: c.etapa, numero: c.leccion, nivel: 'Etapa ' + c.etapa + ' · Lección ' + c.leccion, tema: c.tema, app: c.app, propia: c.propia, sinHoja: c.sinHoja };
     const extra = estado.juego.hoy.terminada;   // ya terminó hoy: práctica libre (otras preguntas, menos malvaviscos)
     if (estado.juego.energia && !estado.juego.energia.queda) { club('energia'); return; }
-    let mem = memoriaHoy(semana) || { fecha: estado.hoy, semana, hechas: 0, vuelta: 0 };
+    let mem = memoriaHoy(semana, boton) || { fecha: estado.hoy, semana, boton, hechas: 0, vuelta: 0 };
     if (extra) { mem.vuelta = (mem.vuelta || 0) + 1; mem.hechas = 0; }
     recordar(mem);
     /* lo que tenía al empezar: la tarjeta de la racha muestra la medalla o el amigo que llegó con esta práctica */
     const antes = { insignias: estado.juego.insignias.slice(), personajes: (estado.juego.personajes || []).slice() };
-    const base = Object.assign({}, estado, { leccion, alumno: estado.alumno + (mem.vuelta ? '#' + mem.vuelta : '') });
+    const base = Object.assign({}, estado, { leccion, boton, alumno: estado.alumno + (mem.vuelta ? '#' + mem.vuelta : '') });
     const lista = A.plan(base);
     const p = $('#practica');
     const pasos = el('div', { class: 'pasos' }, lista.map(a => el('span', { class: 'paso', html: '<span style="font-size:1.1rem">' + a.icono + '</span>' })));
@@ -843,7 +862,7 @@
         const ultima = i === lista.length - 1;
         /* la lección va con cada actividad: solo la práctica de la lección de ahora cuenta para pasarla, y desde el 2-dic-2026
            cuenta cada práctica completa, también «Practicar más» (la última actividad la cierra) */
-        const datos = { tipo: lista[i].tipo, aciertos: r.aciertos, intentos: r.intentos, semana };
+        const datos = { tipo: lista[i].tipo, aciertos: r.aciertos, intentos: r.intentos, semana, boton };
         if (ultima) cerrada = true;
         if (en) {   // con energía (versión libre), cada actividad decide si se puede seguir: se espera la respuesta
           try {
@@ -872,9 +891,9 @@
     await cola;
     if (cancelado) return;
     if (!cerrada && (extra || !estado.juego.hoy.terminada)) {   // si la última se saltó, la práctica igual se cierra: prende la fogata y cuenta para pasar
-      try { ultimo = await Api.practica({ tipo: 'repaso', aciertos: 0, intentos: 1, cierre: true, semana }, true); estado = ultimo.estado; ganados += ultimo.ganados; } catch (e) { }
+      try { ultimo = await Api.practica({ tipo: 'repaso', aciertos: 0, intentos: 1, cierre: true, semana, boton }, true); estado = ultimo.estado; ganados += ultimo.ganados; } catch (e) { }
     }
-    fin(ultimo, ganados, extra, antes);
+    fin(ultimo, ganados, extra, antes, semana);
   }
 
   /* ---------- La imagen de la tarjeta de la racha (26-nov-2026, pedido de la dueña) ----------
@@ -893,14 +912,14 @@
   }
 
   /* ---------- ¡Terminaste tu práctica de hoy! ---------- */
-  function fin(r, ganados, extra, antes) {
+  function fin(r, ganados, extra, antes, semana) {
     const p = $('#fin'), j = estado.juego;
     llenar(p,
       el('div', { class: 'fogata-grande aparece', html: fogata(j.fogata) }),
       el('h1', { class: 'aparece d1', text: extra ? '¡Practicaste más!' : '¡Terminaste tu práctica de hoy!' }),
       el('div', { class: 'ganado aparece d2', html: MALVAVISCO + '+' + ganados }),
       j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días') + ' de racha' + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
-      avanceTxt(r && r.avance),
+      avanceTxt(r && r.avance, semana),
       extra ? null : window.Avisos.pregunta(),   // 16-dic-2026: «¿Te aviso para no perder tu fogata?»
       el('div', { class: 'acciones aparece d4' },
         puff('📸 Compartir mi logro', 'rosa', () => adulto(() => window.Compartir.dia(estado, ganados, primerNombre(estado.alumno), destacado(r, antes)))),
@@ -925,9 +944,9 @@
   /* cómo le fue para pasar a la lección siguiente (PCT_PASAR). Cada práctica con 70 % enciende uno de los botones de la
      lección (los 3 del camino, 22-dic-2026: antes eran 2 prácticas para el club y 1 en la versión libre); con el último,
      pasa, y la lección siguiente se abre en ese momento. Debajo, los mismos botoncitos del camino, encendidos. */
-  function avanceTxt(a) {
+  function avanceTxt(a, semana) {
     if (!a) return null;
-    const pct = a.pct, bien = pct >= PCT_PASAR, n = a.necesita || 3;
+    const pct = a.pct, bien = pct >= PCT_PASAR, n = a.necesita || 4;
     const completa = estado.libre && estado.libre.completa && !a.paso;   // ya terminó la versión libre: solo cuánto acertó
     const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + pct + ' %!' : '🎉 ¡Completaste la etapa 3 con ' + pct + ' %!' + (Api.play ? '' : ' Terminaste la versión libre.'))
       : a.paso ? '⭐ ¡' + pct + ' %! Lección lograda.'
@@ -936,7 +955,10 @@
       : '💪 ' + pct + ' % de aciertos. Con ' + PCT_PASAR + ' % avanzas un botón.';
     const lleva = a.paso ? n : a.dias || 0;
     const botones = completa || a.dias == null ? null : el('div', { class: 'botones-avance aparece d3', 'aria-hidden': 'true' },
-      Array.from({ length: n }, (_, k) => el('span', { class: 'boton-mini' + (k < lleva ? ' lleno' : '') + (bien && k === lleva - 1 ? ' nuevo' : ''), text: k < lleva ? '★' : '' })));
+      Array.from({ length: n }, (_, k) => {
+        const nota = ((estado.juego.botones || {})[String(semana)] || [])[k];
+        return el('span', { class: 'boton-mini' + (k < lleva ? ' lleno logro-' + colorNota(nota) : '') + (bien && k === lleva - 1 ? ' nuevo' : ''), text: k === RITMO_BOTON ? '🥁' : '' });
+      }));
     return [el('p', { class: 'avance-txt aparece d3' + (bien || a.paso ? ' bien' : ''), text: texto }), botones];
   }
 

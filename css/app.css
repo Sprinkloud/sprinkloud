@@ -25,6 +25,10 @@
   --papel-claro: #FFFDF8;   /* no cambia de noche */
   --hoja-marca: #F1E0BC;   /* lo marcado sobre papel claro (círculo chiquito); tampoco cambia de noche */
   --lomo-modos: #6E5A7E;   /* el lomo del libro 7, los modos griegos */
+  /* los colores de los botones logrados del camino (26-dic-2026): 100 % morado, 90 % dorado, 75 % plateado, 65 % verde */
+  --logro-oro: #D8A22C; --logro-oro-claro: #F7DD8A; --logro-oro-borde: #9E7414; --logro-oro-texto: #3A2808;
+  --logro-plata: #B7C0C6; --logro-plata-claro: #EEF2F4; --logro-plata-borde: #7B8790; --logro-plata-texto: #262D32;
+  --logro-morado: #7A57A6; --logro-morado-claro: #A98BD0; --logro-morado-borde: #533A78;
   --hoja-tinta: #2B241C; --hoja-tinta-suave: #5A4E40; --hoja-ocre: #8F6A2A; --hoja-linea: #CDBF9F;
   --hoja-bien: #48592F; --hoja-bien-fondo: #E1E6CF; --hoja-mal: #9A5245; --hoja-mal-fondo: #F3DED8;
   --f-display: 'Fraunces', Georgia, serif;
@@ -127,7 +131,19 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .puff.cielo { --c: var(--sky-strong); --c-borde: var(--sky-strong-deep); }
 .puff.papel { --c: var(--cream); --c-borde: var(--wood-soft); --c-texto: var(--ink); }
 .puff.madera { --c: var(--wood); --c-borde: var(--wood-deep); }
-.puff.plomo { --c: #C9C3B8; --c-borde: #9B9488; --c-texto: #4A443B; }   /* «Subir de nivel» antes de los 7 días: se ve apagado (letra 5,5:1) */
+.puff.plomo { --c: #C9C3B8; --c-borde: #9B9488; --c-texto: #4A443B; }
+/* los botones logrados del camino, con el color de su nota (26-dic-2026). El dorado y el plateado brillan como metal */
+.puff.logro-oro { --c: var(--logro-oro); --c-borde: var(--logro-oro-borde); --c-texto: var(--logro-oro-texto); }
+.puff.logro-plata { --c: var(--logro-plata); --c-borde: var(--logro-plata-borde); --c-texto: var(--logro-plata-texto); }
+.puff.logro-morado { --c: var(--logro-morado); --c-borde: var(--logro-morado-borde); }
+.puff.logro-oro .cara, .puff.logro-plata .cara, .puff.logro-morado .cara {
+  background:
+    radial-gradient(120% 90% at 30% 15%, var(--brillo-cara), transparent 55%),
+    linear-gradient(135deg, var(--c-claro) 0%, var(--c) 48%, var(--c-borde) 130%);
+}
+.puff.logro-oro { --c-claro: var(--logro-oro-claro); }
+.puff.logro-plata { --c-claro: var(--logro-plata-claro); }
+.puff.logro-morado { --c-claro: var(--logro-morado-claro); }   /* «Subir de nivel» antes de los 7 días: se ve apagado (letra 5,5:1) */
 .puff.grande { min-height: 64px; font-size: 1.25rem; border-radius: 26px; --alto: 8px; }
 .puff.redondo { border-radius: 50%; min-height: 0; width: var(--d, 56px); height: var(--d, 56px); }
 .puff.redondo .cara { padding: 0; width: 100%; height: 100%; }
@@ -252,7 +268,7 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 .boton-tapiz { transform-origin: 50% 50%; display: grid; place-items: center; }
 .boton-tapiz .puff { width: 100%; height: 100%; }
 .boton-tapiz .cara { font-family: var(--f-display); font-weight: 700; font-size: calc(var(--d) * .42); line-height: 1; font-variant-numeric: tabular-nums; }
-.boton-tapiz.hecho .cara { font-size: calc(var(--d) * .48); }
+.boton-tapiz.hecho:not(.cabeza) .cara { font-size: calc(var(--d) * .34); }
 .boton-tapiz.premium .cara { font-size: calc(var(--d) * .36); }
 .boton-tapiz.pendiente .cara, .boton-tapiz.futura .cara { color: var(--ink-soft); }
 .boton-tapiz.pendiente:not(.cabeza) .cara, .boton-tapiz.futura:not(.cabeza) .cara { font-size: calc(var(--d) * .34); }
@@ -309,6 +325,10 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
   background: var(--cream); box-shadow: inset 0 -3px 0 var(--wood-soft), 0 2px 0 var(--wood-soft);
 }
 .boton-mini.lleno { background: var(--moss); box-shadow: inset 0 -3px 0 var(--moss-deep), 0 2px 0 var(--moss-deep); }
+.boton-mini.logro-oro { background: linear-gradient(135deg, var(--logro-oro-claro), var(--logro-oro)); box-shadow: inset 0 -3px 0 var(--logro-oro-borde), 0 2px 0 var(--logro-oro-borde); }
+.boton-mini.logro-plata { background: linear-gradient(135deg, var(--logro-plata-claro), var(--logro-plata)); box-shadow: inset 0 -3px 0 var(--logro-plata-borde), 0 2px 0 var(--logro-plata-borde); }
+.boton-mini.logro-morado { background: linear-gradient(135deg, var(--logro-morado-claro), var(--logro-morado)); box-shadow: inset 0 -3px 0 var(--logro-morado-borde), 0 2px 0 var(--logro-morado-borde); }
+.boton-mini { font-size: 1rem; }
 .boton-mini.nuevo { animation: recien 520ms var(--ease-out) 700ms both; }
 /* elegir el instrumento: dos cartas grandes */
 .elegir-instrumento { flex: 1; display: grid; align-content: center; justify-items: center; gap: 22px; text-align: center; }
@@ -1270,3 +1290,38 @@ dialog.lh::backdrop { background: var(--velo); }
 }
 .osito-dice.ver { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .osito-dice { transform: none; transition: opacity 200ms ease; } }
+
+/* ---------- La práctica de ritmo del 4.º botón (js/toque.js, 26-dic-2026) ----------
+   El ritmo en su tarjeta de papel: cada figura con su sílaba, las barras de compás, la nota que suena (ocre), la guía
+   mientras toca el alumno y, al final, cada nota verde o roja. Las largas llevan una barrita que se llena al mantener. */
+.escenario.toque-activo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.toque-lugar { display: grid; }
+.toque-ritmo {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 2px;
+  padding: 14px 10px 10px; border-radius: var(--radio); background: var(--papel-claro); color: var(--hoja-tinta); box-shadow: var(--sombra-papel);
+}
+.toque-celda { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.toque-figura { display: block; line-height: 0; }
+.toque-figura svg { height: 54px; width: auto; max-width: 100%; }
+.toque-celda .sil { font: 700 .82rem/1.1 var(--f-body); color: var(--hoja-tinta-suave); white-space: nowrap; }
+.toque-barra { align-self: stretch; width: 2px; margin: 4px 5px 18px; background: var(--hoja-tinta); opacity: .5; border-radius: 1px; }
+.toque-figura .nt { transition: fill 120ms var(--ease-out), color 120ms var(--ease-out); }
+.toque-figura .nt.suena { fill: var(--ochre-strong); color: var(--ochre-strong); }
+.toque-figura .nt.guia { fill: var(--hoja-ocre); color: var(--hoja-ocre); }
+.toque-figura .nt.bien { fill: var(--hoja-bien); color: var(--hoja-bien); }
+.toque-figura .nt.mal { fill: var(--hoja-mal); color: var(--hoja-mal); }
+.toque-mantener { position: absolute; left: 22%; right: 22%; bottom: 17px; height: 5px; border-radius: 3px; background: var(--hoja-linea); overflow: hidden; }
+.toque-mantener i { display: block; height: 100%; background: var(--moss); transform: scaleX(0); transform-origin: left center; }
+.toque-pista { margin: 0; text-align: center; font: 700 .92rem var(--f-body); color: var(--ink-soft); }
+.toque-estilo {
+  justify-self: center; align-self: center; padding: 5px 14px; border-radius: 999px; background: var(--ochre-soft); color: var(--label-ochre);
+  font: 700 .95rem var(--f-body); text-align: center;
+}
+@media (max-width: 380px) {
+  .toque-figura svg { height: 46px; }
+  .toque-ritmo { padding: 12px 6px 8px; }
+  .toque-mantener { bottom: 16px; }
+}
+.toque-estilo { align-self: center; }
+.toque-activo .tambor { --d: min(36vw, 156px); }
+.toque-activo .tambor .cara { font-size: 2.8rem; }

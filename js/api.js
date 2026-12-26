@@ -28,12 +28,25 @@ window.Api = (function () {
      (4 actividades): sin errores gasta 8 y alcanza; con muchos errores se acaba antes (pedido de la dueña, 30-oct) */
   const ENERGIA_DIA = 20, COSTO_ACTIVIDAD = 2, COSTO_ERROR = 2;
   const ETAPAS_LIBRES = 3;   // la versión libre llega hasta el final del libro 3 de su instrumento (piano, la lección 27; violín, la 27.5); en Android gratis, hasta el final
-  const PARA_PASAR = .7;   // una práctica cuenta para pasar con el 70 % de aciertos (17-nov-2026: antes 80 %; igual que el servidor)
+  const PARA_PASAR = .65;   // una práctica cuenta para pasar con el 65 % de aciertos (26-dic-2026; antes 70 %, y hasta el 17-nov-2026, 80 %; igual que el servidor)
   /* 22-dic-2026 (la dueña: «haremos 3 botones esponjosos por lección en lugar de solo 1, así el alumno interiorizará cada
      lección antes de pasar a la siguiente sin sentir que está estancado»): la lección se pasa con 3 prácticas de 70 %, y
      cada una es un botón del camino. Vale para todos (club, app comprada y versión libre, que antes pasaba con una).
-     El mismo número del servidor (PRACTICAS_PARA_PASAR): lo comprueba pruebas/juego_test.js. */
-  const PRACTICAS = 3;
+     El mismo número del servidor (PRACTICAS_PARA_PASAR): lo comprueba pruebas/juego_test.js.
+     26-dic-2026 (la dueña: «habrá 4 botones esponjosos antes de pasar a la siguiente lección… la práctica será de ritmo»):
+     son 4; el cuarto es la práctica de ritmo con toques (js/toque.js). */
+  const PRACTICAS = 4;
+  /* la nota de cada botón del camino (26-dic-2026): {"<semana>": [pct, pct, pct, pct]}, la mejor. Igual que notaBoton_ */
+  function notaBoton(j, semana, k, p) {
+    const s = Number(semana);
+    if (!(s > 0 && s <= 100) || !(k >= 0 && k < PRACTICAS)) return;
+    const ex = j.extras = Object.assign({}, j.extras), b = ex.botones = Object.assign({}, ex.botones);
+    const l = Array.isArray(b[String(s)]) ? b[String(s)].slice(0, PRACTICAS) : [];
+    while (l.length <= k) l.push(null);
+    l[k] = Math.max(Number(l[k]) || 0, Math.max(0, Math.min(100, Math.round(p))));
+    b[String(s)] = l;
+  }
+  const botonDe = v => { if (v == null || v === '') return null; const k = Number(v); return k === Math.floor(k) && k >= 0 && k < PRACTICAS ? k : null; };
   const gasto = (aciertos, intentos) => intentos ? COSTO_ACTIVIDAD + COSTO_ERROR * (intentos - aciertos) : 0;
 
   /* Las lecciones 20 a 23 son distintas en piano y en violín: el tema viene como «piano / violín» y el objetivo como
@@ -455,7 +468,7 @@ window.Api = (function () {
     const am = amistad(j, hoy), x = j.extras || {}, casa = {};
     Object.keys(j.casa || {}).forEach(id => { if (id.indexOf('amigo-') !== 0 || am.amigos.includes(id.slice(6))) casa[id] = j.casa[id]; });
     return { personajes: am.amigos, amistad: { puntos: am.puntos, siguiente: am.siguiente }, casa, mejoras: x.mejoras || [], despensa: x.despensa || {},
-      ropa: ropaDe(x), puesto: x.puesto || PUESTO_INICIAL };
+      ropa: ropaDe(x), puesto: x.puesto || PUESTO_INICIAL, botones: x.botones || {} };
   }
   const ETAPAS = ['Cuerpo y pulso', 'Primeras lecturas', 'Lectura y ritmo', 'Intervalos, escalas y acordes', 'Tonalidad: reposo, mayor y menor', 'Músico completo', 'Los modos griegos'];
   /* 22-dic-2026 (la dueña: «ahora empezaremos a trabajar con piano y también violín»): cada quien sigue el libro de SU
@@ -490,7 +503,13 @@ window.Api = (function () {
       // ?practicas=2: la lección de la prueba empieza con esos botones ya logrados (para ver el camino y el paso al tercero)
       const ya = Math.max(0, Math.min(PRACTICAS - 1, Number(q.get('practicas')) || 0));
       const de = (Number(q.get('semana')) || 1) + '|' + insUrl() + '|' + ya;
-      if (!j.prueba || j.prueba.de !== de) j.prueba = { de, semana: Number(q.get('semana')) || 1, dias: Array(ya).fill(q.get('dia') || ''), paso: '' };
+      if (!j.prueba || j.prueba.de !== de) {
+        j.prueba = { de, semana: Number(q.get('semana')) || 1, dias: Array(ya).fill(q.get('dia') || ''), paso: '' };
+        /* ?notas=100,92,80: las notas de esos botones (sus colores); &colores=1 pinta también las lecciones pasadas */
+        const notas = (q.get('notas') || '').split(',').filter(Boolean).map(Number);
+        notas.slice(0, ya).forEach((p, k) => notaBoton(j, j.prueba.semana, k, p));
+        if (q.has('colores')) for (let s = 1; s < j.prueba.semana; s++) [100, 92, 80, 66].forEach((p, k) => notaBoton(j, s, k, [100, 92, 80, 66][(s + k) % 4]));
+      }
       lb = j.prueba;
     }
     lb.semana = leccionDesde(plan, lb.semana || 1).semana;
@@ -565,13 +584,13 @@ window.Api = (function () {
         juego: {
           malvaviscos: j.malvaviscos, racha: f.racha, fogata: f.estado, mejor: j.mejor, lena: j.lena, dias: j.dias, aciertos: j.aciertos,
           insignias: j.insignias, casa: ex.casa, inventario: j.inventario, personajes: ex.personajes, amistad: ex.amistad, mejoras: ex.mejoras, despensa: ex.despensa,
-          ropa: ex.ropa, puesto: ex.puesto,
+          ropa: ex.ropa, puesto: ex.puesto, botones: ex.botones,
           hoy: { terminada: !!h.terminada, actividades: h.actividades || 0, ganados: h.ganados || 0 },
           energia: LIBRE && !GRATIS ? { max: ENERGIA_DIA, queda: Math.max(0, ENERGIA_DIA - (h.gastada || 0)), error: COSTO_ERROR } : null
         },
         // gratis: la app completa de Android (sin energía ni candados), guardada en el celular
         libre: LIBRE ? { ultima, paso: !!lb.paso, completa: !!lb.completa, cuenta: false, motivo: GRATIS ? '' : q.get('motivo') || '', gratis: GRATIS } : null,   // ?motivo=vencida|exalumno para probar
-        // las prácticas con 70 % que lleva en la lección de ahora: los botones del camino (igual que el servidor)
+        // las prácticas con 65 % que lleva en la lección de ahora: los botones del camino (igual que el servidor)
         avance: { dias: lb.completa ? 0 : (lb.dias || []).length, necesita: PRACTICAS, paso: !!lb.paso },
         encuesta: LIBRE ? !j.libre.nivelado : q.has('encuesta') && !lb.nivelada,   // la prueba de nivel (en la prueba sin libre: ?demo=1&encuesta)
         // repetir la prueba desde la biblioteca; en la prueba sin libre se puede siempre (?demo=1&prueba=no para verla bloqueada)
@@ -606,15 +625,18 @@ window.Api = (function () {
           const ultima = LIBRE && lb.semana >= ultimaLibre(plan);
           if (lb.completa) avance = { pct: Math.round(pct * 100), paso: false, dias: 0, necesita: PRACTICAS, ultima };
           else {
-            /* igual que avanceAlumno_ del servidor: cada práctica con 70 % enciende un botón; con el tercero, pasa */
+            /* igual que avanceAlumno_ del servidor: cada práctica con 65 % enciende un botón y guarda su nota; con el cuarto,
+               pasa. Un botón ya encendido de esta lección es un repaso: mejora su nota y no enciende otro */
             lb.dias = lb.dias || [];
-            if (pct >= PARA_PASAR) lb.dias.push(hoy);
+            const k = botonDe(x.boton), p = Math.round(pct * 100);
+            if (k !== null && k < lb.dias.length) notaBoton(j, lb.semana, k, p);
+            else if (pct >= PARA_PASAR && lb.dias.length < PRACTICAS) { notaBoton(j, lb.semana, lb.dias.length, p); lb.dias.push(hoy); }
             lb.pct = Math.round(pct * 100);
             if (!lb.paso && lb.dias.length >= PRACTICAS) lb.paso = hoy;
             avance = { pct: lb.pct, paso: !!lb.paso, dias: lb.dias.length, necesita: PRACTICAS, ultima };
             if (avance.paso) demo.avanzar(j);   // la lección siguiente se abre ya
           }
-        }
+        } else if (Number(x.semana) < lb.semana && pct >= PARA_PASAR) notaBoton(j, x.semana, botonDe(x.boton), Math.round(pct * 100));   // repaso de una lección pasada
       }
       const perfecta = x.aciertos === x.intentos && x.intentos >= 4;
       let gana = Math.min(x.aciertos, 15) + (perfecta ? 5 : 0);

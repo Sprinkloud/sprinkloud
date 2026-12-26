@@ -1150,7 +1150,12 @@ window.Actividades = (function () {
     if (esSilabas(c) && celdas && opcionesSilabas(c, pool || [], rnd, celdas, prueba, malas)) return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
     mezclar(rnd, pool).forEach(v => malas.size < 3 && prueba(v));
     const clase = c.el.className || '';
-    if (/nota/.test(clase) && malas.size < 3) { const i = NATURALES.findIndex(x => String(buena).startsWith(x)); [1, -1, 2, -2, 3].forEach(d => malas.size < 3 && prueba(NATURALES[(i + d + 7) % 7])); }
+    if (/nota/.test(clase) && malas.size < 3) {
+      /* 26-dic-2026: hasta la lección 9, las notas que sobran son solo las que ya conoce (en la 5, sol y mi). Antes salían fa
+         o la, que todavía no aprendió (la dueña eligió fa en «empieza en mi… sube»). */
+      const sabe = SABE_NOTAS(semanaSueltas), i = NATURALES.findIndex(x => String(buena).startsWith(x));
+      [1, -1, 2, -2, 3].forEach(d => { const v = NATURALES[(i + d + 7) % 7]; if (malas.size < 3 && (!sabe || sabe.includes(v))) prueba(v); });
+    }
     if (/corto/.test(clase)) { const n = Number(String(buena).replace(',', '.')); if (!isNaN(n)) [n + 1, n - 1, n + 2, n * 2, n / 2, n + .5].filter(x => x > 0).forEach(x => malas.size < 3 && prueba(String(x).replace('.', ','))); }
     const t = String(buena).split(' ');
     for (let k = 0; k < 20 && malas.size < 3 && t.length > 1; k++) {   // sílabas y listas: otra sílaba en un lugar, o dos cambiadas de lugar
@@ -1160,7 +1165,10 @@ window.Actividades = (function () {
     }
     return mezclar(rnd, [buena].concat([...malas].slice(0, 3)));
   }
+  let semanaSueltas = 0;
+  const SABE_NOTAS = s => s <= 7 ? ['Mi', 'Sol'] : s === 8 ? ['Mi', 'Sol', 'La'] : s === 9 ? ['Do', 'Re', 'Mi', 'Sol', 'La'] : null;
   async function sueltas(cont, o) {
+    semanaSueltas = o.semana;
     const rnd = o.rnd, piezas = window.Hoja.piezas(o.semana, o.ins, o.semillaNum, o.clave);
     const pool = {};   // las respuestas de toda la hoja, por tipo de casilla: de ahí salen las fichas que sobran
     piezas.forEach(p => p.items.forEach(it => it.campos.forEach(c => { if (!esLista(c)) (pool[claveCampo(c)] = pool[claveCampo(c)] || new Set()).add(c.muestra); })));
@@ -1439,7 +1447,7 @@ window.Actividades = (function () {
   }
 
   /* ---------- El plan de hoy: la actividad de la lección, la hoja, la voz y un repaso ---------- */
-  const ICONOS = { notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', mastil: '🎻', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
+  const ICONOS = { toque: '🥁', notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', mastil: '🎻', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
   function tipoDe(app) { return /^violin/.test(app) ? 'mastil' : /^oido/.test(app) ? 'oido' : /^armaduras/.test(app) ? 'armadura' : /^circulo/.test(app) ? 'circulo' : /^acordes/.test(app) ? 'acordes' : /^modos/.test(app) ? 'modos' : app === 'notas' ? 'notas' : 'ritmo'; }
   function correr(tipo, cont, o) { const A = { notas, oido, armadura, circulo, acordes, modos, palabras, mastil }; return A[tipo] ? A[tipo](cont, o) : ritmo(cont, o); }
   /* la hoja del día: en preguntas sueltas (o entera, con ?sueltas=0 o si no salió ninguna suelta) y, en violín desde el
@@ -1463,6 +1471,8 @@ window.Actividades = (function () {
     const s = Math.floor(l.semana), clave = l.propia ? l.etapa + '-' + l.numero : '';
     const tipo = tipoDe(l.app);
     const base = { semana: s, ins, rnd, semillaNum, app: l.app, etapa: l.etapa, clave, sinMastil: tipo === 'mastil' };
+    /* 26-dic-2026: el 4.º botón de cada lección es la práctica de ritmo con toques (js/toque.js) */
+    if (estado.boton === 3 && window.Toque) return window.Toque.plan(base);
     const lista = [{ tipo, icono: ICONOS[tipo], correr: cont => correr(tipo, cont, base) }];
     // piano, lecciones de intervalos: primero en el teclado (se ven los semitonos) y después de oído
     if (ins === 'piano' && INTERVALOS_TECLADO[l.semana]) lista.unshift({ tipo: 'teclado', icono: ICONOS.teclado, correr: cont => teclado(cont, base) });

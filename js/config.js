@@ -1,3 +1,6 @@
+/* 26-dic-2026 (revisión de seguridad): el bosque no se muestra dentro de otra página (un iframe ajeno podría taparlo
+   y engañar al alumno para que toque algo). GitHub Pages no deja mandar el encabezado que lo prohíbe. */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; throw new Error('El bosque no se abre dentro de otra página.'); }
 /* Dónde vive el bosque: la web app del panel del maestro (Registro_Sprinkloud/maestros), que guarda en la hoja del sistema.
    Al cambiar el despliegue de esa web app, se actualiza aquí. */
 window.BOSQUE_API = 'https://script.google.com/macros/s/AKfycbyyS3H2cdaXUz9zj1oilSdmsrF6ANcy0zPkGD4NuZZNUMj7QdO8A29pioM-jYNlf7YL/exec';

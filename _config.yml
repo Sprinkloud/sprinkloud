@@ -1,0 +1,11 @@
+# 26-dic-2026 (revisión de seguridad): GitHub Pages publica solo la app. Las notas internas, las pruebas y las herramientas
+# quedan en el repositorio, pero no en https://sprinkloud.github.io/sprinkloud/
+exclude:
+  - CLAUDE.md
+  - DESIGN.md
+  - plan-escenarios.md
+  - prendas.json
+  - herramientas
+  - servidor-local.js
+  - .impeccable
+  - _config.yml
