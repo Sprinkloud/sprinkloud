@@ -54,7 +54,7 @@ for (const ins of ['piano', 'violin']) {
   const plan = Plan[ins];
   const raras = plan.filter(g => !/^(ritmo|notas|oido|armaduras|circulo|acordes|modos|violin)(:|$)/.test(g.app));
   ok(!raras.length, ins + ': las ' + plan.length + ' lecciones tienen una actividad conocida', raras.map(g => g.semana + ' ' + g.app));
-  const delViolin = plan.filter(g => /^violin/.test(g.app));
+  const delViolin = plan.filter(g => /^violin/.test(g.app) && g.app !== 'violin:postura');   // la postura (26-dic-2026) no es del mástil: se toca en la acuarela
   ok(ins === 'piano' ? !delViolin.length : delViolin.every(g => MODOS.includes(g.app.split(':')[1])), ins === 'piano' ? 'piano: ninguna lección pide el mástil' : 'violín: ' + delViolin.length + ' lecciones se practican en el mástil (' + delViolin.map(g => g.semana).join(', ') + ')', delViolin.map(g => g.app));
   const sinHoja = plan.filter(g => !g.sinHoja && !(g.propia ? H.propia(ins, g.etapa + '-' + g.leccion) : H.tieneHoja(Math.floor(g.semana))));
   ok(!sinHoja.length, ins + ': cada lección tiene su hoja (las propias, la suya)', sinHoja.map(g => g.semana));

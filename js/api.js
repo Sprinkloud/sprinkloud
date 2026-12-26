@@ -502,9 +502,9 @@ window.Api = (function () {
     if (!LIBRE) {
       // ?practicas=2: la lección de la prueba empieza con esos botones ya logrados (para ver el camino y el paso al tercero)
       const ya = Math.max(0, Math.min(PRACTICAS - 1, Number(q.get('practicas')) || 0));
-      const de = (Number(q.get('semana')) || 1) + '|' + insUrl() + '|' + ya;
+      const de = (Number(q.get('semana')) || 0) + '|' + insUrl() + '|' + ya;
       if (!j.prueba || j.prueba.de !== de) {
-        j.prueba = { de, semana: Number(q.get('semana')) || 1, dias: Array(ya).fill(q.get('dia') || ''), paso: '' };
+        j.prueba = { de, semana: Number(q.get('semana')) || 0, dias: Array(ya).fill(q.get('dia') || ''), paso: '' };
         /* ?notas=100,92,80: las notas de esos botones (sus colores); &colores=1 pinta también las lecciones pasadas */
         const notas = (q.get('notas') || '').split(',').filter(Boolean).map(Number);
         notas.slice(0, ya).forEach((p, k) => notaBoton(j, j.prueba.semana, k, p));
@@ -512,7 +512,7 @@ window.Api = (function () {
       }
       lb = j.prueba;
     }
-    lb.semana = leccionDesde(plan, lb.semana || 1).semana;
+    lb.semana = leccionDesde(plan, lb.semana || 0).semana;
     return lb;
   }
   const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
@@ -686,7 +686,8 @@ window.Api = (function () {
       if (LIBRE && repite && !(pr && pr.puede)) throw new Error('Podrás repetir la prueba de nivel desde el ' + pr.desde.split('-').reverse().join('/') + '.');
       if (LIBRE) { if (!repite) lb.nivelado = demo.hoy(); lb.intento = demo.hoy(); } else lb.nivelada = true;
       if (repite) s = Math.min(s, tope(lb.semana));
-      const nueva = Math.min(leccionDesde(plan, s).semana, LIBRE ? ultimaLibre(plan) : Infinity);
+      // 26-dic-2026: empezar desde la 1 es empezar desde la primera lección de su libro (en violín, la postura, 0,5)
+      const nueva = Math.min((!(s > 1) && !repite ? plan[0] : leccionDesde(plan, s)).semana, LIBRE ? ultimaLibre(plan) : Infinity);
       const subio = !repite || (!lb.completa && nueva > lb.semana);
       if (subio) Object.assign(lb, { semana: nueva, dias: [], paso: '', completa: false });
       demo.guardar(j);
@@ -699,8 +700,9 @@ window.Api = (function () {
       if (!LIBRE) throw new Error('Tu instrumento es el de tus clases.');
       const j = demo.leer(), lb = j.libre;
       if (insLocal(j) !== ins) {
-        const plan = planDe(ins);
-        lb.semana = leccionDesde(plan, Math.min(lb.semana || 1, ultimaLibre(plan))).semana;
+        const plan = planDe(ins), primera = planDe(ins === 'violin' ? 'piano' : 'violin')[0].semana;
+        // quien está en la primera lección de un libro va a la primera del otro (la de violín es la postura, 0,5)
+        lb.semana = !(lb.semana > primera) ? plan[0].semana : leccionDesde(plan, Math.min(lb.semana, ultimaLibre(plan))).semana;
         lb.dias = []; lb.paso = ''; lb.pct = null;
       }
       lb.ins = ins;

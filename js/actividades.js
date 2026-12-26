@@ -1446,10 +1446,91 @@ window.Actividades = (function () {
     });
   }
 
+
+  /* ---------- La postura del violín (lección 1 del libro 1 de violín, 26-dic-2026) ----------
+     La dueña: «lo que sí quiero rescatar es la postura del violín, esas imágenes y explicaciones están excelentes…
+     como práctica a la app». Las acuarelas de la app vieja (assets/postura, las mismas del libro: Libro_Sprinkloud/
+     img/postura-violin) y sus puntos. Dos rondas: «Toca dónde va» (se toca el lugar en el dibujo) y «¿Cómo va?». */
+  const FOTOS_POSTURA = {
+    cuerpo: { img: 'postura-violinista', w: 1200, h: 900 }, izq: { img: 'postura-mano-izq', w: 579, h: 609 },
+    preparar: { img: 'arco-preparar', w: 1100, h: 719 }, tomar: { img: 'arco-tomar', w: 733, h: 1100 }, cerca: { img: 'arco-cerca', w: 1100, h: 823 }
+  };
+  /* [foto, x %, y %, pregunta para tocar, pregunta de elegir, respuesta corta, la pista entera (la del libro)] */
+  const PUNTOS_POSTURA = [
+    ['cuerpo', 45, 40, '¿Dónde descansa el violín?', '¿Dónde descansa el violín?', 'En el hombro izquierdo', 'El violín descansa en el hombro izquierdo y la mandíbula lo sostiene.'],
+    ['cuerpo', 61, 51, '¿Por dónde cruza el arco?', '¿Por dónde cruza el arco?', 'Entre el puente y el diapasón', 'El arco cruza derecho, entre el puente y el diapasón.'],
+    ['cuerpo', 30, 74, '¿Dónde está la mano del arco?', '¿Cómo va la mano del arco?', 'Suave, sin apretar', 'La mano del arco va suave, sin apretar.'],
+    ['cuerpo', 9, 73, '¿Dónde está el codo del arco?', '¿Qué hace el codo para tocar la cuerda Sol?', 'Sube', 'El codo va suelto: sube para la cuerda Sol y baja para la Mi.'],
+    ['izq', 62, 52, '¿Dónde van los dedos redondos?', '¿Cómo van los dedos de la mano izquierda?', 'Redondos, de puntita', 'Los dedos van redondos, de puntita sobre la cuerda.'],
+    ['izq', 52, 76, '¿Dónde va la muñeca recta?', '¿Cómo va la muñeca izquierda?', 'Recta', 'La muñeca va recta: la palma no toca el mástil.'],
+    ['izq', 46, 91, '¿Qué queda debajo del violín?', '¿Qué queda debajo del violín?', 'El brazo izquierdo', 'El brazo queda debajo del violín.'],
+    ['preparar', 47, 83, '¿Dónde se tocan el pulgar y el dedo medio?', '¿Qué dedo toca el pulgar para hacer el círculo?', 'El dedo medio', 'Primero, el pulgar toca el dedo medio: un círculo.'],
+    ['tomar', 49, 41, '¿Dónde va el pulgar?', '¿Cómo va el pulgar en el arco?', 'Doblado, entre la vara y la nuez', 'El pulgar va doblado, entre la vara y la nuez.'],
+    ['tomar', 26, 32, '¿Dónde va el índice?', '¿Qué dedo abraza la vara?', 'El índice', 'El índice abraza la vara.'],
+    ['tomar', 24, 55, '¿Dónde caen el medio y el anular?', '¿Dónde caen el medio y el anular?', 'Junto a la nuez', 'El medio y el anular caen junto a la nuez.'],
+    ['cerca', 86, 44, '¿Dónde va el meñique?', '¿Cómo va el meñique en el arco?', 'Redondo, de puntita sobre la vara', 'El meñique va redondo, de puntita sobre la vara.']
+  ];
+  /* la acuarela en su marco; poner(x, y, clase, texto) pone una marca encima (el número o la equis) */
+  function fotoPostura(id) {
+    const f = FOTOS_POSTURA[id];
+    const caja = el('div', { class: 'postura-foto', style: '--ratio:' + (f.w / f.h).toFixed(3) },
+      el('img', { src: 'assets/postura/' + f.img + '.webp', alt: '', draggable: 'false' }));
+    caja.poner = (x, y, clase, texto) => { const m = el('span', { class: 'postura-marca ' + clase, style: 'left:' + x + '%;top:' + y + '%', text: texto || '' }); caja.append(m); return m; };
+    return caja;
+  }
+  async function posturaTocar(cont, o) {
+    const cuenta = el('span', { class: 'contador' });
+    const pedido = el('p', { class: 'pedido-intervalo dos-lineas' });
+    const lugar = el('div', { class: 'postura-lugar' });
+    const msj = el('div', { class: 'mensaje', 'aria-live': 'polite' });
+    const pista = el('p', { class: 'regla-armadura', 'aria-live': 'polite' });
+    cont.append(consigna('Toca dónde va', cuenta), pedido, lugar, msj, pista);
+    const mostrar = p => { pedido.textContent = p[3]; pista.textContent = ''; msj.textContent = ''; const f = fotoPostura(p[0]); lugar.replaceChildren(f); return f; };
+    await ejemplo(cont, async () => {
+      const p = PUNTOS_POSTURA[0], f = mostrar(p);
+      await espera(1300); f.poner(p[1], p[2], 'bien', '✓'); S.toque(); pista.textContent = p[6];
+      await espera(2600);
+    });
+    S.reiniciarEscalera();
+    const lista = mezclar(o.rnd, PUNTOS_POSTURA.slice(1)).slice(0, o.cuantas || 6);
+    const bien = await conCorreccion(lista, async p => {
+      const f = mostrar(p);
+      const toque = await new Promise(r => f.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const c = f.getBoundingClientRect();
+        r({ x: (e.clientX - c.left) / c.width * 100, y: (e.clientY - c.top) / c.height * 100 });
+      }, { once: true }));
+      /* vale si el punto más cercano a donde tocó es el que se pide (y no tocó lejos de todo) */
+      const mismos = PUNTOS_POSTURA.filter(q => q[0] === p[0]);
+      const dist = q => Math.hypot((q[1] - toque.x) * FOTOS_POSTURA[p[0]].w / FOTOS_POSTURA[p[0]].h, q[2] - toque.y);
+      const cerca = mismos.reduce((a, q) => dist(q) < dist(a) ? q : a, mismos[0]);
+      const ok = cerca === p && dist(p) < 22;
+      if (!ok) f.poner(toque.x, toque.y, 'mal', '✕');
+      f.poner(p[1], p[2], 'bien', '✓');
+      ok ? S.acierto() : S.error();
+      msj.className = 'mensaje ' + (ok ? 'bien' : 'mal'); msj.textContent = ok ? '¡Sí!' : 'Era aquí';
+      pista.textContent = p[6];
+      await espera(ok ? 1800 : 2800);
+      return ok;
+    }, cuenta, msj);
+    return { aciertos: bien, intentos: lista.length };
+  }
+  function posturaElegir(cont, o) {
+    const respuestas = PUNTOS_POSTURA.map(p => p[5]);
+    const parecida = (a, b) => a.slice(0, 6).toLowerCase() === b.slice(0, 6).toLowerCase();
+    return rondaElegir(cont, o, '¿Cómo va?', rnd => {
+      const p = uno(rnd, PUNTOS_POSTURA);
+      const malas = mezclar(rnd, respuestas.filter(r => r !== p[5] && !parecida(r, p[5]))).slice(0, 3);
+      let foto = null;
+      return { texto: p[4], correcta: p[5], ops: mezclar(rnd, [p[5]].concat(malas)), regla: p[6],
+        dibujar: d => { foto = fotoPostura(p[0]); d.append(foto); }, alResponder: () => foto && foto.poner(p[1], p[2], 'bien', '✓') };
+    }, o.cuantas || 5, true);
+  }
+
   /* ---------- El plan de hoy: la actividad de la lección, la hoja, la voz y un repaso ---------- */
-  const ICONOS = { toque: '🥁', notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', mastil: '🎻', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
-  function tipoDe(app) { return /^violin/.test(app) ? 'mastil' : /^oido/.test(app) ? 'oido' : /^armaduras/.test(app) ? 'armadura' : /^circulo/.test(app) ? 'circulo' : /^acordes/.test(app) ? 'acordes' : /^modos/.test(app) ? 'modos' : app === 'notas' ? 'notas' : 'ritmo'; }
-  function correr(tipo, cont, o) { const A = { notas, oido, armadura, circulo, acordes, modos, palabras, mastil }; return A[tipo] ? A[tipo](cont, o) : ritmo(cont, o); }
+  const ICONOS = { postura: '✋', toque: '🥁', notas: '🎼', ritmo: '🥁', oido: '👂', teclado: '🎹', mastil: '🎻', armadura: '♯', circulo: '🧭', acordes: '🎶', modos: '🌈', palabras: '📖', hoja: '📝', voz: '🎤', repaso: '🌰' };
+  function tipoDe(app) { return app === 'violin:postura' ? 'postura' : /^violin/.test(app) ? 'mastil' : /^oido/.test(app) ? 'oido' : /^armaduras/.test(app) ? 'armadura' : /^circulo/.test(app) ? 'circulo' : /^acordes/.test(app) ? 'acordes' : /^modos/.test(app) ? 'modos' : app === 'notas' ? 'notas' : 'ritmo'; }
+  function correr(tipo, cont, o) { const A = { notas, oido, armadura, circulo, acordes, modos, palabras, mastil, postura: posturaTocar }; return A[tipo] ? A[tipo](cont, o) : ritmo(cont, o); }
   /* la hoja del día: en preguntas sueltas (o entera, con ?sueltas=0 o si no salió ninguna suelta) y, en violín desde el
      libro 2, la ronda «Toca en el violín», que cuenta junto con la hoja */
   async function hojaDelDia(cont, o) {
@@ -1474,6 +1555,8 @@ window.Actividades = (function () {
     /* 26-dic-2026: el 4.º botón de cada lección es la práctica de ritmo con toques (js/toque.js) */
     if (estado.boton === 3 && window.Toque) return window.Toque.plan(base);
     const lista = [{ tipo, icono: ICONOS[tipo], correr: cont => correr(tipo, cont, base) }];
+    // la postura (lección 1 de violín): tocar en el dibujo y después «¿Cómo va?»
+    if (tipo === 'postura') lista.push({ tipo: 'postura', icono: '🎻', correr: cont => posturaElegir(cont, base) });
     // piano, lecciones de intervalos: primero en el teclado (se ven los semitonos) y después de oído
     if (ins === 'piano' && INTERVALOS_TECLADO[l.semana]) lista.unshift({ tipo: 'teclado', icono: ICONOS.teclado, correr: cont => teclado(cont, base) });
     const conHoja = !l.sinHoja && (l.propia ? window.Hoja.propia(ins, clave) : window.Hoja.tieneHoja(s));
@@ -1498,6 +1581,6 @@ window.Actividades = (function () {
     return lista;
   }
   /* VIOLIN: las tablas del mástil, para herramientas/probar_violin.js (las compara con las del violín virtual del sitio) */
-  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar, _poolLectura: poolLectura,   // _poolLectura: para las pruebas
+  return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar, _poolLectura: poolLectura, _POSTURA: PUNTOS_POSTURA,   // _poolLectura y _POSTURA: para las pruebas
     VIOLIN: { DEDOS_AIRE, DEDOS_DO, DEDOS_TERCERA, SUAVES_PRIMERA, dedosHasta, serieDe, nombreLugar, OCTAVA_V, modoDeDedo } };
 })();
