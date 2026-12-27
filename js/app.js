@@ -362,7 +362,7 @@
        los círculos esponjosos no quedan tan apretados». Se fue la ilustración; el saludo lo dice ahora el osito del tapiz,
        en una burbujita al entrar (la dueña: «el osito puede decir hola…»). */
     const saludo = !l ? '¡Terminaste toda la guía! 🎉'
-      : lb && lb.completa ? (lb.gratis ? '¡Terminaste toda la guía! 🎉' : Api.play ? '¡Terminaste la etapa 3! 🎉' : '¡Terminaste la versión libre! 🎉')
+      : lb && lb.completa ? (lb.gratis ? '¡Terminaste toda la guía! 🎉' : '¡Terminaste la versión libre! 🎉')
       : sinEnergia ? '¡Se acabó tu energía! Vuelve mañana ⚡'
       : j.hoy.terminada ? '¡Ya practicaste hoy! 🌙'   // 2-dic-2026: «Practicar más» también cuenta para pasar de lección
       : (primerNombre(estado.alumno) ? '¡Hola, ' + primerNombre(estado.alumno) + '!' : '¡Hola!');   // 26-nov-2026: solo el nombre
@@ -701,7 +701,7 @@
     }
     function tocar(i, boton) {
       const p = pasos[i], c = p.c;
-      if (p.tipo === 'premium') { club('leccion'); return; }   // versión libre: después de la etapa 3, los planes del club
+      if (p.tipo === 'premium') { club('leccion'); return; }   // versión libre: después de la lección 17, los planes del club
       if (p.tipo === 'futura') { aviso('🔒 Lección ' + c.leccion + ': ' + c.tema + (estado.libre ? ' (se abre cuando pases la anterior con ' + PCT_PASAR + ' %)' : ' (pronto)')); return; }
       // los botones que faltan de la lección de hoy: se mueven un poquito, sin palabras (se llega a ellos practicando)
       if (p.tipo === 'pendiente') { if (!quieto()) boton.animate(cuadros(EASE_IN_OUT, 'rotate(0)', 'rotate(-7deg)', 'rotate(5deg)', 'rotate(-3deg)', 'rotate(0)'), { duration: 380 }); return; }
@@ -948,7 +948,7 @@
     if (!a) return null;
     const pct = a.pct, bien = pct >= PCT_PASAR, n = a.necesita || 4;
     const completa = estado.libre && estado.libre.completa && !a.paso;   // ya terminó la versión libre: solo cuánto acertó
-    const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + pct + ' %!' : '🎉 ¡Completaste la etapa 3 con ' + pct + ' %!' + (Api.play ? '' : ' Terminaste la versión libre.'))
+    const texto = a.paso && a.ultima ? (estado.libre && estado.libre.gratis ? '🎉 ¡Terminaste toda la guía con ' + pct + ' %!' : '🎉 ¡' + pct + ' %! Terminaste la versión libre.')
       : a.paso ? '⭐ ¡' + pct + ' %! Lección lograda.'
       : completa || a.dias == null ? (bien ? '⭐ ¡' + pct + ' % de aciertos!' : '💪 ' + pct + ' % de aciertos.')
       : bien ? '⭐ ¡' + pct + ' %! Llevas ' + a.dias + ' de ' + n + ' prácticas.' + (n - a.dias === 1 ? ' ¡Una más y pasas!' : '')
@@ -970,9 +970,9 @@
   const conN = t => t.replace('{N}', ((window.Plan || {})[insActual()] || []).length || 60);
   const MOTIVOS = {
     energia: ['¡Se acabó tu energía de hoy! ⚡', 'Mañana se recarga. ¿Quieres practicar sin límites?'],
-    leccion: ['Esta lección es del plan completo 🔒', 'La versión libre llega hasta la etapa 3.'],
+    leccion: ['Esta lección es del plan completo 🔒', 'La versión libre llega hasta la lección 3 de la etapa 3.'],
     libro: ['Este libro está en Amazon 📚', 'Cada libro trae sus lecciones con dibujos, ejemplos y prácticas.'],
-    completa: ['¡Terminaste la versión libre! 🎉', 'Llegaste al final de la etapa 3. ¡Qué gran músico!'],
+    completa: ['¡Terminaste la versión libre! 🎉', 'Ya empezaste la etapa 3. ¡No la dejes a medias!'],
     /* el enlace de un alumno inactivo o de una app vencida abre la versión de prueba, con su avance guardado (30-oct) */
     exalumno: ['¡Te extrañamos en el club! 🌲', 'Tu avance sigue guardado. Vuelve al club para seguir con todo.'],
     vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado. Renuévala para seguir con las {N} lecciones y tus libros.']

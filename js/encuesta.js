@@ -11,7 +11,7 @@
      pasa al comienzo de la siguiente. Se sube una etapa por vez (el servidor tampoco deja subir más de una).
    «No lo sé todavía» cuenta como falla. Las preguntas y las opciones salen en otro orden en cada intento.
    La hacen todos una vez al entrar; repetirla se puede una vez por semana y solo sube (lo decide el servidor). La versión
-   libre llega hasta la lección 27 (lo recorta el servidor o el celular). */
+   libre llega hasta la lección 17 (lo recorta el servidor o el celular). */
 window.Encuesta = (function () {
   'use strict';
   /* primera lección de cada etapa (6, 8, 13, 10, 9, 6 y 8 lecciones: Registro_Sprinkloud/Guia.js versión 9) */

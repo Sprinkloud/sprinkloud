@@ -16,7 +16,7 @@ window.Api = (function () {
      con Safari: sin la clave en la dirección, pediría el enlace otra vez (29-oct) */
   if (clave && !DEMO && q.get('k') !== clave) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(clave));
   /* Versión libre (pedido de la dueña, 30-oct): quien entra sin el enlace del maestro juega gratis, guardado en su celular,
-     con energía diaria y hasta el final de la etapa 3; los libros quedan en Amazon y los planes del club dan acceso total.
+     con energía diaria y hasta la lección 3 de la etapa 3 (la 17); los libros quedan en Amazon y los planes del club dan acceso total.
      ?demo=1&libre=1 la prueba con su propio guardado. */
   const LIBRE = q.has('libre') || (!DEMO && !clave);
   const LOCAL = DEMO || LIBRE;   // todo pasa en el navegador, con las mismas reglas del servidor
@@ -27,7 +27,10 @@ window.Api = (function () {
   /* cada actividad gasta 2 y cada error 2 más; se recarga a medianoche. Una práctica del día trae de 18 a 30 preguntas
      (4 actividades): sin errores gasta 8 y alcanza; con muchos errores se acaba antes (pedido de la dueña, 30-oct) */
   const ENERGIA_DIA = 20, COSTO_ACTIVIDAD = 2, COSTO_ERROR = 2;
-  const ETAPAS_LIBRES = 3;   // la versión libre llega hasta el final del libro 3 de su instrumento (piano, la lección 27; violín, la 27.5); en Android gratis, hasta el final
+  /* La versión libre llega hasta la lección LIBRE_LECCION de la etapa LIBRE_ETAPA (la 17, piano y violín; 27-dic-2026, la dueña:
+     «siente que ya empezó algo y no lo puede dejar así»). ETAPAS_LIBRES es el tope de antes (el final del libro 3), para quien
+     ya iba más adelante: se queda donde está. En Android gratis, hasta el final. Igual que ultimaLibre_ del servidor. */
+  const LIBRE_ETAPA = 3, LIBRE_LECCION = 3, ETAPAS_LIBRES = 3;
   const PARA_PASAR = .65;   // una práctica cuenta para pasar con el 65 % de aciertos (26-dic-2026; antes 70 %, y hasta el 17-nov-2026, 80 %; igual que el servidor)
   /* 22-dic-2026 (la dueña: «haremos 3 botones esponjosos por lección en lugar de solo 1, así el alumno interiorizará cada
      lección antes de pasar a la siguiente sin sentir que está estancado»): la lección se pasa con 3 prácticas de 70 %, y
@@ -480,7 +483,15 @@ window.Api = (function () {
   /* la lección en la que cae una semana: esa misma o, si su libro no la tiene (la 5 en violín), la que sigue */
   const leccionDesde = (plan, s) => plan.find(g => g.semana >= s) || plan[plan.length - 1];
   const siguienteDe = (plan, s) => plan.find(g => g.semana > s) || null;
-  const ultimaLibre = plan => GRATIS ? plan[plan.length - 1].semana : (plan.filter(g => g.etapa <= ETAPAS_LIBRES).pop() || plan[plan.length - 1]).semana;
+  const ultimaLibre = (plan, lb) => {
+    if (GRATIS) return plan[plan.length - 1].semana;
+    const base = (plan.filter(g => g.etapa < LIBRE_ETAPA || (g.etapa === LIBRE_ETAPA && g.leccion <= LIBRE_LECCION)).pop() || plan[0]).semana;
+    const s = lb ? Number(lb.semana) || 0 : 0;
+    if (!(s > base)) return base;
+    const fin = (plan.filter(g => g.etapa <= ETAPAS_LIBRES).pop() || plan[0]).semana;
+    const antes = plan.filter(g => g.semana <= Math.min(s, fin)).pop();
+    return antes ? Math.max(base, antes.semana) : base;
+  };
   /* una parada del camino y la lección de ahora, con los mismos campos que manda el servidor (paradaDe_ y leccionDe_) */
   function parada(g) {
     const p = { semana: g.semana, etapa: g.etapa, leccion: g.leccion, tema: g.tema, app: g.app };
@@ -551,13 +562,13 @@ window.Api = (function () {
     },
     guardar(j) { try { localStorage.setItem(demo.llave, JSON.stringify(j)); } catch (e) { } },
     /* si pasó la lección (PRACTICAS prácticas con 70 %), se abre la siguiente de su libro, en el momento (pasarLibre_ del
-       servidor). La versión libre llega hasta el final del libro 3; la prueba, hasta el final de la guía. */
+       servidor). La versión libre llega hasta la lección 17; la prueba, hasta el final de la guía. */
     avanzar(j) {
       const lb = avanceLocal(j);
       if (!lb.paso) return false;
       lb.paso = ''; lb.dias = []; lb.pct = null;
       const plan = planDe(insLocal(j)), sig = siguienteDe(plan, lb.semana);
-      if (sig && (!LIBRE || lb.semana < ultimaLibre(plan))) lb.semana = sig.semana; else lb.completa = true;
+      if (sig && (!LIBRE || lb.semana < ultimaLibre(plan, lb))) lb.semana = sig.semana; else lb.completa = true;
       return true;
     },
     hoyDe(j, hoy) { return j.hoy && j.hoy.fecha === hoy ? j.hoy : { fecha: hoy, actividades: 0, ganados: 0, terminada: false, gastada: 0, aciertos: 0, intentos: 0 }; },
@@ -572,7 +583,7 @@ window.Api = (function () {
     estado() {
       const hoy = demo.hoy(), j = demo.leer();
       if (demo.avanzar(j)) demo.guardar(j);
-      const ins = insLocal(j), plan = planDe(ins), lb = avanceLocal(j), ultima = ultimaLibre(plan);
+      const ins = insLocal(j), plan = planDe(ins), lb = avanceLocal(j), ultima = ultimaLibre(plan, lb);
       const g = leccionDesde(plan, lb.semana), f = demo.fogata(j, hoy), h = demo.hoyDe(j, hoy), ex = extrasJuego(j, hoy);
       return {
         alumno: LIBRE ? (j.nombre || '') : 'Amiga', instrumento: ins, hoy,
@@ -622,7 +633,7 @@ window.Api = (function () {
         const pct = j.hoy.ri ? j.hoy.ra / j.hoy.ri : 0;
         j.hoy.ra = 0; j.hoy.ri = 0;
         if (x.semana == null || Number(x.semana) === lb.semana) {   // el repaso de una lección ya pasada no cuenta
-          const ultima = LIBRE && lb.semana >= ultimaLibre(plan);
+          const ultima = LIBRE && lb.semana >= ultimaLibre(plan, lb);
           if (lb.completa) avance = { pct: Math.round(pct * 100), paso: false, dias: 0, necesita: PRACTICAS, ultima };
           else {
             /* igual que avanceAlumno_ del servidor: cada práctica con 65 % enciende un botón y guarda su nota; con el cuarto,
@@ -676,7 +687,7 @@ window.Api = (function () {
       return { ok: true, ganados: gana, perfecta, fogata: fuego, insignias: nuevas, personaje: amigoNuevo ? amigoNuevo.id : null, avance, estado: demo.estado() };
     },
     /* la prueba de nivel: la lección donde empieza, que se lleva a una del libro de su instrumento (en la versión libre,
-       hasta el final del libro 3). Repetirla solo sube, y una etapa como máximo (25-nov-2026, topeSubida_ del servidor). */
+       hasta la lección 17). Repetirla solo sube, y una etapa como máximo (25-nov-2026, topeSubida_ del servidor). */
     nivel(s) {
       const j = demo.leer();
       if (!(s >= 1 && s <= 60)) throw new Error('La lección no se entiende.');
@@ -687,7 +698,7 @@ window.Api = (function () {
       if (LIBRE) { if (!repite) lb.nivelado = demo.hoy(); lb.intento = demo.hoy(); } else lb.nivelada = true;
       if (repite) s = Math.min(s, tope(lb.semana));
       // 26-dic-2026: empezar desde la 1 es empezar desde la primera lección de su libro (en violín, la postura, 0,5)
-      const nueva = Math.min((!(s > 1) && !repite ? plan[0] : leccionDesde(plan, s)).semana, LIBRE ? ultimaLibre(plan) : Infinity);
+      const nueva = Math.min((!(s > 1) && !repite ? plan[0] : leccionDesde(plan, s)).semana, LIBRE ? ultimaLibre(plan, lb) : Infinity);
       const subio = !repite || (!lb.completa && nueva > lb.semana);
       if (subio) Object.assign(lb, { semana: nueva, dias: [], paso: '', completa: false });
       demo.guardar(j);
@@ -702,7 +713,7 @@ window.Api = (function () {
       if (insLocal(j) !== ins) {
         const plan = planDe(ins), primera = planDe(ins === 'violin' ? 'piano' : 'violin')[0].semana;
         // quien está en la primera lección de un libro va a la primera del otro (la de violín es la postura, 0,5)
-        lb.semana = !(lb.semana > primera) ? plan[0].semana : leccionDesde(plan, Math.min(lb.semana, ultimaLibre(plan))).semana;
+        lb.semana = !(lb.semana > primera) ? plan[0].semana : leccionDesde(plan, Math.min(lb.semana, ultimaLibre(plan, lb))).semana;
         lb.dias = []; lb.paso = ''; lb.pct = null;
       }
       lb.ins = ins;
