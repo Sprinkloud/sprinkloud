@@ -1064,8 +1064,13 @@
     const m = motivo || origen;
     const [titulo, sub] = (m === 'libro' && !enAmazon() ? ['Este libro es del plan completo 📚', 'Cada libro trae sus lecciones con dibujos, ejemplos y prácticas.']
       : MOTIVOS[m] || ['Club musical Sprinkloud ⭐', 'Aprende música con tu maestra, tu app y tus libros.']).map(conN);
-    const pedir = origen === 'vencida' ? ['🌲 Renovar mi app', window.BOSQUE_CLUB.renovar] : origen === 'exalumno' ? ['💬 Volver al club', window.BOSQUE_CLUB.volver] : ['💬 Quiero un plan', window.BOSQUE_CLUB.planes];
     const abrir = url => { S.toque(); window.open(url, '_blank', 'noopener'); };
+    /* suscribirse en el sitio (27-dic-2026): el pase se pide al abrir el cajón, así el toque abre la pestaña al instante.
+       Si todavía no llegó (o falló), la página abre igual, sin pase: al pagar se crea una cuenta nueva con su correo. */
+    let pase = null;
+    Api.pase(estado && estado.alumno).then(p => { pase = p; }, () => { });
+    const suscribir = () => abrir(window.BOSQUE_CLUB.suscribir + (pase ? '#pase=' + pase : ''));
+    const pedir = origen === 'vencida' ? ['🌲 Renovar mi app', null, suscribir] : origen === 'exalumno' ? ['💬 Volver al club', window.BOSQUE_CLUB.volver] : ['💬 Quiero un plan', window.BOSQUE_CLUB.planes];
     let cerrar;
     const contenido = el('div', { class: 'premio club' },
       el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
@@ -1077,8 +1082,8 @@
         el('li', { text: (insActual() === 'violin' ? '🎻' : '🎹') + ' Clases de música en vivo con tu maestra' }),
         el('li', { text: '📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año' })),
       el('div', { class: 'acciones' },
-        puff(pedir[0], 'ocre', () => abrir(pedir[1])),
-        origen === 'vencida' ? null : puff('📱 Comprar solo la app', 'rosa', () => abrir(window.BOSQUE_CLUB.app)),
+        puff(pedir[0], 'ocre', pedir[2] || (() => abrir(pedir[1]))),
+        origen === 'vencida' ? null : puff('📱 Comprar solo la app', 'rosa', suscribir),
         enAmazon() ? puff('📚 Libros en Amazon', 'cielo', () => abrir(window.BOSQUE_CLUB.amazon)) : null,
         sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => { cerrar(); setTimeout(cuenta, 420); }) : null,
         puff('Ahora no', 'papel', () => cerrar())));

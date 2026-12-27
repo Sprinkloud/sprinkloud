@@ -957,6 +957,11 @@ window.Api = (function () {
       try { localStorage.setItem('bosque-clave', r.clave); } catch (e) { }
       location.replace(location.pathname + '?k=' + encodeURIComponent(r.clave));
       return r;
-    }
+    },
+    /* suscribirse en la web (27-dic-2026, sprinkloud.vercel.app/app, con Paddle): el servidor guarda por 6 horas un «pase»
+       con la cuenta de esta persona (y lo jugado en este celular, si no tiene cuenta). A Paddle va solo el pase, nunca la
+       clave; al pagar, la suscripción queda en esta misma cuenta. En la prueba (?demo=1) no hay pase. */
+    pase: nombre => DEMO ? Promise.resolve(null)
+      : post({ accion: 'webPase', local: LIBRE ? demo.leer() : null, nombre: nombre || '' }).then(r => r && /^[0-9a-f]{32}$/.test(r.pase) ? r.pase : null)
   };
 })();

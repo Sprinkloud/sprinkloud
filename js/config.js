@@ -11,12 +11,11 @@ window.BOSQUE_MUSICA = ['assets/musica/amanecer-1.mp3'];
    estén los 7 publicados se puede poner el enlace de la página de la serie). */
 window.BOSQUE_CLUB = {
   planes: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, probé la app El bosque de Sprinkloud y quiero información sobre los planes del club 🎶'),
-  // comprar la app sola desde la web (iPhone, computadora; 18-dic-2026): mismo precio que en Google Play
-  app: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, quiero comprar la app completa El bosque de Sprinkloud 🌲 (9,99 USD al mes o 79,99 USD al año)'),
-  // la app sola venció (30-oct): para renovarla
-  renovar: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, quiero renovar mi app El bosque de Sprinkloud 🌲'),
   // un ex alumno que quiere volver al club
   volver: 'https://wa.me/593987999154?text=' + encodeURIComponent('Hola, quiero volver al Club musical Sprinkloud 🎶'),
+  /* la suscripción con tarjeta en el sitio (27-dic-2026, Paddle): «Comprar solo la app» y «Renovar mi app» llevan aquí, con
+     #pase=… para que la suscripción quede en esta misma cuenta. Nunca en Android (Google Play no deja cobrar fuera de Play). */
+  suscribir: 'https://sprinkloud.vercel.app/app',
   amazon: 'https://www.amazon.com/dp/B0HQ1SMLFN',   // la página de la serie en Amazon (16-dic-2026)
   sitio: 'https://sprinkloud.vercel.app'
 };
