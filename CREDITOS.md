@@ -5,7 +5,7 @@ Todo lo que no es de Sprinkloud es de dominio público (CC0) o de licencia libre
 ## Ilustraciones
 - Osito, casita, conejo, ardilla, zorro, erizo y ratón (`assets/ilustraciones/`): de la dueña de Sprinkloud. No llevan crédito.
 - El osito de Navidad (`osito-navidad.webp` y `osito-navidad-cara.webp`, del original `osito navidad.jpeg`): de la dueña de Sprinkloud.
-- El tapiz del camino (`assets/tapiz/`: `sendero-primavera`, `sendero-invierno`, `sendero-nieve`, `sendero-sol`, `pino` y `pino-suave`, 23-dic-2026): de la dueña de Sprinkloud, hechos con su Gemini (`pino-suave` es su pino con menos color).
+- El tapiz del camino (`assets/tapiz/`: `mapa-primavera`, `mapa-invierno`, `mapa-ancho-primavera` y `mapa-ancho-invierno`, 23-dic-2026): de la dueña de Sprinkloud, hechos con su Gemini. Los senderos y pinos anteriores se borraron el 28-dic-2026.
 - Muebles, adornos e insignias (`assets/arte/`): hechos con Gemini a pedido de Sprinkloud, en el estilo de las ilustraciones de la dueña.
 
 ## Música (`assets/musica/`, recomprimida a 96 kbps y nivelada a −24 dB de volumen medio, para que ninguna tape a los ejemplos)

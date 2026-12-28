@@ -250,7 +250,6 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; line-he
 @media (max-width: 360px) {   /* en 320 px «Primeras lecturas» partía la etiqueta en dos líneas y tapaba el cielo */
   .tapiz.con-escena .tapiz-cabeza h2 { font-size: 1.02rem; padding: 4px 12px 5px; border-radius: 18px; }
 }
-.pino-pintado img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
 .tapiz-trama {   /* los hilos del tejido */
   z-index: 1; pointer-events: none; mix-blend-mode: multiply; opacity: .6;
   background:

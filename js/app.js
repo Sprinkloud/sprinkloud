@@ -433,15 +433,9 @@
     mapa: { img: 'assets/tapiz/mapa-primavera', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA,
       ancha: Object.assign({ img: 'assets/tapiz/mapa-ancho-primavera' }, MAPA_ANCHO) },
     'mapa-invierno': { img: 'assets/tapiz/mapa-invierno', ancho: 756, alto: 1344, anchos: [756], centro: 0.5, sinPinos: true, camino: CAMINO_MAPA,
-      ancha: Object.assign({ img: 'assets/tapiz/mapa-ancho-invierno' }, MAPA_ANCHO) },
-    invierno: { img: 'assets/tapiz/sendero-invierno', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
-      camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
-    primavera: { img: 'assets/tapiz/sendero-primavera', ancho: 864, alto: 1152, anchos: [864], pino: 'pino-suave',
-      camino: [[100, 38], [95, 38], [90, 43], [85, 54], [80, 55], [75, 57], [70, 52], [65, 45], [62, 47], [60, 53], [58, 53], [55.5, 52]] },
-    nieve: { img: 'assets/tapiz/sendero-nieve', ancho: 1536, alto: 1024,
-      camino: [[100, 50], [94, 46], [90, 44], [86, 47], [82, 53], [78, 60], [74, 64], [70, 61], [66, 59], [62, 61], [58, 62], [55.5, 62]] },
-    sol: { img: 'assets/tapiz/sendero-sol', ancho: 1536, alto: 1024,
-      camino: [[100, 50], [94, 53], [88, 57], [82, 57.5], [78, 57], [74, 59], [70, 62], [66, 61], [62, 63], [58, 65], [56, 65.5]] }
+      ancha: Object.assign({ img: 'assets/tapiz/mapa-ancho-invierno' }, MAPA_ANCHO) }
+    /* 28-dic-2026, la dueña: «bórralo de una vez»: se borraron los senderos descartados (primavera, invierno, nieve,
+       sol) y sus pinos. Solo queda el mapa B. */
   };
   const ESCENA_TAPIZ = ESCENAS_TAPIZ[(location.search.match(/[?&]escena=([\w-]+)/) || [])[1]] || ESCENAS_TAPIZ[NAVIDAD ? 'mapa-invierno' : 'mapa'];   // 23-dic-2026: el mapa B (la dueña: «pon el B»)
   let sinEscena = false;   // el dibujo no cargó: el tapiz de antes
@@ -606,21 +600,7 @@
       nodo.style.width = nodo.style.height = geo.D + 'px';
       return nodo;
     }
-    /* con la escena pintada, los pinos de la cinta son el pino de la dueña (assets/tapiz/pino.webp, 240 × 362).
-       23-dic-2026, la dueña: «que los árboles que aparecen sean casi del tamaño de los del dibujo, altos, para que se vea
-       más natural»: adelante miden de 2,4 a 3,4 botones de ancho (de 3,6 a 5,1 de alto; antes, 1,35 a 2,1 de ancho). */
-    const anchoPino = k => geo.D * (2.4 + azar(k + 0.5) * 1.0);
-    function crearPinoPintado(k) {
-      const w = anchoPino(k), img = el('img', { alt: '', decoding: 'async', draggable: 'false' });
-      /* pino-suave (23-dic-2026): el mismo pino con menos color, para las acuarelas suaves de primavera e invierno */
-      const pn = 'assets/tapiz/' + (escena.pino || 'pino');
-      img.sizes = Math.round(w) + 'px'; img.srcset = pn + '.webp 240w, ' + pn + '@2x.webp 480w'; img.src = pn + '.webp';
-      const nodo = el('div', { class: 'obj deco pino-pintado', 'aria-hidden': 'true' }, img);
-      nodo.style.width = w.toFixed(1) + 'px'; nodo.style.height = (w * 362 / 240).toFixed(1) + 'px';
-      return nodo;
-    }
     function crearDeco(k, soloPino) {
-      if (geo.esc) return crearPinoPintado(k);
       const hongoAqui = !soloPino && k % 7 === 3, w = geo.D * (hongoAqui ? 0.5 : 1.25 + azar(k + 0.5) * 0.65);
       const nodo = el('div', { class: 'obj deco', 'aria-hidden': 'true', html: hongoAqui ? '<svg viewBox="-14 -22 28 32">' + hongo(0, 0) + '</svg>' : '<svg viewBox="-24 -36 48 60">' + pino(0, 0, 1) + '</svg>' });
       nodo.style.width = w.toFixed(1) + 'px'; nodo.style.height = (w * (hongoAqui ? 32 / 28 : 60 / 48)).toFixed(1) + 'px';
@@ -642,12 +622,7 @@
       const tener = (clave, crear) => { let n = vivos.get(clave); if (!n) { n = crear(); vivos.set(clave, n); mundo.append(n); } quedan.add(clave); return n; };
       for (let i = Math.max(0, a); i <= Math.min(ultimo, b); i++) ubicar(tener('p' + i, () => crearPaso(i)), i - pos, 0, '-50%', 0);
       for (let k = a * 2 - 1; k <= b * 2 + 1; k++) {
-        if (geo.esc && escena.sinPinos) break;   // el mapa ya trae sus árboles
-        if (geo.esc) {   // la escena pintada: un pino de cada lado por botón, en el pasto, nunca sobre el caminito
-          const lado = (k % 2 ? 1 : -1) * (geo.esc.medio + geo.D * 0.55 + anchoPino(k) / 2 + azar(k) * geo.W * 0.2);
-          ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
-          continue;
-        }
+        if (geo.esc) break;   // el mapa ya trae sus árboles (los pinos pintados se borraron el 28-dic-2026)
         const lado = (k % 2 ? 1 : -1) * (k % 7 === 3 ? geo.D * 0.95 : geo.A + geo.D * 0.85 + azar(k) * geo.W * 0.32);
         ubicar(tener('d' + k, () => crearDeco(k)), k / 2 - pos, lado, '-100%', geo.D * 0.32, true);
         // en pantallas anchas (computadora), una segunda fila de pinos más afuera: si no, el prado se veía vacío
