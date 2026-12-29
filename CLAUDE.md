@@ -47,7 +47,7 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 | `js/sonido.js` | Sonidos sintetizados (toque, acierto que sube de tono con la racha, error suave, moneda, fuego, página) y la música |
 | `js/arte.js` | Lista de los dibujos de `assets/arte/` que ya existen (los demás se ven como emoji) |
 | `js/motores/*.js` | **GENERADOS** por `herramientas/copiar_motores.py` desde el sitio: `hoja.js`, `lectura.js`, `ritmo.js`, `oido.js` y `leccion.js`. No se editan a mano |
-| `manifest.json`, `assets/icono-*.png` | Instalable en la pantalla de inicio |
+| `manifest.json`, `assets/icono-*.png` | Instalable en la pantalla de inicio. Desde el 29-dic-2026 el ícono es el osito leyendo la partitura (`Descargas/sticker-osito-leyendo.jpg`, recortado al cuadro 102,150 – 922,970 y llevado a 512 y 192 px; la dueña: «cambia el ícono de la app por el que acabo de descargar»). La app de Google Play toma este mismo `icono-512.png` al armarse (`App_Bosque_Play/twa-manifest.json`): para que cambie en Play hay que publicar el bosque, volver a armar el paquete y subirlo |
 | `assets/vista-previa-osito.jpg` | Imagen del enlace en WhatsApp, Facebook e Instagram (Open Graph, 1200×630): **el osito original del bosque** (`Libro_Sprinkloud/img/personajes/bear-recorte.jpg`), con los costados del color del papel. Cambiada el 3-nov a pedido de la dueña: el oso de Gemini con la palabra Sprinkloud no se parecía al personaje. El nombre cambió para que WhatsApp no muestre la vieja; en los enlaces ya mandados puede tardar en cambiar |
 
 ## La postura del violín: QUITADA el 27-dic-2026 (estuvo publicada el 26-dic)
@@ -798,6 +798,7 @@ Las decisiones, los precios y la tabla de stickers y mejoras de cada mapa están
   - 17-dic-2026: nada (Gemini no entregó dibujos nuevos desde el 14-dic).
   - 21-dic-2026: nada. Llegó solo `bosque-mapa1` y se apartó otra vez por las letras de la brújula.
   - 24-dic-2026: nada para la app. Se revisaron 61 dibujos del 22 y 23-dic: se apartaron `bosque-mapa1` (letras otra vez) y 9 de temporada (bufanda del osito verde y azul, un zorro con dos colas, un ratón café).
+  - 28-dic-2026: la medalla `mapa1`, ya sin letras (commit 4f7fe7a): las 53 medallas de la etapa 22 tienen dibujo. Se apartaron 8 de temporada (la bufanda del osito verde y azul, un ratón café).
 
 ## Libro 5 sin desfase (15-dic-2026, publicado)
 Revisión de las lecciones 38 a 46 (ver `página_Sprinkloud/CLAUDE.md`, misma sección).
