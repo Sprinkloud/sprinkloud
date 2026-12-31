@@ -1,0 +1,288 @@
+/* El acabado del bosque (30-dic-2026). Va después de app.css y solo pule: no cambia ninguna regla del juego.
+   Para verla como estaba antes basta con quitar el <link> de index.html. Todo color sale de los tokens de app.css. */
+
+:root {
+  /* escala de letra: 6 tamaños, para que las pantallas se lean como un mismo libro */
+  --t-chica: .875rem; --t-base: 1rem; --t-media: 1.125rem; --t-titulo: clamp(1.35rem, 5.6vw, 1.7rem); --t-mano: 1.55rem;
+  --sombra-suave: 0 1px 0 rgba(94, 59, 34, .05), 0 6px 14px -10px rgba(58, 49, 40, .4);
+  --canto-calido: rgba(138, 90, 53, .10);
+}
+
+/* ---------- Los dibujitos (js/iconos.js) ---------- */
+.dib { display: inline-grid; place-items: center; flex: none; width: 1.35em; height: 1.35em; vertical-align: -.34em; }
+.dib svg { display: block; width: 100%; height: 100%; }
+.dib.signo { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
+.mano .dib.fig, .mensaje .dib.fig, .osito-dice .dib.fig { width: 1.05em; height: 1.05em; vertical-align: -.18em; }
+.btn-icono .dib.fig { width: 25px; height: 25px; }
+.btn-icono .dib.signo { width: 21px; height: 21px; }
+.puff .cara > .dib.fig:only-child { width: 28px; height: 28px; }
+.puff.grande .cara > .dib { width: 1.45em; height: 1.45em; }
+.tambor .cara > .dib.fig:only-child { width: 58%; height: 58%; }
+.boton-tapiz .cara > .dib.fig:only-child { width: 56%; height: 56%; }
+.boton-tapiz .cara > .dib.signo:only-child { width: 52%; height: 52%; }
+.ficha.energia .rayo .dib { width: 26px; height: 26px; }
+.sello .dib.fig { width: 19px; height: 19px; }
+.mejora-arte .sello .dib.fig { width: 27px; height: 27px; }
+.lomo-num .dib { width: 15px; height: 15px; }
+.chispa .dib { width: 1.3em; height: 1.3em; }
+
+/* ---------- La nieve cae detrás de lo que se lee ----------
+   Los copos pasaban por encima de las letras y las tapaban a pedacitos («Meda!las»). Ahora caen sobre el papel, por detrás
+   de tarjetas, títulos y botones, y sobre la acuarela del mapa, por detrás de los botones y de la barra. */
+:root[data-temporada="navidad"] body::after { z-index: 0; }
+:root[data-temporada="navidad"] #app::after { z-index: -1; }
+:root[data-temporada="navidad"] .tapiz-fondo::after {
+  content: ''; position: absolute; left: 0; right: 0; top: -240px; bottom: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--copo) 0 1.9px, transparent 2.6px), radial-gradient(circle, var(--copo) 0 2.3px, transparent 3px),
+    radial-gradient(circle, var(--copo) 0 1.4px, transparent 2.1px), radial-gradient(circle, var(--copo) 0 1.7px, transparent 2.4px),
+    radial-gradient(circle, var(--copo) 0 1.1px, transparent 1.8px), radial-gradient(circle, var(--copo) 0 2px, transparent 2.7px);
+  background-size: 240px 240px; background-position: 38px 101px, 18px 210px, 93px 149px, 129px 54px, 163px 48px, 211px 144px;
+  animation: nieve-cae 16s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { :root[data-temporada="navidad"] .tapiz-fondo::after { animation: none; } }
+
+/* ---------- Botones: el mismo cojín, más limpio ----------
+   La cara de papel se ensuciaba de gris abajo; ahora la sombra es cálida, del color de la madera. */
+.puff.papel { --hondo-cara: rgba(138, 90, 53, .05); --borde-cara: var(--canto-calido); }
+.puff .cara { text-wrap: balance; line-height: 1.2; }
+.puff.grande { font-size: 1.2rem; }
+.btn-icono, .ficha, .pestana, .pagina-album { box-shadow: var(--sombra-suave); }
+.btn-icono { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-icono:not(:disabled), .pestana[aria-pressed="false"], .ranura[aria-selected="false"], .pagina-album[aria-pressed="false"] { transition: transform 140ms var(--ease-out), background-color 140ms ease; }
+  .btn-icono:not(:disabled):not([aria-pressed="true"]):hover, .pestana[aria-pressed="false"]:hover, .ranura[aria-selected="false"]:hover, .pagina-album[aria-pressed="false"]:hover { background-color: var(--cream); }
+}
+
+/* las fichas de arriba: los dos números con el mismo peso, y los leños centrados cuando no hay llama */
+.ficha { padding: 5px 14px 5px 8px; }
+.ficha.ficha-boton { font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.ficha .fogata[data-estado="apagada"] svg, .ficha .fogata[data-estado="brasas"] svg { transform: translateY(-24%) scale(1.12); }
+
+/* los rótulos, en minúscula y sin letras espaciadas: se leen mejor para quien recién aprende */
+.zona h2 small, .tapiz-cabeza h2 small { text-transform: none; letter-spacing: 0; font-size: .85rem; line-height: 1.25; }
+.grupo-medallas h3 { display: flex; justify-content: space-between; align-items: baseline; text-transform: none; letter-spacing: 0; font-family: var(--f-display); font-weight: 600; font-size: 1rem; color: var(--ink); }
+.cuenta-grupo { font-family: var(--f-body); font-weight: 800; font-size: var(--t-chica); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* títulos de pantalla y de sección */
+.cabecera { gap: 12px; }
+.cabecera h1 { font-size: var(--t-titulo); }
+.seccion-titulo { font-size: 1.2rem; margin: 22px 2px 10px; }
+.lista-scroll > .seccion-titulo:first-child { margin-top: 8px; }
+
+/* ---------- Entrada ---------- */
+.entrada { gap: 16px; }
+.entrada .portada { width: min(88vw, 440px, 58dvh); }
+.entrada h1 { font-size: clamp(2.3rem, 9.5vw, 3.2rem); line-height: 1; }
+.entrada h1 span { font-size: .62em; line-height: 1.1; margin-top: 4px; }
+
+/* ---------- El camino ---------- */
+.tapiz-abajo .enlace-texto.reportar { text-decoration-color: color-mix(in srgb, var(--ink-soft) 45%, transparent); }
+.enlace-texto.reportar { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; }
+.enlace-texto.reportar .dib { width: 1.3em; height: 1.3em; }
+
+/* ---------- La práctica ---------- */
+/* el avance: un sendero que une las actividades; la de ahora, más grande y con su aro */
+.pasos { gap: 0; align-items: center; }
+.paso { width: 32px; height: 32px; position: relative; flex: none; background: var(--paper-deep); }
+.paso + .paso { margin-left: 9px; }
+.paso + .paso::before { content: ''; position: absolute; right: 100%; top: 50%; width: 9px; height: 3px; margin-top: -1.5px; background: var(--line); }
+.paso.hecho + .paso::before, .paso.hecho + .paso.ahora::before { background: var(--moss); }
+.paso .dib.fig { width: 20px; height: 20px; }
+.paso > span { opacity: .5; font-family: var(--f-display); font-weight: 700; display: grid; place-items: center; }
+.paso.hecho { background: var(--moss-soft); box-shadow: inset 0 0 0 2px var(--moss); }
+.paso.ahora { background: var(--cream); transform: scale(1.18); box-shadow: 0 0 0 3px var(--ochre); }
+@media (max-width: 380px) {
+  .paso { width: 25px; height: 25px; } .paso + .paso { margin-left: 5px; } .paso + .paso::before { width: 5px; }
+  .paso .dib.fig { width: 16px; height: 16px; }
+}
+.practica-arriba .ficha { padding-right: 12px; }
+@media (max-width: 430px) {   /* 6 actividades: que el aro de la primera no toque el botón de cerrar */
+  .pasos:has(> :nth-child(6)) .paso { width: 27px; height: 27px; } .pasos:has(> :nth-child(6)) .paso + .paso { margin-left: 5px; }
+  .pasos:has(> :nth-child(6)) .paso + .paso::before { width: 5px; } .pasos:has(> :nth-child(6)) .paso .dib.fig { width: 17px; height: 17px; }
+}
+
+.consigna .contador { font-size: .95rem; padding: 4px 9px; border-radius: 999px; background: var(--paper); }
+.consigna .contador:empty { display: none; }
+
+/* escuchar es lo primero que hay que hacer en ritmo y en oído: un botón grande, en medio del espacio libre */
+.escenario > .puff.escuchar { --alto: 8px; width: 148px; min-height: 118px; border-radius: 32px; margin: auto auto 0; }
+.escenario > .puff.escuchar .cara { flex-direction: column; gap: 4px; font-size: 1.05rem; }
+.escenario > .puff.escuchar .cara > .dib { width: 50px; height: 50px; }
+.escenario > .puff.escuchar + .mensaje { margin-bottom: auto; }
+.escenario > .puff.escuchar ~ .respuestas-juego { margin-top: 0; }
+
+.pentagrama { box-shadow: var(--sombra-suave); max-height: min(42dvh, 380px); }
+.pentagrama svg { width: min(100%, 460px); }
+.papel-pentagrama, .pentagrama-armadura { box-shadow: var(--sombra-suave); }
+.mensaje { font-size: 1.75rem; line-height: 1.15; }
+
+/* las respuestas nunca dejan una sola abajo: 7 notas van 4 + 3 y 5 van 3 + 2, siempre centradas y del mismo tamaño */
+.respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(5):last-child),
+.respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(7):last-child) { display: flex; flex-wrap: wrap; justify-content: center; }
+.respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(5):last-child) > .puff { flex: 0 1 calc((100% - 20px) / 3); }
+.respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(7):last-child) > .puff { flex: 0 1 calc((100% - 30px) / 4); }
+.respuestas-juego .puff .cara { font-size: 1.25rem; }
+@media (min-width: 700px) {
+  .respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(7):last-child) > .puff { flex-basis: calc((100% - 60px) / 7); }
+  .respuestas-juego:not(.ritmos):not(.elegir):not(.armaduras):has(> :nth-child(5):last-child) > .puff { flex-basis: calc((100% - 40px) / 5); }
+}
+.respuestas-juego:not(.ritmos):not(.armaduras):has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+@media (min-width: 700px) { .respuestas-juego:not(.ritmos):not(.armaduras):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); } }
+.suelta-tarjeta .hueco { margin-inline: 2px 6px; }   /* la palabra no pega contra la casilla */
+
+/* al responder: la buena queda a todo color y las demás ceden; antes también la correcta se veía apagada */
+.respuestas-juego .puff[disabled] { opacity: .45; }
+.respuestas-juego .puff[disabled]:is(.pista, .bien, .mal) { opacity: 1; }
+.pista { outline-color: var(--moss); }
+.ejemplo .pista { outline-color: var(--ochre); }
+.opcion-ritmo .sil { font-size: 1.25rem; }
+@media (min-width: 700px) {   /* en la computadora los tres ritmos van uno al lado del otro: se comparan de un vistazo y no hay que bajar */
+  .respuestas-juego.ritmos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .opcion-ritmo .cara { min-height: 104px !important; padding-inline: 8px; }
+}
+/* tres filas de ritmos en un celular de alto medio: el botón de escuchar se acuesta para que todo quepa sin bajar */
+@media (max-width: 699px) and (max-height: 800px) {
+  .escenario > .puff.escuchar:has(~ .ritmos) { width: auto; min-width: 170px; min-height: 60px; border-radius: 22px; --alto: 6px; margin-top: 6px; }
+  .escenario > .puff.escuchar:has(~ .ritmos) .cara { flex-direction: row; gap: 8px; }
+  .escenario > .puff.escuchar:has(~ .ritmos) .cara > .dib { width: 28px; height: 28px; }
+}
+
+/* el cartelito del ejemplo y su botón, mientras el osito muestra */
+.ejemplo::after { content: 'Ejemplo'; padding: 4px 12px 4px 34px; font-size: .9rem;
+  background: var(--ochre-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' stroke='%233B2716' stroke-width='2.3'%3E%3Cellipse cx='12.5' cy='20' rx='7.5' ry='10' fill='%23FFFDF8'/%3E%3Cellipse cx='27.5' cy='20' rx='7.5' ry='10' fill='%23FFFDF8'/%3E%3Cg fill='%233B2716' stroke='none'%3E%3Ccircle cx='14.5' cy='22' r='3.8'/%3E%3Ccircle cx='29.5' cy='22' r='3.8'/%3E%3C/g%3E%3C/svg%3E") no-repeat 9px 50% / 20px 20px; }
+.escenario.ejemplo > .puff.plomo[disabled] { opacity: 1; --c: var(--moss-soft); --c-borde: #C2CDA6; --c-texto: var(--moss-deep); --brillo-cara: rgba(255, 255, 255, .55); --hondo-cara: transparent; }
+
+/* la práctica de ritmo: el tambor es lo que se toca, así que es grande y queda en medio */
+.escenario > .tambor { --d: min(58vw, 34dvh, 250px); margin-top: auto; }
+.escenario > .pista-tambor:last-child, .escenario > .tambor + .pista-tambor { margin-bottom: auto; font-size: 1.35rem; }
+
+/* el teclado crece con la pantalla y queda en medio, no pegado arriba con media pantalla vacía */
+.teclado-juego { height: clamp(150px, 34dvh, 270px); max-width: 640px; }
+.escenario > .pedido-intervalo:has(+ .teclado-juego) { margin-top: auto; font-size: 1.4rem; }
+.escenario > .teclado-juego + .mensaje, .escenario > .teclado-juego:last-child { margin-bottom: auto; }
+
+/* ---------- La prueba de nivel ---------- */
+.puntos-encuesta { width: 100%; max-width: 420px; flex-wrap: nowrap; gap: 3px; }
+.puntos-encuesta i { flex: 1; width: auto; min-width: 0; height: 8px; border-radius: 4px; background: var(--paper-deep); transition: background-color 200ms ease; }
+.puntos-encuesta i.ahora { transform: none; }
+.escenario.encuesta { align-content: safe center; }
+.escenario.encuesta.preguntando { align-content: stretch; grid-template-rows: auto 1fr auto auto; }
+.pregunta-centro { display: grid; justify-items: center; align-content: center; gap: 18px; width: 100%; }
+.pregunta-encuesta { font-size: clamp(1.5rem, 6.4vw, 1.9rem); text-wrap: balance; max-width: 22ch; }
+.pentagrama-encuesta { max-width: 340px; }
+.respuestas-encuesta .puff { min-height: 60px; font-size: 1.15rem; }
+
+/* ---------- Tienda ---------- */
+.tienda { gap: 16px 14px; }
+#tienda .lista-scroll, #vestidor .lista-scroll, #logros .lista-scroll {   /* la lista se desvanece abajo en vez de cortarse en seco */
+  padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.articulo { grid-template-rows: auto 1fr auto; padding: 14px 12px 12px; gap: 10px; box-shadow: var(--sombra-suave); }
+.articulo:not(.mapa-tienda) .arte { width: 104px; height: 104px; background: radial-gradient(circle at 50% 42%, var(--cream), var(--paper-deep) 72%); }
+.articulo:not(.mapa-tienda) .arte img { padding: 8px; }
+.articulo h3 { font-size: 1rem; line-height: 1.2; align-self: center; text-wrap: balance; }
+.articulo.mapa-tienda { grid-template-rows: none; }
+.articulo .puff.boton-precio .cara { gap: 5px; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.puff.boton-precio svg { width: 28px; height: 28px; margin-block: -4px; }
+.sello { right: -4px; bottom: -2px; width: 32px; height: 32px; filter: none; background: var(--cream); }
+.articulo .tuya { font-size: 1.4rem; line-height: 1; padding: 10px 0; }
+
+/* ---------- Vestidor ---------- */
+.ranura { width: 58px; height: 58px; padding: 7px; display: grid; place-items: center; box-shadow: var(--sombra-suave); }
+.ranura img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+@media (max-width: 559px) {
+  .ranuras:has(> :nth-child(6)) { grid-template-columns: repeat(4, 58px); }
+  .ranuras:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 58px); }
+}
+.prenda { box-shadow: var(--sombra-suave); padding: 10px 10px 26px; }
+.prenda.puesta, .prenda:not(:has(.precio-prenda)) { padding-bottom: 10px; }
+.precio-prenda { box-shadow: none; }
+
+/* ---------- Biblioteca ---------- */
+.pista-estante { text-align: center; text-wrap: balance; }
+.numero { box-shadow: var(--sombra-suave); padding: 14px 6px; }
+.numero b { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.numero span { font-size: .8rem; }
+.insignia { font-size: .88rem; line-height: 1.2; }
+.insignia.bloqueada .medalla { filter: grayscale(1) sepia(.3) opacity(.5); }
+/* los amigos que faltan se adivinan por su silueta; el borrón gris parecía una imagen que no cargó */
+.amigo .retrato { background: var(--paper-deep); }
+.amigo:not(.bloqueado) .retrato { background: var(--cream); }
+.amigo .retrato img { transform: translateY(5%) scale(1.55); }
+.amigo.bloqueado .retrato img { filter: brightness(0) opacity(.22); transform: scale(.84); transform-origin: 50% 50%; }
+.amigo { font-size: .92rem; }
+
+/* ---------- La pantalla final ---------- */
+.fin h1 { text-wrap: balance; }
+.fin .avance-txt { font-size: 1.05rem; text-wrap: balance; }
+
+/* ---------- Cajones y avisos ---------- */
+.aviso { padding: 12px 18px; border-radius: 16px; text-align: center; text-wrap: balance; width: max-content; box-shadow: 0 10px 24px -12px rgba(20, 10, 4, .6); }
+.cajon { padding-inline: 20px; }
+.cajon h2 { font-size: 1.45rem; text-wrap: balance; }
+.premio .acciones:has(> :only-child) { grid-template-columns: minmax(0, 320px); justify-content: center; }
+.premio-varias { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 420px; }
+.premio-varias:has(> :nth-child(3):last-child) > :last-child, .premio-varias:has(> :nth-child(5):last-child) > :last-child { grid-column: 1 / -1; }
+.club-lista { gap: 10px; }
+.club-lista li { position: relative; padding-left: 2.1em; line-height: 1.35; }   /* sangría colgante: la segunda línea no queda debajo del dibujo */
+.club-lista .dib { position: absolute; left: 0; top: -.05em; width: 1.5em; height: 1.5em; }
+
+/* ---------- Computadora y tableta acostada ----------
+   La app era una columna de 760 px con los costados vacíos. La tienda y el vestidor usan el ancho y el mapa crece un
+   poco (900 px: más ancho, el dibujo cuadrado se recorta). La práctica, la casita, la biblioteca y lo demás siguen en 760 px. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  #app { max-width: 1120px; }
+  #entrada, #practica, #fin, #chimenea, #logros, #casita { max-width: 760px; margin-inline: auto; }
+  #camino { max-width: max(760px, min(900px, 118dvh)); margin-inline: auto; }
+  .tienda { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; }
+  .casa-acciones { width: min(100%, 560px); margin-inline: auto; }
+  .bandeja-fila { padding-bottom: 6px; }
+  /* el vestidor en dos hojas: el osito a la izquierda y su ropa a la derecha */
+  #vestidor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 32px; }
+  #vestidor > .cabecera { grid-column: 1 / -1; }
+  #vestidor > .vestidor-escena { grid-column: 1; grid-row: 2 / 4; height: auto; max-height: none; min-height: 0; margin: 12px 0; border-radius: var(--radio);
+    background: radial-gradient(60% 50% at 50% 55%, var(--cream), var(--surface) 90%); box-shadow: var(--sombra-suave); }
+  #vestidor .osito-vestido { height: min(86%, 620px); }
+  #vestidor > .ranuras { grid-column: 2; grid-row: 2; justify-content: flex-start; padding: 18px 0 12px; }
+  #vestidor > .ranuras:has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(8, minmax(0, 58px)); gap: 8px; }
+  #vestidor .ranura { width: 100%; height: auto; aspect-ratio: 1; }
+  #vestidor > .ranuras:not(:has(> :nth-child(8))) .ranura { width: 58px; }
+  #vestidor > .lista-scroll { grid-column: 2; grid-row: 3; }
+  #vestidor .ropa { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; }
+}
+
+/* ---------- Celulares bajitos: el botón de escuchar se acuesta y nada se sale ---------- */
+@media (max-height: 660px) {
+  .escenario > .puff.escuchar { width: auto; min-width: 160px; min-height: 56px; border-radius: 22px; --alto: 6px; margin-top: 4px; }
+  .escenario > .puff.escuchar .cara { flex-direction: row; gap: 8px; }
+  .escenario > .puff.escuchar .cara > .dib { width: 26px; height: 26px; }
+  .mensaje { font-size: 1.5rem; }
+  .escenario > .puff.escuchar + .mensaje { min-height: 1.7rem; margin-block: -4px auto; }
+  .opcion-ritmo .cara { min-height: 66px !important; padding-block: 3px; }
+  .opcion-ritmo .celda svg { height: 42px; } .opcion-ritmo .sil { font-size: 1.1rem; line-height: 1; }
+  .escenario.ejemplo .respuestas-juego { gap: 9px; }
+  .escenario.ejemplo > .puff.grande { min-height: 54px; }
+  .teclado-juego { height: clamp(130px, 27dvh, 190px); margin-top: 4px; }
+  .escenario > .pedido-intervalo:has(+ .teclado-juego) { font-size: 1.2rem; }
+  .enlace-texto.reportar { margin-top: 4px; min-height: 40px; }
+  .pentagrama { max-height: none; }
+}
+@media (max-width: 360px) {
+  .cabecera { gap: 8px; } .cabecera h1 { font-size: 1.16rem; }
+  .tienda { grid-template-columns: 1fr 1fr; gap: 12px 10px; } .articulo { padding: 10px 8px; }
+  .articulo:not(.mapa-tienda) .arte { width: 88px; height: 88px; } .articulo h3 { font-size: .92rem; }
+  .respuestas-juego .puff .cara { font-size: 1.08rem; }
+  .ranura { width: 52px; height: 52px; }
+}
+
+/* ---------- El mapa en relieve (31-dic-2026) ----------
+   El lienzo se funde sobre el dibujo quieto cuando está listo. En relieve cae su propia nieve, entre los árboles, y el
+   osito dibujado se esconde: queda solo su lugar, para la burbujita del saludo. */
+.tapiz-relieve { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms ease; }
+.relieve-listo .tapiz-relieve { opacity: 1; }
+.tapiz.con-relieve .tapiz-fondo::after { content: none !important; }
+.tapiz.con-escena.con-relieve .tapiz-trama { opacity: .1; }
+.con-relieve .osito-camino .osito-vestido { opacity: 0; transition: opacity 600ms ease; animation: none; }
+.con-relieve:not(.relieve-listo) .osito-camino .osito-vestido { opacity: 0; }
+.con-relieve .osito-dice { left: auto; right: 8%; border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
+.tapiz.sobre-amigo { cursor: pointer; }

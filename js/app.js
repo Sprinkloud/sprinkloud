@@ -201,6 +201,7 @@
        mira la portada; al tocar «Entrar» casi siempre ya llegó. Si ese pedido falló, se vuelve a pedir. */
     let pedido = Api.cargar();
     pedido.catch(() => { });
+    pedido.then(() => { if (relievePuede()) setTimeout(pedirRelieve, 250); }, () => { });   // 31-dic-2026: el mapa en relieve se baja mientras mira la portada
     window.Avisos.iniciar();   // 16-dic-2026: el service worker de los avisos (y, si ya dio permiso, su suscripción al día)
     const ENTRAR = (NAVIDAD ? '🎄' : '🌲') + ' Entrar al bosque';
     const boton = puff(ENTRAR, 'grande respira', async () => {
@@ -296,13 +297,15 @@
         else terminar(E.semanaDe(r.etapa), r);
       };
       const opciones = el('div', { class: 'respuestas-encuesta espera' }, E.mezclar(q.opciones).map(op => puff(op, 'papel', () => responder(op))));
-      llenar(escenario, puntos, el('h2', { class: 'pregunta-encuesta', text: q.texto }), dibujo, escuchar, opciones,
+      escenario.classList.add('preguntando');
+      llenar(escenario, puntos, el('div', { class: 'pregunta-centro' }, el('h2', { class: 'pregunta-encuesta', text: q.texto }), dibujo, escuchar), opciones,
         el('button', { class: 'enlace-texto', type: 'button', text: E.NO_SE, onclick: () => responder(E.NO_SE) }));
       setTimeout(() => opciones.classList.remove('espera'), PAUSA_ENCUESTA);
       if (dibujo) E.pentagrama(dibujo, q.pentagrama);
       if (q.sonido) setTimeout(() => escuchar.click(), 350);
     }
     async function terminar(semana, resultado) {
+      escenario.classList.remove('preguntando');
       llenar(escenario, esperando('Buscando tu lección…'));
       try {
         const r = await Api.nivel(semana);
@@ -467,6 +470,28 @@
   const RITMO_BOTON = 3;
   const caraBoton = p => p.tipo === 'premium' ? '🔒' : p.k === RITMO_BOTON ? '🥁' : p.k === 0 || p.tipo === 'actual' ? String(p.c.leccion) : '♪';
 
+  /* ---------- El mapa en relieve (31-dic-2026, pedido de la dueña) ----------
+     «En el mapa principal de la app algo más inmersivo, como con relieve, los animalitos que respiran o hacen gestos.»
+     js/relieve.js dibuja la misma acuarela con volumen y se pone encima del dibujo quieto cuando termina de cargar. Los
+     botones, el orden y las reglas del camino no cambian: solo se apoyan en ese suelo. Si el celular no puede (sin WebGL,
+     poca memoria, ahorro de datos, movimiento reducido o demasiado lento), queda el dibujo quieto de siempre.
+     ?relieve=0 lo quita y ?relieve=1 lo deja fijo (para las pruebas). Un celular que fue lento se recuerda 14 días. */
+  const RELIEVE_PEDIDO = (location.search.match(/[?&]relieve=(\d)/) || [])[1];
+  let relieve = null, relieveCarga = null;
+  function relievePuede() {
+    if (RELIEVE_PEDIDO === '0' || quieto() || sinEscena) return false;
+    if (RELIEVE_PEDIDO === '1') return true;
+    try { if (Date.now() - Number(localStorage.getItem('bosque-relieve-lento') || 0) < 14 * 864e5) return false; } catch (e) { }
+    if ((navigator.connection && navigator.connection.saveData) || (navigator.deviceMemory && navigator.deviceMemory < 3)) return false;
+    return !!window.WebGL2RenderingContext;
+  }
+  function pedirRelieve() {
+    if (!relieveCarga) relieveCarga = import('./relieve.js').then(m => m.crear({ navidad: NAVIDAD, forzar: RELIEVE_PEDIDO === '1' })).then(x => { relieve = x; x.prender(); return x; })
+      .catch(e => { console.warn('[relieve] sin relieve:', e && e.message); return null; });
+    return relieveCarga;
+  }
+  const NOTA_AMIGO = { osito: 60, zorro: 64, conejo: 67, erizo: 69, ardilla: 72, raton: 76 };   // cada animalito, su nota
+
   function tapiz(saludo, barra, abajo) {
     const pasos = pasosDelCamino(), ultimo = pasos.length - 1;
     let hoy = pasos.findIndex(p => p.tipo === 'actual');
@@ -504,6 +529,7 @@
     const decir = () => { if (!dice) return; requestAnimationFrame(() => dice.classList.add('ver')); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
     let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
     const vivos = new Map();   // lo que está en pantalla (solo lo cercano: el camino entero tiene 180 botones)
+    let rel = null, posAntes = null;   // el relieve, cuando está puesto en este tapiz
     let escena = ESCENA_TAPIZ, sinAncha = false;   // el dibujo que se ve: el de la escena o su versión cuadrada (.ancha)
 
     /* medidas: el botón de adelante mide D; el horizonte queda a 30 % del alto; A es cuánto se curva el camino */
@@ -553,8 +579,29 @@
         Object.assign(img.style, { left: il.toFixed(1) + 'px', top: it.toFixed(1) + 'px', width: iw.toFixed(1) + 'px', height: ih.toFixed(1) + 'px' });
       } else fondo.innerHTML = dibujoFondo();
       vivos.forEach(n => n.remove()); vivos.clear();   // cambió el tamaño: se arman otra vez
-      osito.style.height = Math.round(D * 1.55) + 'px'; osito.style.width = Math.round(D * 1.55 * 700 / 1051) + 'px';
+      geo.alto = D * 1.55;
+      if (rel) geo.alto = Math.max(D * 1.7, Math.min(D * 2.6, geo.by + D * 0.42 - (proy(1).y + D * geo.R * 0.5) + D * 0.06));   // en relieve es más grande, hasta donde empieza el botón que sigue: se le ven los gestos
+      osito.style.height = Math.round(geo.alto) + 'px'; osito.style.width = Math.round(geo.alto * (rel ? 0.56 : 700 / 1051)) + 'px';
+      if (rel) {   // el relieve usa siempre el mapa cuadrado: el alto es su parte del medio
+        const e = geo.esc, k = e.ih / 1344, il = escena === ESCENA_TAPIZ ? e.il - 294 * k : e.il;
+        rel.colocar({ W, H, il, it: e.it, ih: e.ih, fx: e.il + e.iw * centroCamino(escena, (geo.by - e.it) / e.ih * 100) / 100, fy: geo.by });
+      }
       return true;
+    }
+    /* poner el relieve en este tapiz, o quitarlo y volver al dibujo quieto */
+    function ponerRelieve(x) {
+      if (!x || !caja.isConnected || !geo || sinEscena || !geo.esc) return;
+      rel = x; fondo.append(rel.lienzo); caja.classList.add('con-relieve');
+      const cat = estado.catalogo, puesto = estado.juego.puesto || {};
+      rel.vestir((cat.ranuras || []).map(q => ({ ranura: q, id: puesto[q] })).filter(q => q.id && ROPA_ARTE.has(q.id)).map(q => ({ ranura: q.ranura, src: 'assets/vestidor/' + q.id + '.webp' }))).catch(e => console.warn('[relieve] ropa:', e && e.message));
+      rel.alPintar = () => { if (rel && caja.isConnected) pintar(); };
+      rel.alApagar = por => {
+        if (por === 'lento' || por === 'contexto') { try { localStorage.setItem('bosque-relieve-lento', String(Date.now())); } catch (e) { } }
+        relieve = null; relieveCarga = Promise.resolve(null); rel = null; caja.classList.remove('con-relieve', 'relieve-listo');
+        if (caja.isConnected && medir()) pintar();
+      };
+      rel.camina(false); if (medir()) pintar();
+      requestAnimationFrame(() => requestAnimationFrame(() => caja.classList.add('relieve-listo')));
     }
     const proy = d => {
       const s = Math.pow(geo.R, d), y = geo.hy + (geo.by - geo.hy) * s, e = geo.esc;
@@ -607,7 +654,8 @@
       return nodo;
     }
     function ubicar(nodo, d, lado, ancla, alzar, solido) {
-      const p = proy(d), o = solido && d < 0 ? 1 : opacidad(d);   // los pinos de adelante no se borran: salen por abajo del tapiz
+      const p = proy(d), o = solido && d < 0 ? 1 : opacidad(d);
+      if (rel) { const q = rel.punto(p.x + p.s * lado, p.y + p.s * alzar); p.x = q.x - p.s * lado; p.y = q.y - p.s * alzar; p.s *= q.r; }   // los pinos de adelante no se borran: salen por abajo del tapiz
       nodo.style.transform = 'translate3d(' + (p.x + p.s * lado).toFixed(1) + 'px,' + (p.y + p.s * alzar).toFixed(1) + 'px,0) translate(-50%,' + ancla + ') scale(' + p.s.toFixed(4) + ')';
       nodo.style.opacity = o.toFixed(3);
       /* 23-dic-2026: los pinos (solido) van siempre detrás de los botones y del osito: con los pinos altos, uno de adelante
@@ -618,6 +666,7 @@
     }
     function pintar() {
       if (!geo) return;
+      if (rel) { if (posAntes !== null && pos !== posAntes) rel.paso(pos - posAntes); posAntes = pos; }
       const a = Math.ceil(pos - 1.6), b = Math.floor(pos + 8.5), quedan = new Set();
       const tener = (clave, crear) => { let n = vivos.get(clave); if (!n) { n = crear(); vivos.set(clave, n); mundo.append(n); } quedan.add(clave); return n; };
       for (let i = Math.max(0, a); i <= Math.min(ultimo, b); i++) ubicar(tener('p' + i, () => crearPaso(i)), i - pos, 0, '-50%', 0);
@@ -630,7 +679,11 @@
       }
       // el osito junto al botón de hoy, a la izquierda (el camino dobla a la derecha justo después); mientras el bosque da el paso, camina adelante
       const tO = caminando ? pos : hoy;
-      if (tO - pos > -1 && tO - pos < 8) { if (!osito.isConnected) mundo.append(osito); ubicar(osito, tO - pos, -geo.D * 1.02, '-100%', geo.D * 0.42); } else osito.remove();
+      if (tO - pos > -1 && tO - pos < 8) { if (!osito.isConnected) mundo.append(osito); ubicar(osito, tO - pos, rel ? geo.D * 0.62 + geo.alto * 0.27 : -geo.D * 1.02, '-100%', geo.D * 0.42); } else osito.remove();
+      if (rel) {   // en relieve va a la derecha: la patita con la que saluda queda libre y no tapa los botones que siguen
+        const d = tO - pos, q = proy(d);
+        rel.osito(q.x + q.s * (geo.D * 0.62 + geo.alto * 0.27), q.y + q.s * geo.D * 0.42, geo.alto * q.s, d > -0.7 && d < 7);
+      }
       vivos.forEach((n, clave) => {
         if (quedan.has(clave)) return;
         if (n.contains(document.activeElement)) caja.focus({ preventScroll: true });   // con teclado: el foco no se pierde
@@ -652,7 +705,7 @@
     /* lo que el alumno haga (arrastrar, la rueda, otra flecha) corta el paso del bosque, y el osito deja de caminar */
     function parar() {
       cancelAnimationFrame(anim); anim = 0;
-      if (caminando) { caminando = false; osito.classList.remove('camina'); }
+      if (caminando) { caminando = false; osito.classList.remove('camina'); if (rel) rel.camina(false); }
     }
     function irA(destino, ms, f, alTerminar) {
       destino = Math.max(0, Math.min(ultimo, destino));
@@ -684,14 +737,18 @@
     }
 
     /* arrastrar: hacia abajo avanza (el tapiz se jala hacia uno); al soltar, se acomoda en un botón */
-    let arrastre = null, movio = false;
+    let arrastre = null, movio = false, miro = false;
+    const enCaja = e => { const q = caja.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
     caja.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('.tapiz-hud button, .tapiz-volver') || !geo) return;
-      arrastre = { id: e.pointerId, y: e.clientY, desde: pos, v: 0, uy: e.clientY, ut: performance.now() }; movio = false;
+      arrastre = { id: e.pointerId, y: e.clientY, desde: pos, v: 0, uy: e.clientY, ut: performance.now(), x: e.clientX, ux: e.clientX, miro: false }; movio = false;
     });
     caja.addEventListener('pointermove', e => {
+      if (rel && !arrastre && e.pointerType === 'mouse') { const [x, y] = enCaja(e); rel.raton(x, y); caja.classList.toggle('sobre-amigo', !e.target.closest('button') && rel.sobre(x, y)); }
       if (!arrastre || e.pointerId !== arrastre.id) return;
       const dy = e.clientY - arrastre.y;
+      if (rel && (arrastre.miro || Math.abs(e.clientX - arrastre.x) > 10)) { arrastre.miro = true; rel.mirar(e.clientX - arrastre.ux); }   // de lado: se mira alrededor
+      arrastre.ux = e.clientX;
       if (!movio) {
         if (Math.abs(dy) < 8) return;
         movio = true; parar(); arrastre.desde = pos; arrastre.y = e.clientY;
@@ -704,11 +761,16 @@
     });
     const soltar = e => {
       if (!arrastre || e.pointerId !== arrastre.id) return;
-      const v = arrastre.v; arrastre = null;
+      const v = arrastre.v; if (arrastre.miro) miro = true; arrastre = null;
       if (movio) irA(Math.round(pos + v * 160 / pasoPx()), 280, CURVA_SALIDA);
     };
     caja.addEventListener('pointerup', soltar); caja.addEventListener('pointercancel', soltar);
-    caja.addEventListener('click', e => { if (movio) { e.stopPropagation(); e.preventDefault(); movio = false; } }, true);   // arrastrar no es tocar
+    caja.addEventListener('click', e => { if (movio || miro) { e.stopPropagation(); e.preventDefault(); movio = miro = false; } }, true);   // arrastrar no es tocar
+    caja.addEventListener('click', e => {   // en relieve, tocar un animalito: saluda y suena su nota
+      if (!rel || e.target.closest('button, a')) return;
+      const n = rel.tocar(...enCaja(e)), m = NOTA_AMIGO[n];
+      if (m) { S.nota(m, 0.5); setTimeout(() => S.nota(m + 7, 0.5), 120); setTimeout(() => S.nota(m + 12, 0.8), 240); }
+    });
     let rueda = 0;
     caja.addEventListener('wheel', e => {
       if (!geo) return;
@@ -732,6 +794,8 @@
     caja.empezar = () => {
       vigia.observe(caja);
       if (!medir()) return;
+      if (relieve) ponerRelieve(relieve);   // ya estaba cargado: el camino abre directo en relieve
+      else if (relievePuede()) setTimeout(() => pedirRelieve().then(ponerRelieve), 350);   // primero el dibujo quieto, enseguida el relieve
       const antes = pasoVisto; pasoVisto = hoy;
       if (antes == null || hoy <= antes || hoy - antes > 2 || quieto()) { pos = hoy; pintar(); decir(); return; }
       pos = antes; pintar();
@@ -740,8 +804,8 @@
       S.acierto();
       setTimeout(() => {
         if (!caja.isConnected || anim || arrastre) return;
-        irA(hoy, 600 * (hoy - antes), CURVA_PASO, () => { caminando = false; osito.classList.remove('camina'); pintar(); });
-        caminando = true; osito.classList.add('camina');   // después de irA, que corta cualquier paso anterior
+        irA(hoy, 600 * (hoy - antes), CURVA_PASO, () => { caminando = false; osito.classList.remove('camina'); if (rel) rel.camina(false); pintar(); });
+        caminando = true; osito.classList.add('camina'); if (rel) rel.camina(true);   // después de irA, que corta cualquier paso anterior
       }, 460);
     };
     return caja;
@@ -791,7 +855,7 @@
     const base = Object.assign({}, estado, { leccion, boton, alumno: estado.alumno + (mem.vuelta ? '#' + mem.vuelta : '') });
     const lista = A.plan(base);
     const p = $('#practica');
-    const pasos = el('div', { class: 'pasos' }, lista.map(a => el('span', { class: 'paso', html: '<span style="font-size:1.1rem">' + a.icono + '</span>' })));
+    const pasos = el('div', { class: 'pasos' }, lista.map(a => el('span', { class: 'paso', html: '<span>' + a.icono + '</span>' })));
     const escenario = el('div', { class: 'escenario' });
     const cerrar = el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver al bosque', text: '✕', onclick: () => { cancelado = true; soltar(); if (window.SprinkloudLectura) window.SprinkloudLectura.cerrar(); camino(); } });   // la lectura en voz alta apaga el micrófono
     /* versión libre: la energía baja al empezar cada actividad (2) y con cada error (2 más), mientras se juega. Se cuentan los
@@ -1800,6 +1864,13 @@
     const lista = el('div', { class: 'tienda' });
     const precio = n => el('span', { class: 'precio', html: MALVAVISCO + n });
     const dibujo = t => el('div', { class: 'arte' }, arte(t.id), t.mejora ? el('span', { class: 'sello' + (mejorada(t.id) ? ' lista' : ''), 'aria-hidden': 'true', text: icoMejora(t.mejora) }) : null);
+    /* 30-dic-2026: el botón lleva el precio (malvavisco y número), igual que en el vestidor. Antes el precio iba suelto y
+       cada tarjeta repetía «Comprar»: era una pared de botones iguales y había que mirar dos lugares para saber cuánto cuesta */
+    const botonPrecio = (t, falta, comprarlo) => {
+      const b = puff(falta > 0 ? 'Faltan ' + falta : MALVAVISCO + '<span class="num">' + t.precio + '</span>', (falta > 0 ? 'papel' : 'ocre') + ' boton-precio', comprarlo);
+      b.setAttribute('aria-label', falta > 0 ? t.nombre + ': cuesta ' + t.precio + ' malvaviscos, te faltan ' + falta : 'Comprar ' + t.nombre + ' por ' + t.precio + ' malvaviscos');
+      return b;
+    };
     /* una cosa de la tienda: comprarla; si ya es suya y se puede mejorar, mejorarla */
     const tarjeta = t => {
       const jg = estado.juego, tengo = jg.inventario.includes(t.id), falta = t.precio - jg.malvaviscos;
@@ -1809,9 +1880,9 @@
           ? (m && !mejorada(t.id)
             ? [precio(m.precio), puff('⭐ Mejorar', jg.malvaviscos >= m.precio ? 'ocre' : 'papel', () => ofrecerMejora(t, () => tienda(lugar)))]
             : el('span', { class: 'mano tuya', text: m ? 'Mejorada ⭐' : 'Ya es tuya ✓' }))
-          : [precio(t.precio), cerrado
+          : [cerrado || falta > 0 ? precio(t.precio) : null, cerrado
             ? puff('🔒', 'plomo', () => { S.error(); const c = lista.querySelector('.mapa-tienda'); if (c && !quieto()) c.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.03)', 'scale(1)'), { duration: 260 }); })
-            : puff(falta > 0 ? 'Faltan ' + falta : 'Comprar', falta > 0 ? 'papel' : 'ocre', () => comprar(t))]);
+            : botonPrecio(t, falta, () => comprar(t))]);
     };
     /* un mapa: se ve el paisaje, cuánto cuesta y cuánto lleva ahorrado */
     const tarjetaMapa = t => {
@@ -1820,9 +1891,9 @@
         el('img', { class: 'mapa-vista', src: 'assets/ilustraciones/escenario-' + t.mapa + '.webp', alt: t.nombre }),
         el('h3', { text: t.nombre }),
         tengo ? puff(('Ir a ' + t.nombre.toLowerCase()).replace('a el ', 'al '), 'madera', () => { paginaVista = t.mapa; casita(); })
-          : [precio(t.precio),
+          : [falta > 0 ? precio(t.precio) : null,
             el('div', { class: 'ahorro', role: 'img', 'aria-label': 'Tienes ' + Math.min(jg.malvaviscos, t.precio) + ' de ' + t.precio + ' malvaviscos' }, el('i', { style: 'transform:scaleX(' + Math.min(1, jg.malvaviscos / t.precio).toFixed(3) + ')' })),
-            puff(falta > 0 ? 'Faltan ' + falta : 'Comprar', falta > 0 ? 'papel' : 'ocre', () => comprar(t))]);
+            botonPrecio(t, falta, () => comprar(t))]);
     };
     const tarjetaAmigo = a => {
       const jg = estado.juego, tiene = (jg.personajes || []).includes(a.id), sig = jg.amistad && jg.amistad.siguiente && jg.amistad.siguiente.id === a.id ? jg.amistad.siguiente : null;
@@ -1889,6 +1960,7 @@
      se le quita. El osito da un saltito al estrenar algo y se ríe si lo tocan. Todas las prendas están dibujadas sobre el
      mismo lienzo que el osito (Libro_Sprinkloud/herramientas/vestidor.py), así que se apilan sin acomodarlas. */
   const ICONO_RANURA = { cabeza: '🧢', cuello: '🧣', torso: '👕', abrigo: '🧥', piernas: '👖', medias: '🧦', pies: '👟', muneca: '⌚' };
+  const NOMBRE_RANURA = { cabeza: 'Gorros', cuello: 'Bufandas', torso: 'Camisetas', abrigo: 'Abrigos', piernas: 'Pantalones', medias: 'Medias', pies: 'Zapatos', muneca: 'Relojes' };
   const ROPA_ARTE = new Set(window.BOSQUE_ROPA_ARTE || []);
   let ranuraVista = null, guardarRopa = null;
   /* el osito con lo que tiene puesto (y lo que se está probando), capa por capa en el orden de las ranuras */
@@ -1906,6 +1978,11 @@
     let probando = null;   // la prenda que se está probando (todavía no es suya)
     const mia = id => (estado.juego.ropa || []).includes(id);
     const puestoDe = () => Object.assign({}, estado.juego.puesto || {});
+    /* 30-dic-2026: cada pestaña muestra ropa del bosque (la que tiene puesta o la primera de esa ranura), no un emoji */
+    const dibujoRanura = r => {
+      const suyas = prendas.filter(x => x.ranura === r), x = suyas.find(y => y.id === (estado.juego.puesto || {})[r]) || suyas[0];
+      return x ? el('img', { src: 'assets/vestidor/' + x.id + '-mini.webp', alt: '' }) : document.createTextNode(ICONO_RANURA[r] || '✨');
+    };
     const escena = el('div', { class: 'vestidor-escena' });
     const lista = el('div', { class: 'ropa' });
     const saltito = () => { const o = escena.querySelector('.osito-vestido'); if (o && !quieto()) o.animate(cuadros(EASE_OUT, 'translateY(0)', 'translateY(-4%) scale(1.02, .98)', 'translateY(0)'), { duration: 380 }); };
@@ -1951,9 +2028,9 @@
       const f = p.querySelector('.cabecera .ficha .num'); if (f) f.textContent = estado.juego.malvaviscos;
     }
     const pestanas = el('div', { class: 'ranuras', role: 'tablist' }, ranuras.map(r => el('button', {
-      class: 'ranura', type: 'button', role: 'tab', 'aria-selected': String(r === ranuraVista), 'aria-label': r, text: ICONO_RANURA[r] || '✨',
+      class: 'ranura', type: 'button', role: 'tab', 'aria-selected': String(r === ranuraVista), 'aria-label': NOMBRE_RANURA[r] || r,
       onclick: e => { S.toque(); ranuraVista = r; pestanas.querySelectorAll('.ranura').forEach(b => b.setAttribute('aria-selected', String(b === e.currentTarget))); pintar(); }
-    })));
+    }, dibujoRanura(r))));
     pintar();
     llenar(p,
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Vestidor' }), fichas().children[1]),
@@ -2146,7 +2223,7 @@
         grupos.map(g => {
           const del = estado.catalogo.insignias.filter(i => (i.grupo || 'Medallas') === g);
           return el('section', { class: 'grupo-medallas' },
-            el('h3', { text: g + ' · ' + del.filter(i => j.insignias.includes(i.id)).length + '/' + del.length }),
+            el('h3', null, el('span', { text: g }), el('span', { class: 'cuenta-grupo', text: del.filter(i => j.insignias.includes(i.id)).length + ' de ' + del.length })),
             el('div', { class: 'insignias' }, del.map(medalla)));
         })));
     const amigos = el('div', { class: 'amigos' }, estado.catalogo.personajes.map(a => {

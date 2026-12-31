@@ -135,7 +135,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
     ok(r.lapizTrasAmigo === 'false' && r.lapizTrasCosa === 'true' && r.elegidaTrasCosa === 'piano-madera', 'pegar un amigo no enciende el lápiz; pegar una cosa sí, y queda elegida', [r.lapizTrasAmigo, r.lapizTrasCosa, r.elegidaTrasCosa]);
     ok(!r.saleConHerramientas.length && !r.chicos.length, 'con las herramientas a la vista nada se sale y los botones miden 44 px o más', [r.saleConHerramientas, r.chicos]);
     ok(r.lapizApagado === 'false · elegidas 0', 'al apagar el lápiz no queda nada elegido', r.lapizApagado);
-    ok(/⭐ 120/.test(r.estrella) && / cajones 0 · elegidas 0/.test(r.estrella), 'jugar: una cosa sin mejorar muestra solo una estrella con su precio', r.estrella);
+    ok(/(⭐ )?120/.test(r.estrella) && / cajones 0 · elegidas 0/.test(r.estrella), 'jugar: una cosa sin mejorar muestra solo una estrella con su precio', r.estrella);
     ok(r.pianoToca === '1 · elegidas 0', 'jugar: tocar el piano lo hace sonar sin elegirlo', r.pianoToca);
     ok(r.sinReinicio, 'otro toque mientras actúa no lo reinicia', r.sinReinicio);
     ok(/^none \| drop-shadow$/.test(r.sombra), 'la sombra va en el dibujo que se mueve, no en el botón', r.sombra);

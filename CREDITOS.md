@@ -54,5 +54,13 @@ rembg (MIT, https://github.com/danielgatis/rembg), con el modelo isnet-general-u
 | canvas-confetti | 1.9.4 | ISC |
 | VexFlow | 4.2.2 | MIT |
 
+## El mapa en relieve (31-dic-2026)
+| Qué | Licencia |
+|---|---|
+| three.js 0.170 (`js/libs/three.module.min.js`), https://github.com/mrdoob/three.js | MIT |
+| Depth Anything V2 Small (la profundidad de los dibujos), https://github.com/DepthAnything/Depth-Anything-V2 | Apache 2.0 |
+| Real-ESRGAN anime 6B (ampliar los dibujos), https://github.com/xinntao/Real-ESRGAN | BSD 3-Clause |
+| LaMa (rellenar el suelo detrás de los árboles), https://github.com/advimman/lama | Apache 2.0 |
+
 ## Tipografías (Google Fonts)
 Fraunces, Nunito Sans y Caveat: SIL Open Font License.

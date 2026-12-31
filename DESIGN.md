@@ -60,6 +60,15 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 ## Reglas
 - **El papel es verde musgo claro** (23-dic-2026, la dueña: «la base del color más verdosa, porque la temática es un bosque»). `paper` #E8EED8, `paper-deep` #DCE5C8, `surface` #F3F6EA y `line` #C9D5B2; antes era crema (#F6F0E2). La luz de arriba a la izquierda es de sol suave (no ocre) y la mancha de abajo, de musgo. Contraste: `ink` 10,7:1, `ink-soft` 5,1:1, `label-ochre` 5,3:1 y `fire-text` 4,9:1 sobre `paper`; sobre `paper-deep` (rellenos de barras y círculos), `ink-soft` 4,6:1. `ochre-strong` y `sky-strong` no se usan como letra sobre el papel. El libro, la hoja y el pentagrama siguen en `papel-claro`.
 - **El cuento manda.** Las imágenes son de la dueña (osito, casita, amigos) o de Gemini en su mismo estilo. Los emojis son solo provisorios hasta que llegue el dibujo.
+- **Nada de emojis del sistema en la pantalla (30-dic-2026).** Cada celular los pinta distinto y no son del cuento. Los reemplaza el juego propio de `js/iconos.js`: 40 × 40, trazo café `#3B2716` de 2,3, los colores de los íconos de la barra. Los signos (flechas, cerrar, visto) van del color de la letra. Quedan como emoji solo el confeti y unas pocas chispitas de los stickers.
+- **El acabado va en `css/acabado.css`** (30-dic-2026), después de `app.css`:
+  - la nieve de Navidad cae detrás de lo que se lee;
+  - las respuestas nunca dejan una sola abajo (7 van 4 + 3, 5 van 3 + 2, 4 van 2 + 2);
+  - al responder, la buena queda a todo color y las demás se apagan;
+  - lo que se toca (escuchar, tambor, teclado) es grande y va en medio del espacio libre;
+  - en la tienda, el botón lleva el precio;
+  - los rótulos van en minúscula, sin letras espaciadas;
+  - en computadora (desde 1000 px) la tienda y el vestidor usan hasta 1120 px y el mapa hasta 900 px; lo demás sigue en 760 px.
 - **Sin textos largos.** Cada pantalla tiene una frase corta en la letra del osito (Caveat). Las explicaciones se reemplazan por un ejemplo: «Mira 👀», el osito lo hace y aparece «¡Ahora tú!».
 - **Botones esponjosos.**
   - Tienen dos capas: un borde de madera y una cara acolchada, con brillo arriba a la izquierda y sombra suave abajo.
@@ -85,7 +94,7 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 - **Celulares desde 320 px:**
   - botones de 44 px como mínimo;
   - sin scroll horizontal;
-  - en computadora, una columna de 760 px como máximo;
+  - en computadora, 760 px para leer y responder; la tienda, el vestidor y el mapa, más anchos (ver `css/acabado.css`);
   - en pantallas bajas (menos de 640 px de alto), la ilustración de arriba se achica.
 - **Día y noche, por la hora real.**
   - De 19:00 a 6:00 el papel se oscurece, aparecen luciérnagas y la fogata ilumina desde abajo. El pentagrama y la hoja de práctica siguen claros.
@@ -124,6 +133,7 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 
 ## Teclado
 - **Cajones (premios):** el foco entra al primer botón, Tab da la vuelta adentro, Escape cierra y el foco vuelve a donde estaba.
+- **El mapa en relieve (31-dic-2026):** la cámara se mece apenas y lo de adelante se corre más que lo de atrás; los animalitos respiran, parpadean y miran. Es ambiente: nada de eso pide atención ni tapa un botón. Con movimiento reducido no se usa.
 - **Botones del camino:** se abren con Enter o con la barra espaciadora; las flechas ↑ ↓ mueven el tapiz un botón (280 ms, `--ease-out`). El paso del bosque al lograr una práctica es el único movimiento largo (600 ms por botón, ease-in-out fuerte), porque explica que se avanzó; arrastrar lo corta. La estrella del botón logrado salta una vez (520 ms).
 
 ## Excepciones del detector de impeccable (`.impeccable/config.json`)

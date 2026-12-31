@@ -30,7 +30,7 @@ async page => {
   r.cuatroPorLeccion = bs.filter(b => / de 4/.test(b.et)).length === bs.length;
   const deHoy = bs.filter(b => b.et.startsWith('Lección ' + bs.find(x => x.cls.includes('actual')).et.match(/Lección (\d+)/)[1] + ':'));
   r.leccionDeHoy = deHoy.map(b => b.cara + ' ' + b.puff.replace('redondo ', ''));
-  r.coloresBien = /logro-morado/.test(deHoy[0].puff) && /logro-oro/.test(deHoy[1].puff) && /logro-plata/.test(deHoy[2].puff) && /ocre/.test(deHoy[3].puff) && deHoy[3].cara === '🥁';
+  r.coloresBien = /logro-morado/.test(deHoy[0].puff) && /logro-oro/.test(deHoy[1].puff) && /logro-plata/.test(deHoy[2].puff) && /ocre/.test(deHoy[3].puff) && (deHoy[3].cara === '🥁' || deHoy[3].cara === '')   /* 30-dic-2026: el tambor es un dibujo (js/iconos.js), sin letra */;
 
   // 2) la práctica de ritmo: el alumno toca con la marca de cada nota
   await page.evaluate(() => {

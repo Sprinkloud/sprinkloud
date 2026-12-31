@@ -45,10 +45,31 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 | `js/app.js` | Pantallas: entrada, camino, práctica, fin, casita, tienda y logros, más el cajón de premios |
 | `js/compartir.js` | Tarjeta de 1080×1920 en canvas → `navigator.share({files})`; si no se puede, descarga + `wa.me` |
 | `js/sonido.js` | Sonidos sintetizados (toque, acierto que sube de tono con la racha, error suave, moneda, fuego, página) y la música |
+| `js/iconos.js` | Los dibujitos que reemplazan a los emojis en toda la app (un observador cambia el emoji por su SVG antes de pintar). Los textos se siguen escribiendo con el emoji |
+| `js/relieve.js` | El mapa del camino en relieve, con los animalitos que respiran y saludan (31-dic-2026). Módulo aparte: si no carga, queda el dibujo quieto |
+| `css/acabado.css` | El acabado visual del 30-dic-2026, después de `app.css`. Sin su `<link>`, se ve como antes |
 | `js/arte.js` | Lista de los dibujos de `assets/arte/` que ya existen (los demás se ven como emoji) |
 | `js/motores/*.js` | **GENERADOS** por `herramientas/copiar_motores.py` desde el sitio: `hoja.js`, `lectura.js`, `ritmo.js`, `oido.js` y `leccion.js`. No se editan a mano |
 | `manifest.json`, `assets/icono-*.png` | Instalable en la pantalla de inicio. Desde el 29-dic-2026 el ícono es el osito leyendo la partitura (`Descargas/sticker-osito-leyendo.jpg`, recortado al cuadro 102,150 – 922,970 y llevado a 512 y 192 px; la dueña: «cambia el ícono de la app por el que acabo de descargar»). La app de Google Play toma este mismo `icono-512.png` al armarse (`App_Bosque_Play/twa-manifest.json`): para que cambie en Play hay que publicar el bosque, volver a armar el paquete y subirlo |
 | `assets/vista-previa-osito.jpg` | Imagen del enlace en WhatsApp, Facebook e Instagram (Open Graph, 1200×630): **el osito original del bosque** (`Libro_Sprinkloud/img/personajes/bear-recorte.jpg`), con los costados del color del papel. Cambiada el 3-nov a pedido de la dueña: el oso de Gemini con la palabra Sprinkloud no se parecía al personaje. El nombre cambió para que WhatsApp no muestre la vieja; en los enlaces ya mandados puede tardar en cambiar |
+
+## El mapa en relieve (31-dic-2026, publicado)
+La dueña: «pensaba en el mapa principal de la app algo más inmersivo, como con relieve, los animalitos que respiran o hacen gestos». Aprobó la prueba («Quedó perfecto, haz upload»).
+- **Archivos:** `js/relieve.js` (módulo, se baja solo cuando hace falta), `js/libs/three.module.min.js` (three.js 0.170, copiado aquí: la CSP no deja cargarlo de otro lado), `assets/relieve/` y el bloque «El mapa en relieve» de `css/acabado.css`. En `js/app.js`: `relievePuede`, `pedirRelieve`, `ponerRelieve` y lo que lleva `rel` dentro de `tapiz()`.
+- **No cambia ninguna regla:** los botones del camino son los mismos (HTML); el relieve solo dice dónde caen (`rel.punto`). El dibujo quieto se ve primero y el relieve se funde encima cuando termina de bajar (unos 2,3 MB por estación), desde la portada.
+- **Si el celular no puede,** queda el dibujo quieto con el osito de siempre: sin WebGL, ahorro de datos, menos de 3 GB de memoria, movimiento reducido, archivo que no carga, 3D que se corta, o demasiado lento (primero baja la nitidez; si ni así, se apaga y lo recuerda 14 días en `bosque-relieve-lento`). `?relieve=0` lo quita y `?relieve=1` lo deja fijo.
+- **Batería:** 60 cuadros por segundo mientras algo se mueve, 30 en reposo y ninguno fuera del camino.
+- **El osito** usa los dibujos de `assets/vestidor/`: lleva la ropa puesta y la manga se mueve con el brazo (`piezas()`). Va a la DERECHA del botón de hoy (a la izquierda tapaba los que siguen). **El brazo que saluda** nace en el hombro, arriba, debajo de la bufanda, corto y grueso (la dueña lo corrigió dos veces: «corta más arriba el brazo»). Una prenda nueva dibujada sobre el mismo lienzo sirve sin tocar nada; si sobresale mucho de la silueta, volver a correr `vestir.py`.
+- **Los otros cinco** (zorro, conejo, erizo, ardilla y ratón) están siempre en el mapa, aunque el alumno todavía no los tenga de visita en la casita. Dónde vive cada uno: `VIVEN` (px del mapa cuadrado). Tocarlos los hace saludar y suena su nota (`NOTA_AMIGO`).
+- **Cómo se hizo:** `herramientas/relieve/` (`prof.py` profundidad, `sr.py` ampliar, `hacer.py` mapas y animales, `vestir.py` el osito). Los pesos de los modelos no están aquí. **Usar solo Depth Anything V2 «Small»** (Apache 2.0): las otras medidas no permiten uso comercial.
+- **Falta:** probarlo en celulares de verdad.
+
+## Acabado profesional (30-dic-2026, publicado el 31-dic-2026)
+La dueña: «utiliza los skills para darle una apariencia profesional y una experiencia de usuario de alta calidad». Se revisaron todas las pantallas; las reglas del juego no cambiaron.
+- **Archivos:** `js/iconos.js` y `css/acabado.css` (nuevos), `index.html` (sus dos líneas) y `js/app.js` (el precio en el botón de la tienda, la ropa dibujada en las pestañas del vestidor, la cuenta de medallas aparte y la pregunta centrada en la prueba de nivel).
+- **Para agregar un ícono:** una línea en `FIGURAS` y su emoji en `DE`. Los libros y la hoja de práctica no se tocan (`NUNCA`).
+- **Ojo en las pruebas:** `textContent` ya no trae el emoji. Se ajustaron `probar_toque.js` y `probar_camara.js`.
+- **Probado:** 320×640, 360×740, 390×844, 1024×600 y 1366×768, en Navidad y en primavera, piano y violín; `probar_tapiz.js`, `probar_toque.js` y `revisar_cortes.js` sin errores ni hallazgos. Falta: un celular de verdad y el libro abierto (sus datos no están en el repo).
 
 ## La postura del violín: QUITADA el 27-dic-2026 (estuvo publicada el 26-dic)
 **La dueña, 27-dic: «no me gusta cómo está quedando, quita la postura de todo, por hoy».** Salió del libro de violín (queda guardada como `POSTURA_GUARDADA` en `Libro_Sprinkloud/contenido/violin-lecciones.js`, sin usarse), del plan (`js/plan.js`: violín vuelve a 59 lecciones y empieza en «El pulso») y del sitio (`leccion.js` vuelve a `?vl=1-1` y `1-2`). El código de la práctica (`posturaTocar`, `posturaElegir`, `PUNTOS_POSTURA`, el CSS y `assets/postura/`) queda en la app sin usarse: ninguna lección pide `violin:postura`. `herramientas/probar_postura.js` ya no sirve mientras no vuelva. Lo de abajo es la historia.
