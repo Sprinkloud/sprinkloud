@@ -457,9 +457,9 @@ Quien entra **sin el enlace del maestro** (sin `?k=`) juega gratis. Es la muestr
 - **Modo nocturno:** de noche las medallas quedan de metal claro (las bloqueadas, grises al 62 %), y los retratos (amigos, premios, prueba de nivel) van sobre papel claro: con `mix-blend-mode: multiply` sobre el fondo oscuro se veían casi negros.
 
 ## La app sola, apps vencidas y ex alumnos (30-oct, pedido de la dueña)
-- Quien compra la app sola (9,99 USD al mes o 79,99 USD al año desde el 18-dic-2026, antes 4,99 y 39,99; la registra servicio al cliente, ver `Registro_Sprinkloud/CLAUDE.md`) entra con su enlace como un alumno: sin energía ni candados, con los libros de sus etapas y «Llevas N de 2 prácticas» al terminar.
+- Quien compra la app sola (5,99 USD al mes o 49,99 USD al año desde el 30-dic-2026; antes 9,99 y 79,99, y hasta el 18-dic 4,99 y 39,99; la registra servicio al cliente, ver `Registro_Sprinkloud/CLAUDE.md`) entra con su enlace como un alumno: sin energía ni candados, con los libros de sus etapas y «Llevas N de 2 prácticas» al terminar.
 - Si su app vence o un alumno queda inactivo, el mismo enlace abre la versión de prueba con su avance guardado. El servidor manda `estado.libre.motivo` (`vencida` o `exalumno`). Al entrar se abre una vez el espacio del club («Tu app venció ⏳» o «¡Te extrañamos en el club! 🌲»), con el botón «Renovar mi app» (desde el 27-dic-2026, la suscripción en `BOSQUE_CLUB.suscribir`) o «Volver al club» (`BOSQUE_CLUB.volver` en `js/config.js`, WhatsApp del club). Para probarlo: `?demo=1&libre=1&motivo=vencida`.
-- El espacio del club también ofrece «📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año» (cambiado el 18-dic-2026, publicado).
+- El espacio del club también ofrece «📱 O solo la app completa: 5,99 USD al mes o 49,99 USD al año» (cambiado el 30-dic-2026, publicado).
 
 ## La racha perdona 2 días (21-dic-2026, publicado)
 - Regla de la dueña: hasta 2 días seguidos sin practicar no cortan la racha; el tercero gasta una leña; sin leña, se pierde. La leña se gana con 7 días seguidos de verdad (`extras.seguidos`). Detalle en `Registro_Sprinkloud/CLAUDE.md`.

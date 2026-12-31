@@ -964,7 +964,7 @@
     vencida: ['Tu app venció ⏳', 'Tu avance sigue guardado.']
   };
   /* La compra en Google Play (18-dic-2026; la dueña: «crea el botón»). Cuando ya no es gratis (BOSQUE_PLAY_GRATIS), este
-     cajón vende la app completa con los precios que da Google para el país de quien compra (9,99 USD al mes o 79,99 USD
+     cajón vende la app completa con los precios que da Google para el país de quien compra (5,99 USD al mes o 49,99 USD
      al año, con 14 días gratis la primera vez). Comprar y «Ya la compré» pasan antes por el filtro de adultos. */
   const MOTIVOS_COMPRA = {
     energia: ['¡Se acabó tu energía de hoy! ⚡', 'Con la app completa practicas sin límite.'],
@@ -1055,7 +1055,7 @@
         el('li', { text: conN('🌲 Las {N} lecciones del bosque y energía sin límite') }),
         el('li', { text: '📚 Los 7 libros dentro de la app' }),
         el('li', { text: (insActual() === 'violin' ? '🎻' : '🎹') + ' Clases de música en vivo con tu maestra' }),
-        el('li', { text: '📱 O solo la app completa: 9,99 USD al mes o 79,99 USD al año' })),
+        el('li', { text: '📱 O solo la app completa: 5,99 USD al mes o 49,99 USD al año' })),
       el('div', { class: 'acciones' },
         puff(pedir[0], 'ocre', pedir[2] || (() => abrir(pedir[1]))),
         origen === 'vencida' ? null : puff('📱 Comprar solo la app', 'rosa', suscribir),
