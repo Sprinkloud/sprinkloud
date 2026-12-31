@@ -191,35 +191,8 @@ function nota(p, i) {
   const s = new T.Sprite(new T.SpriteMaterial({ map: c[i % 2], transparent: true, depthTest: false })); s.position.copy(p); s.renderOrder = 9; s.scale.setScalar(.001); s.v = [(i - 1) * .13, .30 + i * .05, -i * .16]; chispas.push(s); escena.add(s);
 }
 
-/* ---------- la ropa del osito ----------
-   Las prendas están dibujadas sobre el mismo lienzo que el osito (700 × 1051). Se pintan una sobre otra y el resultado se
-   reparte en tres piezas: el cuerpo sin el brazo que saluda, ese brazo con su manga, y lo del cuello, que va por encima. */
-const LW = 700, LH = 1051, hoja = () => { const c = document.createElement('canvas'); c.width = LW; c.height = LH; return c; };
-const dibujo = src => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(Error(src)); i.src = src; });
-function trazo(x, P) { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); }
-async function piezas(d, capas) {
-  const base = await dibujo('assets/vestidor/base.webp'), ims = (await Promise.all(capas.map(c => dibujo(c.src).then(i => ({ i, r: c.ranura })).catch(() => null)))).filter(Boolean);
-  const [hx, hy] = d.hombro, [ex, ey] = d.eje, todo = hoja(), x = todo.getContext('2d'), sin = hoja(), y = sin.getContext('2d'), cuello = hoja(), z = cuello.getContext('2d');
-  [x, y].forEach(c => c.drawImage(base, 0, 0));
-  ims.forEach(({ i, r }) => { x.drawImage(i, 0, 0, LW, LH); (r === 'cuello' ? z : y).drawImage(i, 0, 0, LW, LH); });
-  z.clearRect(512, 422, 200, 640);   // un resto suelto en el dibujo de la bufanda
-  /* lo de adelante del hombro (hacia la mano) o lo de atrás, como un rectángulo grande girado con el brazo */
-  const medio = (c, desde, hasta) => { c.save(); c.translate(hx, hy); c.rotate(Math.atan2(ey, ex)); c.beginPath(); c.rect(desde, -700, hasta - desde, 1400); c.restore(); };
-  /* el brazo */
-  const mb = hoja(), m = mb.getContext('2d'); m.save(); medio(m, -6, 900); m.clip(); trazo(m, d.brazo); m.fill(); m.restore(); m.beginPath(); m.arc(hx, hy, d.R, 0, 7); m.fill();
-  const brazo = hoja(), b = brazo.getContext('2d'); b.drawImage(sin, 0, 0);
-  /* la raíz del brazo se pinta con el color de esa manga: al levantarlo no asoman el cuello ni el contorno viejo */
-  const q = sin.getContext('2d').getImageData(hx - 2, hy - 8, 16, 16).data; let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < q.length; i += 4) if (q[i] + q[i + 1] + q[i + 2] > 200) { R += q[i]; G += q[i + 1]; B += q[i + 2]; n++; }
-  if (n) { const col = [R, G, B].map(v => Math.round(v / n)).join(','), gr = b.createLinearGradient(hx + ex * 2, hy + ey * 2, hx + ex * 24, hy + ey * 24); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(1, `rgba(${col},0)`); b.globalCompositeOperation = 'source-atop'; b.fillStyle = gr; b.save(); medio(b, -60, 24); b.fill(); b.restore(); }
-  b.globalCompositeOperation = 'destination-in'; b.drawImage(mb, 0, 0);
-  b.globalCompositeOperation = 'source-atop'; b.strokeStyle = 'rgb(66,42,30)'; b.lineWidth = 6.5; b.lineJoin = 'round'; b.beginPath(); d.brazo.slice(6, 14).forEach(([a, c], i) => i ? b.lineTo(a, c) : b.moveTo(a, c)); const an = Math.atan2(ey, ex) + Math.PI / 2; b.arc(hx, hy, d.R, an, an + .8); b.stroke();
-  /* el cuerpo: sin ese brazo, con tinta en el costado nuevo (en reposo la tapa el brazo) */
-  const mc = hoja(), k = mc.getContext('2d'); k.save(); medio(k, 0, 900); k.clip(); trazo(k, d.corte); k.fill(); k.restore(); k.globalCompositeOperation = 'destination-out'; k.beginPath(); k.arc(hx, hy, d.rc, 0, 7); k.fill();
-  const cuerpo = hoja(), c = cuerpo.getContext('2d'); c.drawImage(todo, 0, 0); c.globalCompositeOperation = 'destination-out'; c.drawImage(mc, 0, 0);
-  c.globalCompositeOperation = 'source-atop'; c.strokeStyle = 'rgb(58,38,28)'; c.lineWidth = 7; c.lineJoin = 'round'; c.beginPath(); d.corte.slice(6).filter(([a, e]) => Math.hypot(a - hx, e - hy) > d.rc).forEach(([a, e], i) => i ? c.lineTo(a, e) : c.moveTo(a, e)); c.stroke();
-  c.save(); medio(c, 0, 900); c.clip(); c.beginPath(); trazo(c, d.corte); c.clip(); c.beginPath(); c.arc(hx, hy, d.rc, 0, 7); c.stroke(); c.restore();
-  return [cuerpo, brazo, cuello].map((l, i) => { const [x0, y0, x1, y1] = d.partes[i].caja, o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0; o.getContext('2d').drawImage(l, -x0, -y0); return o; });
-}
+/* ---------- la ropa del osito: la reparte en piezas js/muneco.js ---------- */
+const piezas = (d, capas) => window.Muneco.piezas({ ...d, pb: d.brazo, pc: d.corte, cuerpo: d.partes[0].caja, brazo: d.partes[1].caja, cuellera: d.partes[2].caja }, capas);
 
 /* ---------- la cámara ---------- */
 /* dónde vive cada uno (px del mapa cuadrado). El osito no: va junto al botón de hoy */
@@ -247,7 +220,7 @@ function quien(x, y) {   // el animalito bajo el dedo: por su caja en pantalla, 
 function dibujar(dt) {
   reloj += dt; const t = reloj, k = 1 - Math.exp(-dt * 4.5); U.t.value = t;
   if (t - C.ult > 2.2) { C.oxA = Math.sin(t * .33) * .15; C.oyA = Math.sin(t * .24 + 1) * .04; }   // sin tocar nada, la cámara se mece
-  C.ox += (C.oxA - C.ox) * k; C.oy += (C.oyA - C.oy) * k; C.a += (C.aA - C.a) * (1 - Math.exp(-dt * 5)); C.aA *= Math.exp(-dt * 3); camara();
+  C.ox += (C.oxA - C.ox) * k; C.oy += (C.oyA - C.oy) * k; C.a += (C.aA - C.a) * (1 - Math.exp(-dt * 5)); C.aA *= Math.exp(-dt * 3); if (C.vuelo) C.a += (C.vuelo - C.a) * (1 - Math.exp(-dt * 2.4)); camara();
   animales.forEach(a => { v3.copy(a.g.position); v3.y += a.alto * .8; v3.project(cam); a.sx = v3.x; a.sy = v3.y; a.mover(t, dt, 1); });
   if (t > saludoSolo) { saludoSolo = t + 5 + Math.random() * 4; const v = animales.filter(a => a.g.visible), a = v[Math.random() * v.length | 0], s = Math.random() < .55; if (a && !a.camina) a.hacer(s ? 'saludo' : 'salto', s ? 2.3 : .75); }
   mars.forEach((m, i) => { const q = t * .35 + i * 2.1, b = mapa.suelo(mez(380, 700, Math.sin(q * .7 + i) * .5 + .5), mez(640, 860, Math.sin(q * .43 + i * 1.7) * .5 + .5)); m.position.set(b.x, b.y + .35 + Math.sin(q * 3) * .10, b.z + .1); const al = Math.sin(t * 17 + i) * .9; m.a.rotation.y = -al * .8; m.b.rotation.y = al * .8; m.rotation.set(-.5, Math.sin(q) * .6, Math.sin(q * 1.3) * .4); });
@@ -279,6 +252,9 @@ export async function crear({ navidad, forzar }) {
     /* el osito, con los pies en (x, y) y alto px de alto */
     osito(x, y, alto, ver) { osito.g.visible = osito.sombra.visible = ver; if (!ver) return; const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my); osito.talla(alto / g.ih * N * -p.z / F); osito.poner(p.x, p.y, p.z); },
     async vestir(capas) { const clave = capas.map(c => c.src).join('|'); if (clave === puesta) return; puesta = clave; const c = await piezas(osito.d, capas); if (puesta !== clave) return; osito.mallas.forEach((q, i) => { const t = lisa(new T.CanvasTexture(c[i])); q.material.uniforms.tex.value.dispose(); q.material.uniforms.tex.value = t; }); },
+    volar(v) { C.vuelo = v; },   // entrar: la cámara avanza por el camino
+    /* qué amigos se ven: los que ya ganó (el osito, siempre). Los que llegan nuevos saludan al aparecer */
+    amigos(ids, nuevos) { animales.forEach(a => { if (a === osito) return; const v = ids.includes(a.n); if (v && nuevos && nuevos.includes(a.n)) setTimeout(() => { a.hacer('salto', .75); a.hacer('saludo', 2.3); chispa(a); }, 900); a.g.visible = a.sombra.visible = v; }); },
     camina(v) { osito.camina = v; }, saluda() { osito.hacer('saludo', 2.6); },
     tocar(x, y) { const a = quien(x, y); if (!a) return null; a.hacer('saludo', 2.3); a.hacer('salto', .75); chispa(a); saludoSolo = reloj + 6; return a.n; },
     sobre: (x, y) => !!quien(x, y),

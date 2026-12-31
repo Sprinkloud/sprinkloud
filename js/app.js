@@ -13,7 +13,6 @@
   /* Navidad (25-nov-2026, pedido de la dueña): lo decide js/config.js por la fecha (o ?navidad=1). Su dibujo del osito con
      gorro, chocolate y regalos reemplaza al del bosque en la entrada y arriba del camino. */
   const NAVIDAD = document.documentElement.dataset.temporada === 'navidad';
-  const OSITO_ESCENA = 'assets/ilustraciones/' + (NAVIDAD ? 'osito-navidad' : 'osito-bosque') + '.webp';
   /* ---------- Dibujos chiquitos: fogata, malvavisco ---------- */
   const SVG_FOGATA = '<svg viewBox="0 0 64 64" aria-hidden="true">' +
     '<ellipse cx="32" cy="56" rx="22" ry="4" fill="#5E3B22" opacity=".18"/>' +
@@ -27,49 +26,15 @@
      Dibujos planos con el mismo trazo café oscuro, para que se lean sobre madera, cielo, rosa y ocre. */
   const T_ = 'stroke="#3B2716" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
   const ICONOS = {
-    casita: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<rect x="25" y="6" width="5" height="9" rx="1" fill="#A4552F" ' + T_ + '/>' +
-      '<rect x="9" y="18" width="22" height="16" rx="1.5" fill="#F3DFB8" ' + T_ + '/>' +
-      '<path d="M5 20 20 6.5 35 20Z" fill="#D2553E" ' + T_ + '/>' +
-      '<path d="M11 15.5 20 7.8" stroke="#F08A6E" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
-      '<rect x="12.5" y="23" width="6" height="11" rx="3" fill="#8A5A35" ' + T_ + '/>' +
-      '<rect x="22" y="22.5" width="6" height="5.5" rx="1" fill="#FFD36B" ' + T_ + '/>' +
-      '<path d="M25 22.5v5.5M22 25.2h6" stroke="#3B2716" stroke-width="1.2"/></svg>',
-    vestidor: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<path d="M20 9.5c0-3 3.6-3 3.6-.6" fill="none" ' + T_ + '/>' +
-      '<path d="M16 12.5 12.5 11 5 16l3.5 6.5 3-1.5V34h17V21l3 1.5L35 16l-7.5-5-3.5 1.5c-1 2.4-6.8 2.4-8 0Z" fill="#D9573F" ' + T_ + '/>' +
-      '<path d="M11.5 30.5h17" stroke="#F3DFB8" stroke-width="2.6"/>' +
-      '<path d="M16 12.5c1.2 2.4 7 2.4 8 0" fill="none" stroke="#F3DFB8" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<path d="M20 20.5c-1.6-2-4.4-.4-3 1.8L20 25l3-2.7c1.4-2.2-1.4-3.8-3-1.8Z" fill="#FFD36B" stroke="#3B2716" stroke-width="1.2" stroke-linejoin="round"/></svg>',
-    tienda: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<path d="M10.5 18c0-11 19-11 19 0" fill="none" stroke="#3B2716" stroke-width="5.2" stroke-linecap="round"/>' +
-      '<path d="M10.5 18c0-11 19-11 19 0" fill="none" stroke="#E8B26A" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M8 17.5h24l-4 13h-16Z" fill="#F4F0E6" ' + T_ + '/>' +
-      '<path d="M12 17.5l2 6.5M20 17.5v6.5M28 17.5l-2 6.5M10 21h20" stroke="#D2553E" stroke-width="2.2"/>' +
-      '<path d="M6 22.5h28l-3.2 11.5H9.2Z" fill="#E8B26A" ' + T_ + '/>' +
-      '<path d="M8 27.5h24M13 22.5l1 11.5M20 22.5v11.5M27 22.5l-1 11.5" stroke="#9C6A3A" stroke-width="1.3"/></svg>',
-    biblioteca: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<rect x="6" y="11" width="8" height="23" rx="1.5" fill="#6E8A4A" ' + T_ + '/>' +
-      '<path d="M8.5 15h3M8.5 30h3" stroke="#F3DFB8" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<rect x="14" y="7" width="8" height="27" rx="1.5" fill="#D2553E" ' + T_ + '/>' +
-      '<path d="M16.5 11h3M16.5 30h3" stroke="#FFD36B" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<rect x="24" y="11" width="8" height="23" rx="1.5" fill="#F2B84B" transform="rotate(12 28 34)" ' + T_ + '/>' +
-      '<path d="M26.2 15.3l3 .6" stroke="#8A5A35" stroke-width="1.6" stroke-linecap="round" transform="rotate(12 28 34)"/>' +
-      '<path d="M4 34.5h32" stroke="#3B2716" stroke-width="2" stroke-linecap="round"/></svg>',
     jugar: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<path d="M14 8.6c0-2.3 2.5-3.7 4.4-2.5l15 10.6c1.8 1.2 1.8 3.8 0 5L18.4 32.4c-2 1.3-4.4-.2-4.4-2.5Z" fill="#FFF6E3" ' + T_ + '/></svg>',
-    energia: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<path d="M23 4 9 22.5h9.5L15.5 36 31 16.5h-9.5Z" fill="#FFD36B" ' + T_ + '/>' +
-      '<path d="M21 9.5 14.5 18" stroke="#FFF6E3" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    estrella: '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-      '<path d="M20 4.5l4.6 9.6 10.4 1.3-7.7 7.2 2 10.4L20 27.9l-9.3 5.1 2-10.4L5 15.4l10.4-1.3Z" fill="#FFD36B" ' + T_ + '/>' +
-      '<path d="M17.2 12.8 15.8 16" stroke="#FFF6E3" stroke-width="1.8" stroke-linecap="round"/></svg>'
+      '<path d="M14 8.6c0-2.3 2.5-3.7 4.4-2.5l15 10.6c1.8 1.2 1.8 3.8 0 5L18.4 32.4c-2 1.3-4.4-.2-4.4-2.5Z" fill="#FFF6E3" ' + T_ + '/></svg>'
   };
-  const icono = nombre => '<span class="ico">' + ICONOS[nombre] + '</span>';
+  /* 31-dic-2026: los botones del bosque llevan acuarelas (assets/iconos); solo «jugar» sigue siendo un signo */
+  const PINTADOS = { casita: 'casita', vestidor: 'vestidor', tienda: 'tienda', biblioteca: 'biblioteca', energia: 'rayo', estrella: 'estrella' };
+  const icono = nombre => '<span class="ico">' + (PINTADOS[nombre] ? '<img src="assets/iconos/' + PINTADOS[nombre] + '.webp" alt="" draggable="false">' : ICONOS[nombre]) + '</span>';
+  /* La fogata que se mueve sola (llama, brasas y humo). El 31-dic-2026 se probó una pintada, quieta; la dueña: «me gustaba más antes… se movía natural». Se queda esta. */
   const fogata = (estadoFuego, clase) => '<span class="fogata ' + (clase || '') + '" data-estado="' + estadoFuego + '">' + SVG_FOGATA + '<span class="humo"></span><span class="humo"></span><span class="humo"></span></span>';
-  const MALVAVISCO = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="9" width="24" height="24" rx="9" fill="#FFF4EC" stroke="#E6B98A" stroke-width="2"/>' +
-    '<path d="M9 17c3-2 19-2 22 0" stroke="#E6B98A" stroke-width="2" fill="none"/><ellipse cx="20" cy="13" rx="9" ry="3.4" fill="#E6B98A" opacity=".8"/>' +
-    '<circle cx="15" cy="21" r="1.6" fill="#E6B98A" opacity=".5"/></svg>';
+  const MALVAVISCO = '<img class="malva" src="assets/iconos/malvavisco.webp" alt="" draggable="false">';   // 31-dic-2026: dos malvaviscos tostados en su palito (el cuadrito de antes no se entendía)
 
   /* ---------- Arte de la tienda y las insignias (dibujos de Gemini cuando existan; mientras, emojis) ---------- */
   const IMAGENES = new Set(window.BOSQUE_ARTE || []);
@@ -114,6 +79,21 @@
   ];
   /* los amigos de ahora (los mismos stickers del álbum; 9-dic-2026, antes eran los dibujos viejos de cuento) */
   const RETRATO = id => 'assets/arte/amigo-' + id + '.webp';
+  /* 31-dic-2026: los personajes con movimiento (js/muneco.js). El osito va con la ropa que tiene puesta. Si no se pueden
+     armar, queda el dibujo de siempre. */
+  const ropaPuesta = de => { const e = de || estado, c = (e && e.catalogo) || {}, puesto = (e && e.juego && e.juego.puesto) || {};
+    return (c.ranuras || []).map(r => ({ ranura: r, id: puesto[r] })).filter(q => q.id && ROPA_ARTE.has(q.id)).map(q => ({ ranura: q.ranura, src: 'assets/vestidor/' + q.id + '.webp' })); };
+  const vivo = (id, clase) => { try { return window.Muneco && window.Muneco.crear(id, { clase, capas: id === 'osito' ? ropaPuesta() : null }); } catch (e) { return null; } };
+  /* un retrato que respira y saluda: en los premios, la prueba de nivel y el final de la práctica */
+  const retratoVivo = (id, clase, gesto) => { const m = vivo(id); if (!m) return el('div', { class: clase }, el('img', { src: RETRATO(id), alt: '' })); setTimeout(() => m.haz(gesto || 'saluda'), 600); return el('div', { class: clase + ' con-amigo' }, m); };
+  /* quién acompaña cada actividad: el osito y los amigos que ya ganó, por turnos. Los acierta/falla de la práctica le llegan
+     por animarCompanero (practicar_). */
+  let turnoAmigo = 0;
+  window.Companero = () => {
+    const ids = ['osito'].concat(((estado && estado.juego && estado.juego.personajes) || []).filter(id => id !== 'osito' && window.Muneco && window.Muneco.tiene(id)));
+    const m = vivo(ids[turnoAmigo++ % ids.length]); if (m) setTimeout(() => m.haz('saluda'), 500); return m;
+  };
+  const animarCompanero = ok => { const m = document.querySelector('#practica .companero .muneco'); if (m && m.haz) m.haz(ok ? 'celebra' : 'animo'); };
   const primerNombre = n => String(n || '').trim().split(/\s+/)[0];   // el nombre, nunca el apellido
 
   /* ---------- Pantallas ---------- */
@@ -133,6 +113,7 @@
     vozDelInstrumento();
     const antes = document.querySelector('.pantalla.activa');
     document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('activa', p.id === id));
+    document.documentElement.classList.toggle('en-casa', !['entrada', 'camino', 'chimenea'].includes(id));   // las tablas de madera (css/casita.css)
     document.documentElement.dataset.pantalla = id;   // la nieve de Navidad no cae sobre la práctica (css)
     /* 15-dic-2026: al salir de la práctica, la actividad que quedó a medias deja de sonar y de programar sonidos */
     if (antes && antes.id === 'practica' && id !== 'practica' && window.Actividades) window.Actividades.cortar();
@@ -188,28 +169,87 @@
       el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Música', text: S.pref.musica ? '🎵' : '🔇', onclick: e => { const on = S.alternarMusica(); e.currentTarget.textContent = on ? '🎵' : '🔇'; } }));
   }
 
+  /* ---------- Entrada: el bosque vivo (31-dic-2026) ----------
+     La dueña: la portada de antes era «desproporcionada, poco profesional, poco inmersiva, no invita a quedarse, el botón es muy
+     largo»; de las tres opciones, «escoge la que más te gusta y queda con el estilo». Es el mismo mapa del camino a pantalla
+     llena: primero el dibujo quieto con el osito (js/muneco.js), que sale al instante; cuando carga el relieve, lo reemplaza.
+     Al tocar «Entrar» la cámara avanza y el camino sigue desde ahí con el mismo lienzo. */
+  const ROPA_VISTA = 'bosque-ropa-vista';   // la ropa de la última vez, para que el osito no cambie de ropa delante del alumno
+  function escenaEntrada(p, pedido, ...abajo) {
+    let ropa = [{ ranura: 'cuello', src: 'assets/vestidor/bufanda.webp' }], rel = null, vivo_ = true;
+    try { ropa = JSON.parse(localStorage.getItem(ROPA_VISTA)) || ropa; } catch (e) { }
+    const mapa = el('img', { class: 'entrada-mapa', src: 'assets/tapiz/mapa-ancho-' + (NAVIDAD ? 'invierno' : 'primavera') + '.webp', alt: '' });
+    let oso = null; try { oso = window.Muneco.crear('osito', { clase: 'entrada-osito', capas: ropa }); } catch (e) { }
+    llenar(p, mapa, oso, el('div', { class: 'entrada-cielo', 'aria-hidden': 'true' }),
+      el('div', { class: 'entrada-titulo' }, el('h1', { html: 'El bosque<span>de Sprinkloud</span>' }), Api.libre ? el('p', { class: 'lema', text: 'Aprende teoría musical jugando, unos minutos cada día' }) : null),
+      el('div', { class: 'entrada-abajo' }, ...abajo));
+    p.classList.remove('entrando', 'con-relieve');
+    /* el mapa es cuadrado: cubre la ventana, y el osito queda parado en el camino */
+    const G = {};
+    const medir = () => {
+      const W = p.clientWidth || innerWidth, H = p.clientHeight || innerHeight, ancha = W > H, ih = Math.max(H * 1.06, W * 1.02);
+      Object.assign(G, { W, H, ih, il: (W - ih) / 2, it: (H - ih) * (ancha ? .72 : .6), fx: W * .5, fy: H * .82, ox: W * (ancha ? .5 : .46), oy: H * .80, alto: H * (ancha ? .4 : .33) });
+      mapa.style.cssText = `left:${G.il}px;top:${G.it}px;width:${ih}px;height:${ih}px`;
+      if (oso) oso.style.cssText += `;left:${G.ox}px;top:${G.oy - G.alto}px;height:${G.alto}px`;
+      if (rel) rel.colocar({ W, H, il: G.il, it: G.it, ih, fx: G.fx, fy: G.fy });
+    };
+    const alCambiar = () => { if (!vivo_) { removeEventListener('resize', alCambiar); return; } medir(); };
+    addEventListener('resize', alCambiar); medir(); requestAnimationFrame(medir);
+    if (oso) setTimeout(() => oso.haz('saluda'), 700);
+    const saludos = setInterval(() => { if (!vivo_) { clearInterval(saludos); return; } if (document.hidden) return; if (rel) rel.saluda(); else if (oso) oso.haz('saluda'); }, 7000);
+    const suyo = pedido ? pedido.then(e => { ropa = ropaPuesta(e); try { localStorage.setItem(ROPA_VISTA, JSON.stringify(ropa)); } catch (x) { } if (vivo_ && oso) oso.vestir(ropa).catch(() => { }); return e; }).catch(() => null) : Promise.resolve(null);
+    /* el relieve se baja después de la portada y de los datos del alumno, sin estorbarles (como mucho espera 1,5 s) */
+    if (relievePuede()) Promise.race([suyo, new Promise(r => setTimeout(r, 1500))]).then(() => new Promise(r => setTimeout(r, 150))).then(pedirRelieve).then(async x => {
+      if (!x) return; const e = await suyo;
+      if (!vivo_ || !p.classList.contains('activa')) return;
+      await x.vestir(ropa).catch(() => { });
+      if (!vivo_ || p.classList.contains('entrando')) return;
+      rel = x; mapa.after(x.lienzo); x.camina(false);
+      const suyos = ((e && e.juego && e.juego.personajes) || []).filter(id => id !== 'osito' && id !== 'erizo' && id !== 'raton' && !(G.W > G.H && id === 'ardilla'));   // los que quedarían detrás del osito o del título, no
+      x.amigos(suyos, []);
+      x.alPintar = () => { if (vivo_) x.osito(G.ox, G.oy, G.alto, true); };
+      x.alApagar = por => { if (por === 'lento' || por === 'contexto') { try { localStorage.setItem('bosque-relieve-lento', String(Date.now())); } catch (z) { } } relieve = null; relieveCarga = Promise.resolve(null); rel = null; p.classList.remove('con-relieve'); };
+      medir(); x.osito(G.ox, G.oy, G.alto, true);
+      requestAnimationFrame(() => requestAnimationFrame(() => { p.classList.add('con-relieve'); setTimeout(() => { if (rel) rel.saluda(); }, 700); }));
+    });
+    p.onpointermove = ev => { if (rel && vivo_ && ev.pointerType === 'mouse') rel.raton(ev.clientX, ev.clientY); };
+    p.onpointerdown = ev => { if (!vivo_ || ev.target.closest('button, .entrada-abajo')) return; if (rel) rel.tocar(ev.clientX, ev.clientY); else if (oso) oso.haz('saluda'); };
+    let cuadro = 0;
+    return {
+      entrar() {
+        p.classList.add('entrando'); if (quieto()) return Promise.resolve();
+        if (oso && !rel) oso.haz('celebra');
+        const r = rel, t0 = performance.now(), D = 1350;
+        return new Promise(ya => { (function va(t) { const k = Math.min(1, Math.max(0, (t - t0) / D)), q = k * k * (3 - 2 * k); if (r) r.volar(q * 2.6); if (k < 1 && vivo_) cuadro = requestAnimationFrame(va); else ya(); })(t0); setTimeout(ya, D + 400); });
+      },
+      demora() { p.classList.add('demora'); },
+      volver() { cancelAnimationFrame(cuadro); p.classList.remove('entrando', 'demora'); if (rel) rel.volar(0); },
+      soltar() { vivo_ = false; cancelAnimationFrame(cuadro); if (rel) rel.volar(0); }
+    };
+  }
+
   /* ---------- Entrada ---------- */
   function entrada() {
     const p = $('#entrada');
     if (!Api.tieneClave()) {
-      llenar(p, el('div', { class: 'portada' }, el('img', { src: OSITO_ESCENA, alt: 'El osito en el bosque' })),
-        el('h1', { html: 'El bosque<span>de Sprinkloud</span>' }),
-        el('p', { text: 'Para entrar, abre el enlace que te mandó tu maestro por WhatsApp.' }));
+      escenaEntrada(p, null, el('p', { class: 'entrada-nota', text: 'Para entrar, abre el enlace que te mandó tu maestro por WhatsApp.' }));
       ir('entrada'); return;
     }
     /* 12-nov-2026 (la app tardaba muchísimo): el bosque se empieza a pedir apenas se abre la página, mientras el alumno
        mira la portada; al tocar «Entrar» casi siempre ya llegó. Si ese pedido falló, se vuelve a pedir. */
     let pedido = Api.cargar();
     pedido.catch(() => { });
-    pedido.then(() => { if (relievePuede()) setTimeout(pedirRelieve, 250); }, () => { });   // 31-dic-2026: el mapa en relieve se baja mientras mira la portada
     window.Avisos.iniciar();   // 16-dic-2026: el service worker de los avisos (y, si ya dio permiso, su suscripción al día)
-    const ENTRAR = (NAVIDAD ? '🎄' : '🌲') + ' Entrar al bosque';
-    const boton = puff(ENTRAR, 'grande respira', async () => {
+    let escena = null;
+    const ENTRAR = 'Entrar<span class="solo-lector"> al bosque</span>';
+    const boton = puff(ENTRAR, 'grande ocre', async () => {
       S.despertar();
-      boton.disabled = true; boton.querySelector('.cara').textContent = 'Abriendo el bosque…';
-      const espera = esperando('Abriendo el bosque…'); boton.after(espera);
+      boton.disabled = true; boton.querySelector('.cara').textContent = 'Abriendo…';
+      const vuelo = escena.entrar();   // la cámara avanza por el camino mientras llega su bosque
+      let espera = null; const reloj = setTimeout(() => { espera = el('div', { class: 'entrada-espera' }, esperando('Abriendo el bosque…')); boton.after(espera); escena.demora(); }, 1900);
       try {
         try { estado = await pedido; } catch (e) { pedido = Api.cargar(); estado = await pedido; }
+        await vuelo; clearTimeout(reloj); escena.soltar();
         etapaVista = estado.leccion ? estado.leccion.etapa : 6;
         // 22-dic-2026: quien no es alumno del club escoge su instrumento antes de la prueba de nivel
         estado.encuesta ? (estado.elige ? elegirInstrumento(() => encuesta()) : encuesta()) : camino();
@@ -220,13 +260,10 @@
         if (Api.compra.posible() && (Api.libre || estado.plan || (estado.libre && estado.libre.motivo !== 'exalumno')))
           Api.compra.restaurar(false, !!estado.plan).catch(() => { });
       }
-      catch (e) { espera.remove(); boton.disabled = false; boton.querySelector('.cara').textContent = ENTRAR; aviso(e.message || 'No se pudo abrir. Revisa tu internet.'); }
+      catch (e) { clearTimeout(reloj); if (espera) espera.remove(); escena.volver(); boton.disabled = false; boton.querySelector('.cara').innerHTML = ENTRAR; aviso(e.message || 'No se pudo abrir. Revisa tu internet.'); }
     });
-    llenar(p, el('div', { class: 'portada aparece' }, el('img', { src: OSITO_ESCENA, alt: NAVIDAD ? 'El osito con gorro de Navidad, una taza de chocolate y regalos' : 'El osito en el bosque' })),
-      el('h1', { class: 'aparece d1', html: 'El bosque<span>de Sprinkloud</span>' }),
-      Api.libre ? el('p', { class: 'lema aparece d2', text: 'Aprende teoría musical jugando, unos minutos cada día' }) : null,
-      el('div', { class: 'aparece d2', style: 'width:100%;display:grid;justify-items:center' }, boton),
-      Api.libre && !Api.demo && window.BOSQUE_GOOGLE_ID ? el('button', { class: 'enlace-texto aparece d3', type: 'button', text: '¿Ya guardaste tu progreso? Entra con Google', onclick: () => { S.toque(); cuenta(true); } }) : null);
+    escena = escenaEntrada(p, pedido, boton,
+      Api.libre && !Api.demo && window.BOSQUE_GOOGLE_ID ? el('button', { class: 'enlace-texto', type: 'button', text: '¿Ya guardaste tu progreso? Entra con Google', onclick: () => { S.toque(); cuenta(true); } }) : null);
     ir('entrada');
   }
 
@@ -250,7 +287,7 @@
       return b;
     };
     llenar(p, el('div', { class: 'elegir-instrumento' },
-      el('div', { class: 'portada aparece' }, el('img', { src: OSITO_ESCENA, alt: '' })),
+      retratoVivo('osito', 'elegir-osito', 'saluda'),
       el('h1', { class: 'aparece d1', text: '¿Qué instrumento tocas?' }),
       el('div', { class: 'instrumentos aparece d2' }, carta('piano', 'Piano', 'piano-madera'), carta('violin', 'Violín', 'atril-violin'))));
     ir('practica');
@@ -270,7 +307,7 @@
     llenar(p, escenario);
     ir('practica');
     llenar(escenario,
-      el('div', { class: 'retrato-encuesta' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      retratoVivo('osito', 'retrato-encuesta'),
       el('h1', { text: repetir ? '¿Listo para subir de nivel? 🎵' : 'Antes de empezar, una prueba cortita 🎵' }),
       el('p', { class: 'mano', text: repetir
         ? 'Contesta con calma. Si te va bien, subes de nivel; si no, sigues en tu lección y la puedes repetir en ' + ((estado.prueba && estado.prueba.dias) || 7) + ' días.'
@@ -313,7 +350,7 @@
         const l = estado.leccion, subio = !r.repetida || r.subio;
         const cuenta = resultado ? 'Contestaste bien ' + resultado.bien + ' de ' + resultado.total + '. ' : '';
         llenar(escenario,
-          el('div', { class: 'retrato-encuesta' }, el('img', { src: RETRATO('osito'), alt: '' })),
+          retratoVivo('osito', 'retrato-encuesta'),
           el('h1', { text: !r.repetida ? '¡Listo! 🎉' : subio ? '¡Subiste de nivel! 🎉' : '¡Buen intento! 🌱' }),
           el('p', { class: 'mano', text: cuenta + (!r.repetida ? 'Empiezas en la ' + l.nivel + ': ' + l.tema + '.'
             : subio ? 'Ahora vas en la ' + l.nivel + ': ' + l.tema + '.'
@@ -600,6 +637,11 @@
         relieve = null; relieveCarga = Promise.resolve(null); rel = null; caja.classList.remove('con-relieve', 'relieve-listo');
         if (caja.isConnected && medir()) pintar();
       };
+      /* 31-dic-2026 (la dueña: «que vayan apareciendo»): en el mapa solo están los amigos que ya ganó; el que llega saluda */
+      const suyos = (estado.juego.personajes || []).slice(), llave = 'bosque-amigos-vistos'; let vistos = null;
+      try { vistos = JSON.parse(localStorage.getItem(llave)); } catch (e) { }
+      rel.amigos(suyos, vistos ? suyos.filter(id => !vistos.includes(id)) : []);
+      try { localStorage.setItem(llave, JSON.stringify(suyos)); } catch (e) { }
       rel.camina(false); if (medir()) pintar();
       requestAnimationFrame(() => requestAnimationFrame(() => caja.classList.add('relieve-listo')));
     }
@@ -827,6 +869,28 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   /* ---------- La práctica del día ---------- */
+  /* La repisa de la práctica (31-dic-2026, la dueña: «se me hace muy sencillo, muy vacío»): una repisa con cositas en el hueco
+     más grande que deja la actividad, si caben; si no hay sitio (celular bajito, mucho texto), no sale. Cada actividad, otra. */
+  let turnoRepisa = Math.floor(Date.now() / 864e5) % 4;
+  function ponerRepisa(p, escenario) {
+    const r = el('img', { class: 'repisa-pared', src: 'assets/casita/repisa-' + 'abcd'[turnoRepisa++ % 4] + '.webp', alt: '' });
+    p.append(r);
+    let pedido = 0;
+    const medir = () => {
+      pedido = 0; if (!r.isConnected) { vigia.disconnect(); tam.disconnect(); return; }
+      const P = p.getBoundingClientRect(), cajas = [...escenario.children].filter(n => n.offsetHeight > 1 && getComputedStyle(n).visibility !== 'hidden').map(n => n.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      let mejor = [0, 0], fin = cajas.length ? cajas[0].bottom : 0;
+      cajas.slice(1).forEach(c => { if (c.top - fin > mejor[1]) mejor = [fin, c.top - fin]; fin = Math.max(fin, c.bottom); });
+      const pie = escenario.getBoundingClientRect().bottom; if (cajas.length && pie - fin > mejor[1]) mejor = [fin, pie - fin];
+      const [y, h] = mejor, W = Math.min(P.width * .88, 470, (h - 30) / (346 / 900)), alto = W * 346 / 900;
+      if (W < 210) { r.classList.remove('ver'); return; }
+      r.style.width = Math.round(W) + 'px'; r.style.top = Math.round(y - P.top + p.scrollTop + (h - alto) / 2) + 'px'; r.classList.add('ver');
+    };
+    const pedir = () => { if (!pedido) pedido = requestAnimationFrame(medir); };
+    const vigia = new MutationObserver(pedir), tam = new ResizeObserver(pedir);
+    vigia.observe(escenario, { childList: true, subtree: true }); tam.observe(escenario); r.addEventListener('load', pedir);
+  }
+
   function memoriaHoy(semana, boton) {
     try {
       const m = JSON.parse(localStorage.getItem('bosque-hoy') || 'null');
@@ -865,6 +929,7 @@
     const rayo = en ? el('span', { class: 'ficha energia', title: 'Energía de hoy', html: '<span class="rayo" aria-hidden="true">⚡</span><span class="num">' + en.queda + '</span>' }) : null;
     const reporte = el('button', { class: 'enlace-texto reportar', type: 'button', text: '💬 ¿Algo está mal en este ejercicio?', onclick: () => { S.toque(); reportar({ actividad: actual, pantalla: 'practica' }); } });
     llenar(p, el('div', { class: 'practica-arriba' }, cerrar, pasos, rayo, el('span', { class: 'ficha', html: MALVAVISCO + '<span class="num" id="ganados">+0</span>' })), escenario, reporte);
+    ponerRepisa(p, escenario);
     ir('practica');
     let cancelado = false, ganados = 0, ultimo = null, vivoA = 0, vivoI = 0, actual = null, cerrada = false;
     let cola = Promise.resolve();   // las actividades que se están guardando, en orden (12-nov-2026)
@@ -889,7 +954,8 @@
       if (!estado.juego.energia || estado.juego.energia.queda) estado.juego.energia = Object.assign({}, estado.juego.energia, { queda: 0 });
       camino(); club('energia');
     }
-    if (en) { S.acierto = (...a) => { contar(true); return acierto.apply(S, a); }; S.error = (...a) => { contar(false); return error.apply(S, a); }; }
+    S.acierto = (...a) => { if (en) contar(true); animarCompanero(true); return acierto.apply(S, a); };
+    S.error = (...a) => { if (en) contar(false); animarCompanero(false); return error.apply(S, a); };
     for (let i = mem.hechas; i < lista.length; i++) {
       if (cancelado) return;
       [...pasos.children].forEach((x, k) => { x.classList.toggle('hecho', k < i); x.classList.toggle('ahora', k === i); });
@@ -954,7 +1020,7 @@
   function fin(r, ganados, extra, antes, semana) {
     const p = $('#fin'), j = estado.juego;
     llenar(p,
-      el('div', { class: 'fogata-grande aparece', html: fogata(j.fogata) }),
+      el('div', { class: 'fin-escena aparece' }, retratoVivo('osito', 'fin-amigo', 'celebra'), el('div', { class: 'fogata-grande', html: fogata(j.fogata) }), (j.personajes || []).filter(id => id !== 'osito').slice(-1).map(id => retratoVivo(id, 'fin-amigo', 'celebra'))),
       el('h1', { class: 'aparece d1', text: extra ? '¡Practicaste más!' : '¡Terminaste tu práctica de hoy!' }),
       el('div', { class: 'ganado aparece d2', html: MALVAVISCO + '+' + ganados }),
       j.racha ? el('div', { class: 'racha-txt aparece d3', text: '🔥 ' + j.racha + (j.racha === 1 ? ' día' : ' días') + ' de racha' + (j.lena ? ' · 🪵 ' + j.lena : '') }) : null,
@@ -1045,7 +1111,7 @@
     const prueba = el('p', { class: 'prueba-play', hidden: true });
     let cerrar;
     cerrar = cajon(el('div', { class: 'premio club' },
-      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      retratoVivo('osito', 'retrato'),
       el('h2', { text: titulo }), el('p', { text: sub }),
       el('ul', { class: 'club-lista' },
         el('li', { text: conN('🌲 Las {N} lecciones, sin límite de energía') }),
@@ -1091,7 +1157,7 @@
     const [titulo, sub] = (MOTIVOS_PLAY[motivo] || ['El bosque de Sprinkloud 🌲', 'Practica unos minutos cada día.']).map(conN);
     let cerrar;
     cerrar = cajon(el('div', { class: 'premio club' },
-      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      retratoVivo('osito', 'retrato'),
       el('h2', { text: titulo }), el('p', { text: sub }),
       el('div', { class: 'acciones' },
         sinCuenta() ? puff('🔐 Guardar mi progreso', 'madera', () => { cerrar(); setTimeout(cuenta, 420); }) : null,
@@ -1112,7 +1178,7 @@
     const pedir = origen === 'vencida' ? ['🌲 Renovar mi app', null, suscribir] : origen === 'exalumno' ? ['💬 Volver al club', window.BOSQUE_CLUB.volver] : ['💬 Quiero un plan', window.BOSQUE_CLUB.planes];
     let cerrar;
     const contenido = el('div', { class: 'premio club' },
-      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      retratoVivo('osito', 'retrato'),
       el('h2', { text: titulo }), el('p', { text: sub }),
       el('p', { class: 'club-dice', html: 'Con un plan del <b>Club musical Sprinkloud</b> tienes:' }),
       el('ul', { class: 'club-lista' },
@@ -1147,7 +1213,7 @@
     let cerrar;
     const lugar = el('div', { class: 'google-boton' }, el('p', { class: 'cargando', text: 'Abriendo Google…' }));
     const contenido = el('div', { class: 'premio club' },
-      el('div', { class: 'retrato' }, el('img', { src: RETRATO('osito'), alt: '' })),
+      retratoVivo('osito', 'retrato'),
       el('h2', { text: volver ? 'Entra con tu cuenta 🔐' : 'Guarda tu progreso 🔐' }),
       el('p', { text: volver ? 'Sigue donde te quedaste, en este celular o en la computadora.' : 'Con tu cuenta de Google no pierdes tu avance y puedes seguir en otro celular o en la computadora.' }),
       lugar,
@@ -1284,7 +1350,7 @@
     S.festejo(); S.frase(amigo ? 'amigo' : 'insignia', 1200);
     let cerrar;
     const contenido = el('div', { class: 'premio' },
-      amigo ? el('div', { class: 'retrato' }, el('img', { src: RETRATO(amigo), alt: '' })) : el('div', { class: 'medalla' }, arte(x)),
+      amigo ? retratoVivo(amigo, 'retrato', 'celebra') : el('div', { class: 'medalla' }, arte(x)),
       el('h2', { text: amigo ? '¡Llegó ' + (amigo === 'ardilla' ? 'la ' : 'el ') + nombre.toLowerCase() + ' a tu bosque!' : '¡Nueva insignia!' }),
       el('p', { text: amigo ? '¡Ya está en tus calcomanías!' : nombre }),
       el('div', { class: 'acciones' },
@@ -1903,8 +1969,8 @@
     /* la leña (19-dic-2026): va al leñero de la chimenea, donde caben 12 (LENA_MAX); lleno, el botón queda gris */
     const tarjetaLena = () => {
       const jg = estado.juego, pr = estado.catalogo.lena || 50, falta = pr - jg.malvaviscos;
-      return el('div', { class: 'articulo' }, el('div', { class: 'arte arte-tronco', html: SVG_TRONCO }), el('h3', { text: 'Leña' }),
-        el('span', { class: 'mano tuya', html: SVG_TRONCO + ' ' + (jg.lena || 0) }), precio(pr),
+      return el('div', { class: 'articulo' }, el('div', { class: 'arte' }, el('img', { src: 'assets/iconos/tronco.webp', alt: '' })), el('h3', { text: 'Leña' }),
+        el('span', { class: 'mano tuya', html: '<img class="malva" src="assets/iconos/tronco.webp" alt=""> ' + (jg.lena || 0) }), precio(pr),
         puff((jg.lena || 0) >= LENA_MAX ? jg.lena + ' / ' + LENA_MAX : falta > 0 ? 'Faltan ' + falta : 'Comprar', (jg.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => {
           if ((estado.juego.lena || 0) >= LENA_MAX) { S.error(); return; }
           if (estado.juego.malvaviscos < pr) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (pr - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
@@ -2097,17 +2163,20 @@
       llenar(lenero, CHIMENEA.repisas.map((r, i) => el('span', { class: 'repisa', style: pos(r) }, ...Array.from({ length: Math.max(0, Math.min(n - i * LENA_REPISA, LENA_REPISA)) }, tronco))));
       lenero.setAttribute('role', 'img'); lenero.setAttribute('aria-label', n === 1 ? '1 leña' : n + ' leñas');
     };
-    /* el osito, junto al fuego, con su tronco */
-    const osito = el('button', { class: 'chim-osito', type: 'button', 'aria-label': 'El osito', style: pos(CHIMENEA.osito) },
-      IMAGENES.has('osito-echa-lena') ? el('img', { src: 'assets/arte/osito-echa-lena.webp', alt: '' }) : arte('amigo-osito'));
-    /* un amigo de visita, en el sillón con su taza: cada día otro de los que están */
-    const visitas = (j.personajes || []).filter(id => id !== 'osito');
-    const hoyN = Math.floor(Date.now() / 864e5);
-    const amigoId = visitas.length ? visitas[hoyN % visitas.length] : null;
-    const talla = (window.BOSQUE_AMIGOS || {})[amigoId] || .5, lugarAmigo = [CHIMENEA.amigo[0] - (amigoId === 'ardilla' ? 3.5 : 0) /* por su cola: así se le ve la taza */, CHIMENEA.amigo[1], CHIMENEA.amigo[2] * talla];
-    const amigo = amigoId ? el('button', { class: 'chim-amigo', type: 'button', 'aria-label': (estado.catalogo.personajes.find(a => a.id === amigoId) || {}).nombre || amigoId,
-      style: 'left:' + lugarAmigo[0] + '%;bottom:' + (100 - lugarAmigo[1]) + '%;height:' + lugarAmigo[2] + '%' },
-      IMAGENES.has(amigoId + '-cafe') ? el('img', { src: 'assets/arte/' + amigoId + '-cafe.webp', alt: '' }) : arte('amigo-' + amigoId)) : null;
+    /* 31-dic-2026 (la dueña: «quedará mejor con los personajes actuales»): el osito vestido y los amigos que ya ganó, con
+       movimiento (js/muneco.js), sentados a la luz del fuego. Al tocar al osito, echa un tronco. */
+    const osoVivo = vivo('osito');
+    const osito = el('button', { class: 'chim-osito' + (osoVivo ? ' vivo' : ''), type: 'button', 'aria-label': 'El osito', style: osoVivo ? 'left:33%;bottom:3%;height:43%' : pos(CHIMENEA.osito) },
+      osoVivo || (IMAGENES.has('osito-echa-lena') ? el('img', { src: 'assets/arte/osito-echa-lena.webp', alt: '' }) : arte('amigo-osito')));
+    /* los demás amigos, repartidos por la sala; cada uno con su tamaño */
+    const PUESTOS = [[84, 4, 'zorro'], [9.5, 4, 'conejo'], [50.5, 1.5, 'erizo'], [14.5, 25, 'ardilla'], [66.5, 2.5, 'raton']];   // el fuego (54 a 67 %) queda siempre a la vista
+    const amigos = (j.personajes || []).filter(id => id !== 'osito').map(id => {
+      const p = PUESTOS.find(q => q[2] === id), m = p && vivo(id); if (!m) return null;
+      const alto = 38 * ((window.BOSQUE_AMIGOS || {})[id] || .5), b = el('button', { class: 'chim-amigo vivo', type: 'button', 'aria-label': (estado.catalogo.personajes.find(a => a.id === id) || {}).nombre || id,
+        style: 'left:' + p[0] + '%;bottom:' + p[1] + '%;height:' + alto.toFixed(1) + '%;z-index:' + (p[1] > 8 ? 1 : 3) }, m);
+      b.addEventListener('click', () => { S.toque(); m.haz('saluda'); subir([p[0], 100 - p[1] - alto * .9, alto * .5], '💛', 2, 220); });
+      return b;
+    }).filter(Boolean);
     /* chispitas que suben del fuego (o corazones del amigo) */
     const subir = (de, contenido, n, cada) => {
       if (quieto()) return;
@@ -2133,6 +2202,16 @@
     /* el osito echa su tronco al fuego: se inclina hacia la chimenea y el fuego crece. Con el fuego apagado, se encoge de hombros */
     osito.addEventListener('click', () => {
       const d = osito.firstElementChild;
+      if (d.haz) {   // 31-dic-2026: el tronco vuela de su mano al fuego
+        S.toque();
+        if (fuegoDe() === 'apagada') { d.haz('animo'); return; }
+        d.haz('celebra'); if (quieto()) { avivar(); return; }
+        const t = el('span', { class: 'tronco vuela', 'aria-hidden': 'true' }, el('img', { src: 'assets/iconos/tronco.webp', alt: '' })); escena.append(t);
+        const W = escena.clientWidth, H = escena.clientHeight;
+        t.animate([{ transform: `translate(${W * .42}px, ${H * .62}px) rotate(-30deg)`, opacity: 0 }, { transform: `translate(${W * .42}px, ${H * .56}px) rotate(-20deg)`, opacity: 1, offset: .15 },
+          { transform: `translate(${W * .52}px, ${H * .5}px) rotate(120deg)`, opacity: 1, offset: .55 }, { transform: `translate(${W * .57}px, ${H * .7}px) rotate(260deg) scale(.6)`, opacity: .9 }], { duration: 760, easing: 'ease-in', fill: 'both' }).onfinish = () => { t.remove(); avivar(); };
+        return;
+      }
       if (d.getAnimations().some(a => a.playState === 'running')) return;
       S.toque();
       if (fuegoDe() === 'apagada') { if (!quieto()) d.animate(cuadros(EASE_OUT, 'rotate(0)', 'rotate(-4deg)', 'rotate(3deg)', 'rotate(0)'), { duration: 520 }); return; }
@@ -2141,19 +2220,11 @@
         { transform: 'translateX(14%) rotate(7deg)', easing: EASE_OUT, offset: .6 }, { transform: 'translateX(0) rotate(0)' }], { duration: 1000 });
       setTimeout(avivar, 520);
     });
-    if (amigo) amigo.addEventListener('click', () => {
-      const d = amigo.firstElementChild;
-      if (d.getAnimations().some(a => a.playState === 'running')) return;
-      S.toque();
-      if (!quieto()) d.animate(cuadros(EASE_OUT, 'rotate(0)', 'rotate(-5deg)', 'rotate(-5deg)', 'rotate(0)'), { duration: 900 });
-      const [x, y, h] = lugarAmigo;
-      subir([x, y - h * .75, h * .7], '💛', 2, 220);
-    });
     /* comprar leña aquí mismo (también se compra en la tienda): el tronco nuevo aparece en el leñero */
     const comprar = el('div', { class: 'chimenea-comprar' });
     const pintarBoton = () => {
       const falta = precio - estado.juego.malvaviscos;
-      llenar(comprar, puff('<span class="tronco-mini">' + SVG_TRONCO + '</span>' + MALVAVISCO + precio, (estado.juego.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => comprarLena()));
+      llenar(comprar, puff('<img class="malva" src="assets/iconos/tronco.webp" alt="">' + MALVAVISCO + precio, (estado.juego.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => comprarLena()));
     };
     const monedas = el('span', { class: 'chim-monedas' }, fichas().children[1]);
     function comprarLena() {
@@ -2171,7 +2242,8 @@
       if (nuevo && !quieto()) nuevo.animate(cuadros(EASE_OUT, 'scale(.6)', 'scale(1.15)', 'scale(1)'), { duration: 380 });
     }
     pintarFuego(); pintarLena(); pintarBoton();
-    llenar(escena, fondo, provisional, lenero, fuego, amigo, osito);
+    llenar(escena, fondo, provisional, lenero, fuego, amigos, osito, el('span', { class: 'chim-luz', 'data-estado': fuegoDe(), 'aria-hidden': 'true' }));
+    setTimeout(() => { [...amigos.map(b => b.firstElementChild), osoVivo].filter(Boolean).forEach((m, i) => setTimeout(() => m.haz('saluda'), i * 260)); }, 500);
     llenar(p,
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }),
         el('span', { class: 'ficha', title: 'Días de racha', html: fogata(j.fogata) + '<span class="num">' + j.racha + '</span>' }), el('span', { class: 'espacio' }), monedas),
@@ -2183,26 +2255,34 @@
      Pedido de la dueña (29-oct): los libros se van juntando en el estante según avanza el alumno, cada libro viene
      COMPLETO (para volver a cualquier lección si algo no entiende), cada hoja suena al pasar y de fondo suena un piano
      tranquilo, como en una biblioteca elegante. Los libros vienen del sistema con la clave del alumno (Api.libro). */
-  const LOMOS = ['moss', 'ochre', 'rose', 'sky', 'wood', 'moss-deep', 'plum'];   // el 7: los modos griegos
+  let vistaBiblioteca = 'libros';   // la pestaña abierta
   /* en el lomo, una sola palabra por libro (el nombre completo va en aria-label y al abrirlo) */
   const PALABRA_LIBRO = ['Pulso', 'Lectura', 'Ritmo', 'Acordes', 'Tonalidad', 'Expresión', 'Modos'];
   function logros() {
     const p = $('#logros'), j = estado.juego;
     const actual = estado.leccion ? estado.leccion.etapa : 1;
-    /* 16-dic-2026: los libros vuelven a estar de lomo (la dueña prefiere así), pero como libros de verdad: ver «Biblioteca» en app.css.
-       Los 7 en una sola repisa, cada uno con su grosor y su alto. */
-    const lomo = b => {
+    /* 31-dic-2026 (la dueña: «arregla ese librero horrible… se ve desorganizada, con muchas cosas que no se llegan a apreciar,
+       y los libros no siguen el estilo de cuento clásico en acuarela»): los libros de frente, con su tapa pintada
+       (assets/biblioteca, sacadas del arte de las etapas), sobre repisas de la madera de la chimenea. Y la biblioteca en tres
+       pestañas: Libros · Medallas · Amigos, para que cada cosa se vea sola y grande. */
+    const tapa = b => {
       /* b.guardar (Android gratis, 17-dic-2026): un libro de su etapa que se abre al guardar su avance con Google */
       const cerrado = !b.abierto && !b.amazon && !b.guardar;
-      const boton = el('button', { class: 'lomo lomo-' + LOMOS[b.etapa - 1] + (b.abierto ? '' : cerrado ? ' cerrado' : ' amazon') + (b.etapa === actual ? ' actual' : ''), type: 'button',
+      const boton = el('button', { class: 'tapa tapa-' + b.etapa + (b.abierto ? '' : cerrado ? ' cerrado' : ' amazon') + (b.etapa === actual ? ' actual' : ''), type: 'button',
         'aria-label': b.abierto ? 'Libro ' + b.etapa + ': ' + b.nombre : b.guardar ? 'Libro ' + b.etapa + ': ' + b.nombre + ', se abre al guardar tu progreso' : b.amazon ? 'Libro ' + b.etapa + ': ' + b.nombre + (Api.play ? ', todavía cerrado' : enAmazon() ? ', en Amazon' : ', con el plan completo') : 'Libro ' + b.etapa + ', se abre cuando llegues a la Etapa ' + b.etapa,
         onclick: () => b.abierto ? abrirLibro(b, boton) : b.guardar ? (sinCuenta() ? cuenta() : (S.toque(), aviso('📚 Guarda tu progreso para abrirlo'))) : b.amazon ? club('libro') : (S.toque(), aviso('🔒 Se abre cuando llegues a la Etapa ' + b.etapa)) },
-        el('span', { class: 'lomo-num', 'aria-hidden': 'true', text: b.abierto ? String(b.etapa) : '🔒' }),
-        el('span', { class: 'lomo-titulo', 'aria-hidden': 'true', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }),
-        el('span', { class: 'lomo-adorno', 'aria-hidden': 'true' }));
+        el('img', { src: 'assets/biblioteca/tapa' + b.etapa + '.webp', alt: '', width: '330', height: '440' }),
+        el('span', { class: 'tapa-titulo', 'aria-hidden': 'true', text: PALABRA_LIBRO[b.etapa - 1] || b.nombre }),
+        el('span', { class: 'tapa-num', 'aria-hidden': 'true', text: 'Libro ' + b.etapa }),
+        b.abierto ? null : el('img', { class: 'tapa-candado', src: 'assets/iconos/candado.webp', alt: '' }),
+        b.etapa === actual ? el('span', { class: 'tapa-cinta', 'aria-hidden': 'true' }) : null);
       return boton;
     };
-    const estante = el('div', { class: 'estante' }, el('div', { class: 'balda' }, (estado.biblioteca || []).map(lomo)));
+    const adorno = id => el('img', { class: 'repisa-adorno adorno-' + id, src: 'assets/casita/' + id + '.webp', alt: '' });
+    const libros = (estado.biblioteca || []).map(tapa);
+    const estante = el('div', { class: 'librero' },
+      el('div', { class: 'fila-libros' }, libros.slice(0, 3)), el('div', { class: 'fila-libros' }, libros.slice(3, 6)),
+      el('div', { class: 'fila-libros' }, adorno('huerto-macetas-hierbas'), libros.slice(6), adorno('farolito')));
     const numeros = el('div', { class: 'numeros' },
       el('div', { class: 'numero', html: '<b>' + j.mejor + '</b><span>mejor racha</span>' }),
       el('div', { class: 'numero', html: '<b>' + j.dias + '</b><span>días de práctica</span>' }),
@@ -2217,32 +2297,48 @@
     const totalMedallas = estado.catalogo.insignias.length, ganadas = estado.catalogo.insignias.filter(i => j.insignias.includes(i.id)).length;
     /* 26-nov-2026 (la dueña: «no quiero que se vean todas, deja solo 6 visibles y lo demás se scrolea»): un recuadro con
        6 medallas a la vista (2 filas de 3) y el resto se desliza adentro */
-    const insignias = el('div', { class: 'grupos-medallas' },
-      el('p', { class: 'mano cuenta-medallas', text: 'Tienes ' + ganadas + ' de ' + totalMedallas + ' medallas' }),
-      el('div', { class: 'medallas-scroll', tabindex: '0', role: 'region', 'aria-label': 'Medallas: desliza para ver todas' },
-        grupos.map(g => {
-          const del = estado.catalogo.insignias.filter(i => (i.grupo || 'Medallas') === g);
-          return el('section', { class: 'grupo-medallas' },
-            el('h3', null, el('span', { text: g }), el('span', { class: 'cuenta-grupo', text: del.filter(i => j.insignias.includes(i.id)).length + ' de ' + del.length })),
-            el('div', { class: 'insignias' }, del.map(medalla)));
-        })));
+    const mias = estado.catalogo.insignias.filter(i => j.insignias.includes(i.id));
+    const siguen = grupos.map(g => estado.catalogo.insignias.find(i => (i.grupo || 'Medallas') === g && !j.insignias.includes(i.id))).filter(Boolean).slice(0, 6);
+    const todas = el('div', { class: 'grupos-medallas', hidden: true }, grupos.map(g => {
+      const del = estado.catalogo.insignias.filter(i => (i.grupo || 'Medallas') === g);
+      return el('section', { class: 'grupo-medallas' },
+        el('h3', null, el('span', { text: g }), el('span', { class: 'cuenta-grupo', text: del.filter(i => j.insignias.includes(i.id)).length + ' de ' + del.length })),
+        el('div', { class: 'insignias' }, del.map(medalla)));
+    }));
+    const verTodas = puff('Ver las ' + totalMedallas + ' medallas', 'papel', () => { todas.hidden = !todas.hidden; verTodas.querySelector('.cara').textContent = todas.hidden ? 'Ver las ' + totalMedallas + ' medallas' : 'Ver menos'; });
+    const insignias = el('div', { class: 'vitrina' },
+      el('h2', { class: 'seccion-titulo', text: ganadas ? 'Las tuyas · ' + ganadas : 'Tu primera medalla te espera' }),
+      mias.length ? el('div', { class: 'insignias mias' }, mias.slice().reverse().map(medalla)) : null,
+      siguen.length ? [el('h2', { class: 'seccion-titulo', text: 'Las que siguen' }), el('div', { class: 'insignias siguen' }, siguen.map(medalla))] : null,
+      verTodas, todas);
     const amigos = el('div', { class: 'amigos' }, estado.catalogo.personajes.map(a => {
       const tiene = (j.personajes || []).includes(a.id), sig = j.amistad && j.amistad.siguiente && j.amistad.siguiente.id === a.id ? j.amistad.siguiente : null;
+      const m = tiene ? vivo(a.id) : null;
+      if (m) return el('button', { class: 'amigo con-vida', type: 'button', onclick: () => { S.toque(); m.haz('saluda'); } }, el('span', { class: 'amigo-lugar' }, el('span', { class: 'amigo-alto', style: 'height:' + Math.round(34 + 66 * ((window.BOSQUE_AMIGOS || {})[a.id] || .8)) + '%' }, m)), el('span', { text: a.nombre }));
       return el('div', { class: 'amigo' + (tiene ? '' : ' bloqueado') }, el('div', { class: 'retrato' }, el('img', { src: RETRATO(a.id), alt: '' })),
         el('span', { text: tiene ? a.nombre : sig ? 'Faltan ' + sig.faltan + (sig.faltan === 1 ? ' día' : ' días') : '🔒' }));
     }));
-    llenar(p, 
+    const cuentaMia = [miInstrumento(),
+      sinCuenta() ? el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr;margin-top:18px' }, puff('🔐 Guardar mi progreso con Google', 'madera', () => cuenta())) : null,
+      // «Borrar mi cuenta» (17-dic-2026, lo pide Google Play): quieto, al final, como en cualquier app
+      estado.borrar && TEXTOS_BORRAR[estado.borrar] ? el('button', { class: 'enlace-texto borrar-cuenta', type: 'button', text: TEXTOS_BORRAR[estado.borrar][0], onclick: () => { S.toque(); borrarCuenta(); } }) : null];
+    const paginas = {
+      libros: ['libros', 'Libros', () => [el('p', { class: 'mano pista-estante', text: estado.libre ? (estado.libre.gratis ? 'Guarda tu progreso para abrir tus libros' : Api.play ? 'Sigue practicando para abrir tus libros' : enAmazon() ? 'Los libros de la serie están en Amazon' : 'Tus libros se abren con el plan completo') : 'Toca un libro para leerlo cuando quieras' }), estante, pruebaNivel(), cuentaMia]],
+      medallas: ['saxo', 'Medallas', () => [numeros, insignias]],
+      amigos: ['huella', 'Amigos', () => [amigos]]
+    };
+    const cuerpo = el('div', { class: 'lista-scroll' });
+    const lenguetas = el('div', { class: 'lenguetas', role: 'tablist' }, Object.keys(paginas).map(k => el('button', { class: 'lengueta', type: 'button', role: 'tab', 'data-k': k, onclick: () => { S.toque(); abrir(k); } },
+      el('img', { src: 'assets/iconos/' + paginas[k][0] + '.webp', alt: '' }), el('span', { text: paginas[k][1] }))));
+    function abrir(k) {
+      vistaBiblioteca = k; [...lenguetas.children].forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === k)));
+      llenar(cuerpo, ...paginas[k][2]().flat(Infinity)); cuerpo.scrollTop = 0;
+      if (k === 'amigos') [...cuerpo.querySelectorAll('.muneco')].forEach((m, i) => setTimeout(() => m.haz('saluda'), 350 + i * 220));
+    }
+    llenar(p,
       el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Biblioteca' })),
-      el('div', { class: 'lista-scroll' },
-        el('h2', { class: 'seccion-titulo', text: 'Mis libros' }), estante,
-        el('p', { class: 'mano pista-estante', text: estado.libre ? (estado.libre.gratis ? 'Guarda tu progreso para abrir tus libros 📚' : Api.play ? 'Sigue practicando para abrir tus libros 📚' : enAmazon() ? 'Los libros de la serie están en Amazon 📚' : 'Tus libros se abren con el plan completo 📚') : 'Toca un libro para leerlo cuando quieras 📖' }),
-        pruebaNivel(),
-        miInstrumento(),
-        el('h2', { class: 'seccion-titulo', text: 'Medallas' }), numeros, insignias,
-        el('h2', { class: 'seccion-titulo', text: 'Amigos del bosque' }), amigos,
-        sinCuenta() ? el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr;margin-top:18px' }, puff('🔐 Guardar mi progreso con Google', 'madera', () => cuenta())) : null,
-        // «Borrar mi cuenta» (17-dic-2026, lo pide Google Play): quieto, al final, como en cualquier app
-        estado.borrar && TEXTOS_BORRAR[estado.borrar] ? el('button', { class: 'enlace-texto borrar-cuenta', type: 'button', text: TEXTOS_BORRAR[estado.borrar][0], onclick: () => { S.toque(); borrarCuenta(); } }) : null));
+      lenguetas, cuerpo);
+    abrir(vistaBiblioteca);
     ir('logros');
     /* 12-nov-2026: el libro de su etapa se empieza a bajar al entrar a la biblioteca, antes de tocar el lomo */
     const suyo = (estado.biblioteca || []).find(b => b.abierto && estado.leccion && b.etapa === estado.leccion.etapa);

@@ -1,0 +1,82 @@
+/* Dentro de la casita (31-dic-2026). La dueña: «en lugar del color de fondo verde, quiero tablas de madera, como si estuviéramos
+   dentro de la casita del oso en las prácticas y en las otras páginas; para páginas como el mapa del bosque sí quedaría con el
+   fondo verde difuminado… la hoja de la práctica se me hace muy sencillo, muy vacío».
+   La pared es assets/tablas.webp (herramientas/relieve/tablas.py: la veta pintada de la chimenea). Lo que se lee va sobre papel
+   crema; lo que queda suelto sobre la madera va en crema con sombra (4.5:1 o más, WCAG 1.4.3).
+   html[data-pantalla] lo pone ir() en app.js; .en-casa, también. */
+:root.en-casa {
+  --surface: #FCF4DF; --cream: #FFFBF0; --paper-deep: #F0E2C2; --line: #DDC9A0; --paper: #F5E9CD;
+  --sobre-madera: #FFF6DF; --sombra-madera: 0 1px 2px rgba(35, 17, 5, .9), 0 0 9px rgba(35, 17, 5, .6);
+  --sombra-papel: 0 0 0 1px rgba(91, 58, 32, .35), 0 3px 3px rgba(40, 20, 6, .28), 0 14px 22px -10px rgba(40, 20, 6, .6);
+  --sombra-suave: 0 0 0 1px rgba(91, 58, 32, .35), 0 3px 6px rgba(40, 20, 6, .35);
+}
+:root.en-casa body { background: #6F4A2A; } :root.en-casa .lector { background: rgba(62, 36, 16, .97) url("../assets/tablas.webp") 50% 0 / 700px 588px; background-blend-mode: multiply; }
+:root.en-casa body::before {
+  background:
+    radial-gradient(90vmax 60vmax at 50% -12%, rgba(255, 205, 120, .42), rgba(255, 190, 100, .1) 55%, transparent 75%),
+    linear-gradient(rgba(58, 31, 11, .2), rgba(58, 31, 11, .34) 60%, rgba(44, 22, 7, .56)),
+    url("../assets/tablas.webp") 50% 0 / 700px 588px;
+}
+/* en la casa no nieva */
+:root.en-casa[data-temporada="navidad"] body::after, :root.en-casa[data-temporada="navidad"] #app::after { display: none; }
+
+/* el mapa y la entrada: el mismo bosque, muy difuminado, alrededor */
+:root:is([data-pantalla="camino"], [data-pantalla="entrada"]) body::before { inset: -50px; background: linear-gradient(rgba(232, 238, 216, .34), rgba(232, 238, 216, .34)), url("../assets/tapiz/mapa-ancho-primavera.webp") 50% 50% / cover; filter: blur(26px) saturate(.9); }
+:root:is([data-pantalla="camino"], [data-pantalla="entrada"])[data-temporada="navidad"] body::before { background-image: linear-gradient(rgba(232, 238, 226, .3), rgba(232, 238, 226, .3)), url("../assets/tapiz/mapa-ancho-invierno.webp"); }
+
+/* ---------- Lo que se lee directamente sobre la madera ---------- */
+/* :not(.cajon *): los avisos y premios salen en una hoja de papel, con su letra café */
+.en-casa :is(.cabecera h1, .seccion-titulo, .pantalla.fin h1, .mano:not(.tarjeta *, .puff *), .enlace-texto, .pista-tambor, .toque-pista, .pista-estante, .insignia > span, .amigo > span:last-child, .cuenta-grupo, .grupo-medallas h3, .racha-txt, .ganado, .espera-frase, .cuenta-medallas, .escenario.encuesta h1, .escenario.encuesta h2, .escenario.encuesta p, .pedido-intervalo, .mensaje, .fin .avance-txt, .lector-barra h2, .libro-cuenta, .elegir-instrumento h1, .lh-escucho, .pedido-nota, .elegir-instrumento p, .cargando):not(.cajon *, .libro-pagina *) { color: var(--sobre-madera); text-shadow: var(--sombra-madera); }
+
+.en-casa :is(.mensaje.bien, .fin .avance-txt.bien):not(.cajon *) { color: #E3F0B4; } .en-casa .mensaje.mal:not(.cajon *) { color: #FFD3C4; }
+.en-casa .mensaje:not(:empty) { font-weight: 700; }
+.en-casa .puff.madera { --c: #6A4326; --c-borde: #3F2612; --filo: #2F1B0C; }
+.en-casa .insignia.bloqueada .medalla { filter: grayscale(.75) brightness(1.18) opacity(.62); }
+
+/* ---------- La práctica: una hoja sujeta a la pared, y una repisa donde queda sitio ---------- */
+.en-casa .pentagrama, .en-casa .suelta-tarjeta, .en-casa .toque-lugar:not(:empty), .en-casa .hoja-de-pared {
+  position: relative; border-radius: 6px;
+  background: linear-gradient(178deg, #FFFDF5, #FBF3DE); box-shadow: 0 0 0 1px rgba(91, 58, 32, .4), 0 2px 2px rgba(40, 20, 6, .25), 0 18px 22px -12px rgba(35, 17, 5, .7);
+}
+.en-casa .pentagrama::before, .en-casa .pentagrama::after, .en-casa .suelta-tarjeta::before, .en-casa .suelta-tarjeta::after, .en-casa .toque-lugar:not(:empty)::before, .en-casa .toque-lugar:not(:empty)::after {
+  content: ''; position: absolute; z-index: 2; top: -11px; width: 62px; height: 24px; pointer-events: none; opacity: .96;
+  background: repeating-linear-gradient(90deg, rgba(176, 52, 42, .5) 0 6px, transparent 6px 12px), repeating-linear-gradient(0deg, rgba(176, 52, 42, .5) 0 6px, transparent 6px 12px), #FBEFE2;
+  box-shadow: 0 1px 2px rgba(40, 20, 6, .4);
+  clip-path: polygon(0 0, 4% 12%, 0 25%, 4% 38%, 0 50%, 4% 62%, 0 75%, 4% 88%, 0 100%, 100% 100%, 96% 88%, 100% 75%, 96% 62%, 100% 50%, 96% 38%, 100% 25%, 96% 12%, 100% 0);
+}
+.en-casa .pentagrama::before, .en-casa .suelta-tarjeta::before, .en-casa .toque-lugar:not(:empty)::before { left: -13px; transform: rotate(-32deg); }
+.en-casa .pentagrama::after, .en-casa .suelta-tarjeta::after, .en-casa .toque-lugar:not(:empty)::after { right: -13px; transform: rotate(32deg); }
+.repisa-pared { position: absolute; z-index: 0; left: 50%; width: min(88%, 470px); aspect-ratio: 900 / 346; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 320ms ease; filter: drop-shadow(0 9px 6px rgba(35, 17, 5, .5)); }
+.repisa-pared.ver { opacity: 1; }
+#practica > *:not(.repisa-pared) { position: relative; z-index: 1; }
+.en-casa .paso { background: #EBD9B4; box-shadow: 0 0 0 1px rgba(91, 58, 32, .5); } .en-casa .paso.hecho { background: #DDE3BE; } .en-casa .paso.ahora { box-shadow: 0 0 0 3px #F0BE5C, 0 2px 5px rgba(35, 17, 5, .6); background: #FFFBF0; } .en-casa .paso > span { opacity: .55; } .en-casa .paso.ahora > span, .en-casa .paso.hecho > span { opacity: 1; }
+
+.en-casa .pentagrama { margin-top: 12px; max-height: 310px; background: url("../assets/casita/ramo-izq.webp") 7px calc(100% - 7px) / auto 104px no-repeat, url("../assets/casita/ramo-der.webp") calc(100% - 7px) calc(100% - 7px) / auto 104px no-repeat, linear-gradient(178deg, #FFFDF5, #FBF3DE); }
+.en-casa .pentagrama > svg, .en-casa .pentagrama > div { position: relative; z-index: 1; }
+.en-casa .suelta-tarjeta, .en-casa .toque-lugar:not(:empty) { margin-top: 10px; }
+.en-casa .toque-lugar:not(:empty) > * { border-radius: 6px; background-color: transparent; box-shadow: none; }
+@media (max-height: 700px) { .en-casa .pentagrama { background-size: auto 66px, auto 66px, auto; margin-top: 8px; } }
+.repisa-adorno.adorno-farolito { width: 60%; }
+.en-casa .vestidor-escena { overflow: visible; margin-bottom: 26px; }
+/* el vestidor: el osito, parado en su alfombra */
+.en-casa .vestidor-escena { background: url("../assets/casita/alfombra-redonda.webp") 50% calc(100% + 16px) / min(84%, 330px) 84px no-repeat, radial-gradient(closest-side, rgba(255, 226, 160, .5), transparent); }
+@media (max-height: 700px) { .en-casa .escenario > .tambor { --d: min(48vw, 26dvh); } .en-casa .fin-escena { height: 24dvh; } }
+@media (min-width: 900px) { .en-casa #vestidor > .vestidor-escena { box-shadow: none; background: url("../assets/casita/alfombra-redonda.webp") 50% calc(50% + min(43dvh - 60px, 310px)) / min(84%, 400px) 104px no-repeat, radial-gradient(closest-side, rgba(255, 226, 160, .45), transparent); } }
+/* en computadora, la pared de los costados también tiene sus repisas */
+@media (min-width: 1240px) and (min-height: 560px) {
+  :root.en-casa:is([data-pantalla="practica"], [data-pantalla="fin"], [data-pantalla="logros"], [data-pantalla="casita"]) body::after {
+    content: ''; display: block !important; position: fixed; inset: 0; z-index: 0; pointer-events: none; animation: none !important; transform: none; opacity: 1; filter: drop-shadow(0 9px 6px rgba(35, 17, 5, .5));
+    background: url("../assets/casita/repisa-a.webp") calc(25vw - 190px - 125px) 34% / 250px auto no-repeat, url("../assets/casita/repisa-d.webp") calc(25vw - 190px - 125px) 76% / 250px auto no-repeat,
+      url("../assets/casita/repisa-b.webp") calc(75vw + 190px - 125px) 26% / 250px auto no-repeat, url("../assets/casita/repisa-c.webp") calc(75vw + 190px - 125px) 68% / 250px auto no-repeat;
+  }
+}
+/* la fogata del final, con su resplandor: los leños no se pierden en la madera */
+.en-casa .fin-escena .fogata-grande { width: 128px; position: relative; }
+.en-casa .fin-escena .fogata-grande::before { content: ''; position: absolute; inset: -34% -46% -22%; background: radial-gradient(closest-side, rgba(255, 222, 150, .95), rgba(255, 190, 90, .5) 45%, transparent); }
+
+.elegir-osito { width: 300px; height: min(34dvh, 270px); display: grid; place-items: end center; padding-bottom: 14px; background: url("../assets/casita/alfombra-redonda.webp") 50% 100% / 290px 76px no-repeat; }
+.elegir-osito .muneco, .elegir-osito img { height: 100%; }
+
+/* la lectura en voz alta: su papel, igual que las otras hojas */
+.en-casa .escenario .lh-papel { border-radius: 6px; background: linear-gradient(178deg, #FFFDF5, #FBF3DE); box-shadow: 0 0 0 1px rgba(91, 58, 32, .4), 0 18px 22px -12px rgba(35, 17, 5, .7); }
+.respuestas-juego .puff .cara { hyphens: manual; padding-inline: 10px; }

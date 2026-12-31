@@ -105,6 +105,10 @@
   const NUNCA = 'svg, script, style, textarea, .dib, .libro-hoja, .hoja-papel, .lh-papel, .pentagrama';
 
   const cuerpo = (dibujo, clase) => { const s = document.createElement('span'); s.className = 'dib ' + clase; s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 40 40" focusable="false">' + dibujo + '</svg>'; return s; };
+  /* 31-dic-2026 (la dueña: «no me gustan los íconos… son planas, aburridas, parecen iconos de oficina y no de una app de
+     juego»): las figuras ya no son dibujos de línea: son acuarelas, recortes del arte de la app o pintadas igual
+     (herramientas/iconos). FIGURAS queda como molde para pintarlas y como lista de las que existen. */
+  const pintado = n => { const s = document.createElement('span'); s.className = 'dib fig'; s.setAttribute('aria-hidden', 'true'); const i = new Image(); i.alt = ''; i.draggable = false; i.src = 'assets/iconos/' + n + '.webp'; s.append(i); return s; };
   const RE = new RegExp('(' + Object.keys(DE).concat(Object.keys(DE_SIGNO)).join('|') + ')\\uFE0F?', 'gu');
 
   function cambiar(texto) {   // un nodo de texto
@@ -116,7 +120,7 @@
     let desde = 0, hubo = false;
     t.replace(RE, (todo, e, en) => {
       let dib;
-      if (DE[e]) dib = cuerpo(FIGURAS[DE[e]], 'fig');
+      if (DE[e]) dib = pintado(DE[e]);
       else if (signos) dib = cuerpo(SIGNOS[e === '▶' && t.trim().length > 2 ? 'tocar' : DE_SIGNO[e]], 'signo');
       else return todo;
       hubo = true;

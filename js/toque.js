@@ -186,7 +186,7 @@ window.Toque = (function () {
     const lista = Array.from({ length: cuantos }, (_, i) => ejercicio(o.rnd, s, cual, i, vistos)).filter(Boolean);
     if (!lista.length) return null;
     const texto = el('p', { text: 'Escucha 👂' }), cuenta = el('span', { class: 'contador' });
-    const consigna = el('div', { class: 'tarjeta consigna' }, el('span', { class: 'cara-osito' }, el('img', { src: 'assets/ilustraciones/osito-bosque.webp', alt: '' })), texto, cuenta);
+    const consigna = ((m) => el('div', { class: 'tarjeta consigna' + (m ? ' con-amigo' : '') }, m ? el('span', { class: 'companero' }, m) : el('span', { class: 'cara-osito' }, el('img', { src: 'assets/ilustraciones/osito-bosque.webp', alt: '' })), texto, cuenta))(window.Actividades.companero());
     const estilo = el('div', { class: 'toque-estilo', hidden: true });
     const lugar = el('div', { class: 'toque-lugar' });
     const pista = el('p', { class: 'toque-pista', hidden: true, text: '✋ Las notas largas: mantén presionado' });

@@ -38,9 +38,14 @@ window.Actividades = (function () {
   const uno = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
   const mezclar = (rnd, arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  /* 31-dic-2026 (la dueña: «en lugar de que solo aparezcan las imágenes, pueden aparecer los nuevos con los movimientos»):
+     quien acompaña la actividad es el osito vestido o uno de los amigos ya ganados (lo escoge app.js). Si no se puede
+     armar, queda la carita de siempre. app.js le hace celebrar o dar ánimo con cada respuesta. */
+  const companero = () => { try { return window.Companero ? window.Companero() : null; } catch (e) { return null; } };
   /* La consigna: el osito y una frase corta (sin textos largos) */
   function consigna(texto, contador) {
-    return el('div', { class: 'tarjeta consigna' }, el('span', { class: 'cara-osito' }, el('img', { src: OSITO, alt: '' })), el('p', { text: texto }), contador || null);
+    const m = companero();
+    return el('div', { class: 'tarjeta consigna' + (m ? ' con-amigo' : '') }, m ? el('span', { class: 'companero' }, m) : el('span', { class: 'cara-osito' }, el('img', { src: OSITO, alt: '' })), el('p', { text: texto }), contador || null);
   }
   /* Cada actividad empieza con un ejemplo: el osito responde una pregunta y aparece «¡Ahora tú!» */
   /* 11-nov-2026 (la dueña): el botón está desde el principio y dice «Ejemplo 👀» (apagado) mientras el osito muestra; al
@@ -1196,7 +1201,9 @@ window.Actividades = (function () {
 
     function montar(q, i, comoEjemplo) {
       const amigo = amigos[i % amigos.length], tam = (window.BOSQUE_AMIGOS || {})[amigo] || .8;
-      const cara = el('img', { class: 'suelta-amigo', src: 'assets/arte/amigo-' + amigo + '.webp', alt: '' });
+      const vivo = window.Muneco && window.Muneco.crear(amigo, { clase: 'suelta-amigo' });
+      const cara = vivo || el('img', { class: 'suelta-amigo', src: 'assets/arte/amigo-' + amigo + '.webp', alt: '' });
+      if (vivo && i === 0) setTimeout(() => vivo.haz('saluda'), 350);
       cara.style.setProperty('--alto', Math.round(124 * (.62 + .38 * tam / .87)) + 'px');   // los más chicos se ven más chicos (la ficha de tamaños)
       const it = q.it.nodo;
       it.querySelectorAll(':scope > .num, .etiqueta-ejemplo').forEach(x => x.remove());
@@ -1206,7 +1213,7 @@ window.Actividades = (function () {
       escena.replaceChildren(el('div', { class: 'suelta-quien' }, cara, el('p', { class: 'suelta-burbuja', text: tituloCorto(q.sec.titulo, q.it.campos.length) })), tarjeta, botones);
       return { cara, botones, it };
     }
-    const salta = cara => { cara.classList.remove('salta'); void cara.offsetWidth; cara.classList.add('salta'); };
+    const salta = cara => { if (cara.haz) { cara.haz('celebra'); return; } cara.classList.remove('salta'); void cara.offsetWidth; cara.classList.add('salta'); };
 
     /* una casilla: se toca la respuesta y se corrige al momento */
     function una(q, i, comoEjemplo) {
@@ -1587,5 +1594,5 @@ window.Actividades = (function () {
   }
   /* VIOLIN: las tablas del mástil, para herramientas/probar_violin.js (las compara con las del violín virtual del sitio) */
   return { plan, ICONOS, el, puff, espera, semillaDe, azarCon, cortar, _poolLectura: poolLectura, _POSTURA: PUNTOS_POSTURA,   // _poolLectura y _POSTURA: para las pruebas
-    VIOLIN: { DEDOS_AIRE, DEDOS_DO, DEDOS_TERCERA, SUAVES_PRIMERA, dedosHasta, serieDe, nombreLugar, OCTAVA_V, modoDeDedo } };
+    companero, VIOLIN: { DEDOS_AIRE, DEDOS_DO, DEDOS_TERCERA, SUAVES_PRIMERA, dedosHasta, serieDe, nombreLugar, OCTAVA_V, modoDeDedo } };
 })();
