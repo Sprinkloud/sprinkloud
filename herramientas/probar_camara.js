@@ -3,7 +3,7 @@
    y que nada espere al servidor (se prueba con un servidor que tarda 2,5 s en cada pedido).
    Con el servidor local en 8020: `node herramientas/probar_camara.js`. Usa playwright-core de Libro_Sprinkloud. */
 const path = require('path');
-const { chromium } = require(path.join(__dirname, '..', '..', 'Libro_Sprinkloud', 'node_modules', 'playwright-core'));
+const { chromium } = require(process.env.PLAYWRIGHT || path.join(__dirname, '..', '..', 'Libro_Sprinkloud', 'node_modules', 'playwright-core'));
 /* para probar la app publicada: BOSQUE=https://sprinkloud.github.io/sprinkloud/ node herramientas/probar_camara.js */
 const BASE = process.env.BOSQUE || 'http://localhost:8020/';
 const TAMANOS = [[320, 640], [390, 844], [768, 1024], [1280, 720]];
@@ -36,16 +36,17 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       const arrastra = (b, dx, dy) => { const [x, y] = centro(b); pe(b, 'pointerdown', x, y); for (let i = 1; i <= 4; i++) pe(b, 'pointermove', x + dx * i / 4, y + dy * i / 4); pe(b, 'pointerup', x + dx, y + dy); b.click(); };
       const cam = () => document.querySelector('.casa-capa').style.transform;
       const pos = id => calco(id).style.left + ' ' + calco(id).style.top;
-      const anim = id => calco(id).querySelector('.calco-arte').getAnimations().length;
+      const anim = id => calco(id).querySelector('.calco-arte').getAnimations().filter(a => !a.animationName).length;   // sin contar la respiración de los amigos
       const dinero = () => Number(document.querySelector('.pantalla.activa .cabecera .num').textContent);
-      const sale = () => { const ancho = document.documentElement.clientWidth, mal = []; document.querySelectorAll('#casita *').forEach(e => { if (e.closest('.casa-capa, .paginas-album, .bandeja-fila')) return; const q = e.getBoundingClientRect(); if (q.width && (q.right > ancho + 1 || q.left < -1)) mal.push(e.className); }); return mal; };
+      const sale = () => { const ancho = document.documentElement.clientWidth, mal = []; document.querySelectorAll('#casita *').forEach(e => { if (e.closest('.casa-capa, .casa-lejos, .bandeja-fila, .lado-lugares')) return; const q = e.getBoundingClientRect(); if (q.width && (q.right > ancho + 1 || q.left < -1)) mal.push(e.className); }); return mal; };
       const chicos = () => [...document.querySelectorAll('#casita button')].filter(b => !b.closest('.casa-capa') && !b.hidden && b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).map(b => b.getAttribute('aria-label') || b.textContent);
       const o = {};
       o.pestanas = document.querySelectorAll('#casita .cuartos').length;
       o.controles = [...document.querySelectorAll('.controles-album button')].map(b => b.getAttribute('aria-label'));
-      o.miniaturas = [...document.querySelectorAll('.pagina-album img')].map(i => i.getAttribute('src').split('/').pop());
+      document.querySelector('.cambiar-lugar').click(); await espera(400); o.lugares = [...document.querySelectorAll('.hoja-lugares .lugar strong')].map(i => i.textContent); document.querySelector('.velo').click(); await espera(450);
       // pegar: un amigo no enciende el lápiz; una cosa sí
-      const ficha = id => [...document.querySelectorAll('.calco-bandeja')].find(b => b.dataset.id === id);
+      const cajon = c => document.querySelector('.cajon-tab[data-c=' + c + ']').click();
+      const ficha = id => { cajon(id.startsWith('amigo-') ? 'amigos' : id.startsWith('trofeo-') ? 'trofeos' : 'cosas'); return [...document.querySelectorAll('.calco-bandeja')].find(b => b.dataset.id === id); };
       const lapiz = document.querySelector('.lapiz');
       ficha('amigo-osito').click(); await espera(150); o.lapizTrasAmigo = lapiz.getAttribute('aria-pressed');
       ficha('piano-madera').click(); await espera(150); o.lapizTrasCosa = lapiz.getAttribute('aria-pressed'); o.elegidaTrasCosa = (document.querySelector('.calco.elegida') || { dataset: {} }).dataset.id;
@@ -108,11 +109,12 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       o.mejora = { cobro: d1 - dinero(), pastilla: document.querySelectorAll('.pastilla.mejorar').length };
       lapiz.click(); await espera(500);
       // tienda: comprar al instante, y se ve el álbum de vuelta con lo comprado en la bandeja
-      [...document.querySelectorAll('#casita .puff')].find(b => b.textContent.includes('Tienda')).click(); await espera(300);
-      const tarjeta = n => [...document.querySelectorAll('#tienda .articulo')].find(a => a.querySelector('h3').textContent === n);
-      const d2 = dinero(); [...tarjeta('Cojines').querySelectorAll('.puff')].find(b => b.textContent.includes('Comprar')).click();
-      o.compra = { cobro: d2 - dinero(), tarjeta: tarjeta('Cojines').querySelector('.tuya') ? tarjeta('Cojines').querySelector('.tuya').textContent : 'sigue en venta' };
-      [...document.querySelectorAll('#tienda .puff')].find(b => b.textContent.includes('Ver mi casita')).click(); await espera(300);
+      cajon('cosas'); document.querySelector('.calco-bandeja.ir').click(); await espera(300); document.querySelector('[data-lugar=casa]').click();
+      const cosa = () => document.querySelector('[data-cosa=cojines]');
+      cosa().click(); await espera(400); const d2 = dinero(); document.querySelector('.ficha-cosa .boton-precio').click();
+      o.compra = { cobro: d2 - dinero(), tarjeta: cosa().textContent }; await espera(500);
+      [...document.querySelectorAll('.cajon.abierto .puff')].find(b => b.textContent.includes('Colocar')); [...document.querySelectorAll('.velo')].forEach(v => v.click()); await espera(450);
+      document.querySelector('#tienda [aria-label="Volver"]').click(); await espera(300);
       o.enBandeja = !!ficha('cojines'); o.relojSigue = !!calco('reloj-cuco') && !!calco('tetera');
       o.pedidosEnCamino = pedidos.join();
       await espera(2500 * 5 + 1500);   // llegan todas las respuestas, en orden
@@ -120,18 +122,20 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
       o.guardado = { pedidos: pedidos.join(), mejoras: g.extras.mejoras.join(), despensa: JSON.stringify(g.extras.despensa || {}), cojines: g.inventario.includes('cojines'), malvaviscos: g.malvaviscos, enPantalla: dinero() };
       // compartir lleva el pedazo que se ve (8-dic): se atrapa lo que recibe la tarjeta
       const compartirReal = window.Compartir.casa; let recibido = null; window.Compartir.casa = (...a) => { recibido = a; };
-      [...document.querySelectorAll('#casita .puff')].find(b => b.textContent.includes('Compartir')).click(); window.Compartir.casa = compartirReal;
+      document.querySelector('#casita [aria-label="Compartir"]').click(); await espera(60);
+      /* la puerta de adultos: se contesta la multiplicación */ const adulto = document.querySelector('.cajon.abierto .adulto-campo, .cajon .adulto-campo'); if (adulto) { const m = document.querySelector('.cajon').textContent.match(/(\d+)\s*[×x]\s*(\d+)/); if (m) { const campo = adulto.matches('input') ? adulto : adulto.querySelector('input'); campo.value = m[1] * m[2]; campo.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('.cajon .puff')].pop().click(); await espera(500); } } window.Compartir.casa = compartirReal;
       o.vista = recibido && recibido[6];
       o.lienzoAlto = Math.round(document.querySelector('.casa-arriba').getBoundingClientRect().height / innerHeight * 100);
       // el lago: se abre acercado y su cámara es otra
-      [...document.querySelectorAll('.pagina-album')].find(b => b.dataset.pagina === 'lago').click(); await espera(400);
+      const irA = async l => { const lado = document.querySelector('.lado-lugares'); if (lado.offsetParent) lado.querySelector('[data-pagina=' + l + ']').click(); else { document.querySelector('.cambiar-lugar').click(); await espera(350); document.querySelector('.hoja-lugares [data-pagina=' + l + ']').click(); } await espera(450); };
+      await irA('lago');
       o.lago = cam() + ' · ' + lienzo.isConnected + ' · ' + document.querySelector('.casa-arriba').style.touchAction;
-      [...document.querySelectorAll('.pagina-album')].find(b => b.dataset.pagina === 'casa').click(); await espera(400);
+      await irA('casa');
       o.casaRecuerda = cam();
       return o;
     });
-    ok(r.pestanas === 0 && r.controles.join() === 'Mover las calcomanías,Alejar,Acercar', 'sin etiquetas de cuartos: lápiz y dos lupas', r.controles);
-    ok(r.miniaturas.slice(0, 2).join() === 'casa-vacia-mini.webp,escenario-lago-mini.webp' && r.miniaturas.every(m => /-mini\.webp$/.test(m)), 'el selector de páginas usa miniaturas', r.miniaturas);
+    ok(r.pestanas === 0 && r.controles.join() === 'Mover las calcomanías,Alejar,Acercar,Compartir', 'sin etiquetas de cuartos: lápiz, dos lupas y la cámara', r.controles);
+    ok(r.lugares.join() === 'Mi casita,El lago,El picnic,El huerto', 'el nombre del lugar abre los cuatro lugares', r.lugares);
     ok(r.lapizTrasAmigo === 'false' && r.lapizTrasCosa === 'true' && r.elegidaTrasCosa === 'piano-madera', 'pegar un amigo no enciende el lápiz; pegar una cosa sí, y queda elegida', [r.lapizTrasAmigo, r.lapizTrasCosa, r.elegidaTrasCosa]);
     ok(!r.saleConHerramientas.length && !r.chicos.length, 'con las herramientas a la vista nada se sale y los botones miden 44 px o más', [r.saleConHerramientas, r.chicos]);
     ok(r.lapizApagado === 'false · elegidas 0', 'al apagar el lápiz no queda nada elegido', r.lapizApagado);
@@ -149,7 +153,7 @@ const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ 
     ok(r.hornea.cobro === 10 && r.hornea.bandeja === 'Galletas: 1' && r.hornea.animada === 1 && r.hornea.ms < 150, 'sin esperas: la estufa hornea al instante (' + r.hornea.ms + ' ms) con el servidor a 2,5 s', r.hornea);
     ok(r.da.regalos === 0 && r.da.festeja === 1 && r.da.ms < 250, 'sin esperas: el osito recibe las galletas al instante', r.da);
     ok(r.mejora.cobro === 120 && r.mejora.pastilla === 0, 'sin esperas: mejorar cobra y queda mejorado al instante', r.mejora);
-    ok(r.compra.cobro === 25 && /tuya/.test(r.compra.tarjeta) && r.enBandeja && r.relojSigue, 'sin esperas: comprar se ve al instante y la calcomanía ya está en la bandeja', [r.compra, r.enBandeja, r.relojSigue]);
+    ok(r.compra.cobro === 25 && /tuya/i.test(r.compra.tarjeta) && r.enBandeja && r.relojSigue, 'sin esperas: comprar se ve al instante y la calcomanía ya está en la bandeja', [r.compra, r.enBandeja, r.relojSigue]);
     ok(r.guardado.pedidos === 'usar,dar,mejorar,comprar' || r.guardado.pedidos === 'usar,dar,mejorar,guardarCasa,comprar' || /^usar,dar,(guardarCasa,)?mejorar,(guardarCasa,)?comprar/.test(r.guardado.pedidos), 'los pedidos salen por detrás y en orden', r.guardado.pedidos);
     ok(/tetera/.test(r.guardado.mejoras) && /reloj-cuco/.test(r.guardado.mejoras) && r.guardado.despensa === '{}' && r.guardado.cojines && r.guardado.malvaviscos === r.guardado.enPantalla, 'al llegar las respuestas, lo guardado es igual a lo que se ve', r.guardado);
     ok(/scale\(1\.4\)/.test(r.lago) && /none$/.test(r.lago) && /scale\((2|3|4)/.test(r.casaRecuerda), 'el lago se abre acercado y la casita recuerda dónde quedó su cámara', [r.lago, r.casaRecuerda]);

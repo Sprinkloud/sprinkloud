@@ -1,7 +1,9 @@
 /* Dentro de la casita (31-dic-2026). La dueña: «en lugar del color de fondo verde, quiero tablas de madera, como si estuviéramos
    dentro de la casita del oso en las prácticas y en las otras páginas; para páginas como el mapa del bosque sí quedaría con el
    fondo verde difuminado… la hoja de la práctica se me hace muy sencillo, muy vacío».
-   La pared es assets/tablas.webp (herramientas/relieve/tablas.py: la veta pintada de la chimenea). Lo que se lee va sobre papel
+   La pared es assets/tablas-suaves.webp: las tablas difuminadas y en avellana suave (la dueña, mismo día: «que difumines y busques
+   un buen color es el de la madera… cuando no hay un escenario específico»; herramientas/relieve/tablas_suaves.py). La nítida,
+   assets/tablas.webp, queda solo en el lector. Lo que se lee va sobre papel
    crema; lo que queda suelto sobre la madera va en crema con sombra (4.5:1 o más, WCAG 1.4.3).
    html[data-pantalla] lo pone ir() en app.js; .en-casa, también. */
 :root.en-casa {
@@ -10,12 +12,11 @@
   --sombra-papel: 0 0 0 1px rgba(91, 58, 32, .35), 0 3px 3px rgba(40, 20, 6, .28), 0 14px 22px -10px rgba(40, 20, 6, .6);
   --sombra-suave: 0 0 0 1px rgba(91, 58, 32, .35), 0 3px 6px rgba(40, 20, 6, .35);
 }
-:root.en-casa body { background: #6F4A2A; } :root.en-casa .lector { background: rgba(62, 36, 16, .97) url("../assets/tablas.webp") 50% 0 / 700px 588px; background-blend-mode: multiply; }
+:root.en-casa body { background: #89623C; } :root.en-casa .lector { background: rgba(62, 36, 16, .97) url("../assets/tablas.webp") 50% 0 / 700px 588px; background-blend-mode: multiply; }
 :root.en-casa body::before {
   background:
-    radial-gradient(90vmax 60vmax at 50% -12%, rgba(255, 205, 120, .42), rgba(255, 190, 100, .1) 55%, transparent 75%),
-    linear-gradient(rgba(58, 31, 11, .2), rgba(58, 31, 11, .34) 60%, rgba(44, 22, 7, .56)),
-    url("../assets/tablas.webp") 50% 0 / 700px 588px;
+    linear-gradient(transparent 55%, rgba(74, 47, 27, .28)),
+    url("../assets/tablas-suaves.webp") 50% 0 / 700px 588px;
 }
 /* en la casa no nieva */
 :root.en-casa[data-temporada="navidad"] body::after, :root.en-casa[data-temporada="navidad"] #app::after { display: none; }
@@ -64,7 +65,7 @@
 @media (min-width: 900px) { .en-casa #vestidor > .vestidor-escena { box-shadow: none; background: url("../assets/casita/alfombra-redonda.webp") 50% calc(50% + min(43dvh - 60px, 310px)) / min(84%, 400px) 104px no-repeat, radial-gradient(closest-side, rgba(255, 226, 160, .45), transparent); } }
 /* en computadora, la pared de los costados también tiene sus repisas */
 @media (min-width: 1240px) and (min-height: 560px) {
-  :root.en-casa:is([data-pantalla="practica"], [data-pantalla="fin"], [data-pantalla="logros"], [data-pantalla="casita"]) body::after {
+  :root.en-casa:is([data-pantalla="practica"], [data-pantalla="fin"], [data-pantalla="logros"]) body::after {
     content: ''; display: block !important; position: fixed; inset: 0; z-index: 0; pointer-events: none; animation: none !important; transform: none; opacity: 1; filter: drop-shadow(0 9px 6px rgba(35, 17, 5, .5));
     background: url("../assets/casita/repisa-a.webp") calc(25vw - 190px - 125px) 34% / 250px auto no-repeat, url("../assets/casita/repisa-d.webp") calc(25vw - 190px - 125px) 76% / 250px auto no-repeat,
       url("../assets/casita/repisa-b.webp") calc(75vw + 190px - 125px) 26% / 250px auto no-repeat, url("../assets/casita/repisa-c.webp") calc(75vw + 190px - 125px) 68% / 250px auto no-repeat;

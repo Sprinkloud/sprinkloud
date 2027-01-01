@@ -176,7 +176,7 @@ window.Compartir = (function () {
         if (cx + s < 0 || cx - s > W || cy + s < 0 || cy - s > H) continue;
         g.save(); g.translate(cx, cy); if (k.f) g.scale(-1, 1);
         g.shadowColor = 'rgba(58, 40, 20, .35)'; g.shadowBlur = s * .05; g.shadowOffsetY = s * .03;
-        const im = IMAGENES.has(id) ? await cargar('assets/arte/' + id + '.webp') : null;
+        const dib = id.replace(/^trofeo-/, ''), im = IMAGENES.has(dib) ? await cargar('assets/arte/' + dib + '.webp') : null;   // los trofeos colocados (31-dic-2026)
         if (im) g.drawImage(im, -s / 2, -s / 2, s, s);
         else { g.font = (s * .8) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EMOJI[id] || '✨', 0, 0); }
         g.restore();

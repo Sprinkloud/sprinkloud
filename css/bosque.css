@@ -74,19 +74,26 @@
 
 /* ---------- La chimenea, a pantalla llena ---------- */
 #chimenea { isolation: isolate; }
-.chimenea-comprar { margin: 8px 0 auto; }
-#chimenea::before { content: ''; position: fixed; inset: -40px; z-index: -1; background: #4A2F1C url("../assets/ilustraciones/chimenea.webp") 50% 30% / cover; filter: blur(26px) brightness(.62) saturate(1.1); }
-.chimenea-escena { width: min(100vw, 720px, calc((100dvh - 158px) * .743)); max-width: none; margin-inline: calc(50% - min(50vw, 360px, (100dvh - 158px) * .3715)); align-self: center; margin-block: auto 0; border-radius: 0; box-shadow: none; background: none;
-  -webkit-mask: linear-gradient(transparent, #000 7%, #000 94%, transparent); mask: linear-gradient(transparent, #000 7%, #000 94%, transparent); }
+#chimenea::before { content: ''; position: fixed; inset: -40px; z-index: -1; background: #4A2F1C url("../assets/ilustraciones/chimenea-alta.webp") 50% 30% / cover; filter: blur(26px) brightness(.62) saturate(1.1); }
+/* la escena mide lo que su dibujo original (832 × 1120: con esas medidas van el fuego, la leña y los personajes); el fondo
+   sigue 20 % más arriba y 20 % más abajo, y llena la pantalla */
+#chimenea { position: fixed; inset: 0; margin: 0; max-width: none; overflow: hidden; }
+.chimenea-escena { --w: max(118vw, 53.4dvh); position: absolute; z-index: 0; width: var(--w); max-width: none; margin: 0; overflow: visible; left: calc(50vw - .55 * var(--w)); bottom: max(92px, min(14dvh, 128px)); border-radius: 0; box-shadow: none; background: none; }
+.chimenea-escena .chimenea-fondo { inset: auto; left: 0; top: -20%; height: 140%; }
+#chimenea > .cabecera { position: relative; z-index: 5; } #chimenea > .chimenea-comprar { position: absolute; z-index: 5; left: 0; right: 0; bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); margin: 0; }
 .chim-osito.vivo, .chim-amigo.vivo { width: auto; }
 .chim-osito.vivo .muneco, .chim-amigo.vivo .muneco { height: 100%; filter: drop-shadow(0 5px 4px rgba(50, 24, 8, .38)) sepia(.12) saturate(1.08); }
 .chim-osito.vivo { z-index: 2; }
-.chim-luz { position: absolute; inset: 0; z-index: 4; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(60% 46% at 60% 72%, rgba(255, 190, 90, .85), rgba(255, 150, 60, .3) 55%, transparent); animation: chim-brillo 3.2s ease-in-out infinite; }
+.chim-luz { position: absolute; inset: -18% -40%; z-index: 4; pointer-events: none; mix-blend-mode: soft-light; background: radial-gradient(34% 34% at 56% 70%, rgba(255, 190, 90, .85), rgba(255, 150, 60, .3) 55%, transparent); animation: chim-brillo 3.2s ease-in-out infinite; }
 .chim-luz[data-estado="brasas"] { opacity: .4; animation: none; } .chim-luz[data-estado="apagada"] { display: none; }
 .tronco.vuela { position: absolute; left: 0; top: 0; width: 13%; margin: 0; z-index: 5; }
 @media (prefers-reduced-motion: reduce) { .chim-luz { animation: none; } }
 
-@media (min-width: 700px) { .chimenea-escena { -webkit-mask: linear-gradient(transparent, #000 7%, #000 94%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(transparent, #000 7%, #000 94%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
+/* más ancho que alto: la habitación sigue a los lados (chimenea-ancha.webp: 40 % más a la izquierda y a la derecha) */
+@media (min-aspect-ratio: 9/10) {
+  .chimenea-escena { --w: max(58dvh, 56vw); left: calc(50vw - .5 * var(--w)); bottom: max(64px, 10dvh); }
+  .chimenea-escena::before { content: ''; position: absolute; z-index: -1; left: -40%; width: 180%; top: -20%; height: 140%; background: url("../assets/ilustraciones/chimenea-ancha.webp") 0 0 / 100% 100%; }
+}
 
 /* ---------- Biblioteca ---------- */
 .lenguetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 2px 2px 0; border-bottom: 3px solid #A67C50; }

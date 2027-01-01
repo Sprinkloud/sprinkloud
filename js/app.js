@@ -58,7 +58,7 @@
     amigos: '🐾', preparados5: '🧑‍🍳', regalo1: '🎀', regalos10: '💝',
     madrugador: '🌅', lunes: '📅', finde: '🎉', extra: '➕', volvio: '🤗',
     tnavidad: '🎄', tanionuevo: '🎆', tsanvalentin: '💖', tnino: '🎈', tmadre: '🌷', tpadre: '💙', tmusica: '🎵' };
-  function arte(id) { return IMAGENES.has(id) ? el('img', { src: 'assets/arte/' + id + '.webp', alt: '' }) : document.createTextNode(EMOJI[id] || '✨'); }
+  function arte(id) { id = String(id).replace(/^trofeo-/, ''); return IMAGENES.has(id) ? el('img', { src: 'assets/arte/' + id + '.webp', alt: '' }) : document.createTextNode(EMOJI[id] || '✨'); }
   /* La casita es una casa de muñecas vista desde arriba (assets/ilustraciones/casa-vacia.webp, cuadrada).
      Cada lugar: [x, y, tamaño] en % de la imagen. Al elegir un cuarto, la cámara se acerca (CUARTOS: centro y zoom). */
   const LUGARES = { 'sala-pared': 'Pared de la sala', 'sala-sillon': 'Sillón', 'sala-alfombra': 'Alfombra', 'sala-musica': 'Rincón de música', 'sala-mesa': 'Comedor',
@@ -1322,7 +1322,7 @@
     document.body.append(velo, c);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       velo.classList.add('abierto'); c.classList.add('abierto');
-      (c.querySelector('button') || c).focus({ preventScroll: true });
+      (c.querySelector('.ficha-cosa, .hoja-lugares') ? c : c.querySelector('button') || c).focus({ preventScroll: true });   // en una ficha, el foco va a la hoja: no marca el dibujo
     }));
     return cerrar;
   }
@@ -1376,7 +1376,27 @@
   /* el dibujito del sello de una mejora: lo que prepara (si da un regalo) o lo que hace */
   const icoMejora = m => (m.regalo && EMOJI['regalo-' + m.regalo]) || ACCION_ICO[m.accion] || '⭐';
   const itemDe = id => estado.catalogo.tienda.find(t => t.id === id);
+  /* ---------- Los trofeos también se colocan (31-dic-2026) ----------
+     La dueña: «hay imágenes de los trofeos que también se pueden colocar en la casita, en los mapas, en lugar de que solo se
+     queden como trofeos». Un trofeo colocado se llama «trofeo-<insignia>». El servidor todavía no los conoce (rechazaría TODO
+     el guardado de la casita), así que por ahora su lugar se recuerda en este celular (localStorage) y nunca se le manda. */
+  const esTrofeo = id => id.startsWith('trofeo-');
+  const llaveTrofeos = () => 'bosque-trofeos-' + (estado.alumno || '') + '-' + (estado.instrumento || '');
+  function trofeosPuestos() {
+    let t = {}; try { t = JSON.parse(localStorage.getItem(llaveTrofeos())) || {}; } catch (e) { }
+    const mios = new Set(estado.juego.insignias), inv = estado.juego.inventario;
+    return Object.fromEntries(Object.entries(t).filter(([id, c]) => esTrofeo(id) && mios.has(id.slice(7)) && c && (!c.e || inv.includes('mapa-' + c.e))));
+  }
+  const dondeEsta = id => { const c = esTrofeo(id) ? trofeosPuestos()[id] : (estado.juego.casa || {})[id]; return c ? c.e || 'casa' : null; };
+  /* el tamaño de cada trofeo en la casita (en % de la página) y lo que hace al tocarlo; los demás miden 8 y brillan */
+  const TROFEO_TAM = { dias20: 11, tnavidad: 14, dias30: 24, dias50: 17, racha14: 13, racha3: 10, racha21: 8, aciertos500: 8, aciertos2500: 16, guia: 9, casa5: 14, casa20: 14, volvio: 13, tmusica: 11 };
+  const TROFEO_HACE = { racha21: 'luz', racha3: 'hornear', racha14: 'hornear', racha50: 'volar', tnino: 'volar', dias5: 'viento', dias20: 'viento', dias30: 'viento', tmadre: 'viento', racha30: 'mecer', racha100: 'campana',
+    aciertos50: 'melodia', aciertos1000: 'melodia', aciertos2500: 'cancion', aciertos5000: 'melodia', aciertos10000: 'melodia', tmusica: 'melodia', madrugador: 'servir', preparados5: 'hornear', dias50: 'dormir' };
   const mejorada = id => (estado.juego.mejoras || []).includes(id);
+  /* el fondo suave de cada lugar y su versión borrosa (herramientas/relieve/suaves.py) */
+  const escenaDe = id => 'assets/ilustraciones/' + (id === 'casa' ? 'casa-bosque' : 'escenario-' + id) + '.webp';
+  const anchaDe = id => escenaDe(id).replace('.webp', '-ancho.webp');   // el mismo dibujo con más paisaje alrededor (herramientas/relieve/escenas.py)
+  const SOBRA = id => id === 'casa' ? { x: .6, y: .8 } : { x: .6, y: .35 };   // cuánto paisaje de más trae a cada lado, en partes de la página
   const paginas = () => [{ id: 'casa', nombre: 'Mi casita', img: 'assets/ilustraciones/casa-vacia.webp', mini: 'assets/ilustraciones/casa-vacia-mini.webp', tengo: true }]
     .concat(estado.catalogo.tienda.filter(t => t.tipo === 'mapa').map(t => ({ id: t.mapa, nombre: t.nombre, img: 'assets/ilustraciones/escenario-' + t.mapa + '.webp',
       mini: 'assets/ilustraciones/escenario-' + t.mapa + '-mini.webp', item: t, tengo: estado.juego.inventario.includes(t.id) })));
@@ -1388,6 +1408,7 @@
   function tamBase(id, pagina) {
     const enMapa = !!pagina && pagina !== 'casa';
     if (id.startsWith('amigo-')) return AMIGO_ANCHO[enMapa ? 'mapa' : 'casa'] * ((window.BOSQUE_AMIGOS || {})[id.slice(6)] || .7);
+    if (esTrofeo(id)) return (TROFEO_TAM[id.slice(7)] || 8) * (enMapa ? 1.4 : 1);
     const t = itemDe(id) || {};
     if (t.tam) return enMapa ? t.tam : t.tam * .7;
     return (POS[t.lugar] || [0, 0, 9])[2] * 1.35 * (enMapa ? 1.25 : 1);
@@ -1442,7 +1463,10 @@
     burbujas: () => [cuadros(EASE_OUT, 'scale(1)', 'scale(1.06, .95)', 'scale(1)'), { duration: 500, iterations: 2 }, '50% 100%', ['🫧', '🫧', '🫧', '🫧'], 280],
     picotear: () => [cuadros(EASE_OUT, 'rotate(0)', 'rotate(7deg)', 'rotate(0)', 'rotate(7deg)', 'rotate(0)', 'rotate(7deg)', 'rotate(0)'), { duration: 1200 }, '50% 100%', ['♪'], 0],
     regar: () => [[{ transform: 'rotate(0)', easing: EASE_OUT, offset: 0 }, { transform: 'rotate(-18deg)', easing: EASE_OUT, offset: .25 }, { transform: 'rotate(-18deg)', easing: EASE_OUT, offset: .75 }, { transform: 'rotate(0)', offset: 1 }], { duration: 1600 }, '50% 100%', ['💧', '💧', '💧'], 260],
-    balde: () => [cuadros(EASE_IN_OUT, 'translateY(0)', 'translateY(-3%)', 'translateY(0)', 'translateY(-3%)', 'translateY(0)'), { duration: 1400 }, '50% 100%', ['💧', '💧'], 500]
+    balde: () => [cuadros(EASE_IN_OUT, 'translateY(0)', 'translateY(-3%)', 'translateY(0)', 'translateY(-3%)', 'translateY(0)'), { duration: 1400 }, '50% 100%', ['💧', '💧'], 500],
+    /* 31-dic-2026: todo responde al tocarlo. Lo que no está mejorado hace un gestito; un trofeo brilla */
+    gesto: () => [cuadros(EASE_OUT, 'scale(1, 1)', 'scale(1.05, .94)', 'scale(.985, 1.03)', 'scale(1, 1)'), { duration: 420 }, '50% 100%', [], 0],
+    brillar: () => [cuadros(EASE_OUT, 'scale(1)', 'scale(1.09) rotate(-2deg)', 'scale(.99) rotate(1deg)', 'scale(1)'), { duration: 700 }, '50% 100%', ['✨', '✨'], 180]
   };
   /* una chispita (una nota, una gota, un corazón, o el dibujo de un regalo) que sale de arriba de la calcomanía y sube */
   function chispa(capa, b, contenido, espera, lado) {
@@ -1462,9 +1486,10 @@
        lugar (la canoa a mitad de viaje). Termina lo suyo y recién entonces puede actuar otra vez */
     if (dibujo.getAnimations().some(a => a.id === 'accion' && a.playState === 'running')) return false;
     S.callar();
-    dibujo.getAnimations().forEach(a => a.cancel());   // un saludo a medias sí se corta
-    const dur = S.juguete(accion);
-    S.frase('juguete:' + accion, (dur || 1.6) * 1000 + 150);
+    dibujo.getAnimations().forEach(a => { if (!a.animationName) a.cancel(); });   // un saludo a medias sí se corta (la respiración de los amigos, no)
+    const callado = accion === 'gesto' || accion === 'brillar';
+    const dur = callado ? 0 : S.juguete(accion);
+    if (callado) S.toque(); else S.frase('juguete:' + accion, (dur || 1.6) * 1000 + 150);
     if (dur > 1.5 && S.pref.musica && S.musica && S.musica.silenciar) S.musica.silenciar(dur * 1000);   // la canción de la casita se calla mientras suena
     const [marcos, op, origen, chispitas, cada] = m(dur || 1.6);
     dibujo.style.transformOrigin = origen;
@@ -1480,7 +1505,7 @@
      guardar el álbum se ven AL INSTANTE: la app aplica el cambio con las mismas reglas del servidor y lo manda por
      detrás, en orden. Cuando llega la última respuesta, el estado del servidor reemplaza al de la app. Si el servidor
      rechaza algo, se avisa, se vuelve a pedir el estado y se repinta la pantalla. */
-  let colaJuego = Promise.resolve(), pendientes = 0, filtroTienda = null;
+  let colaJuego = Promise.resolve(), pendientes = 0, filtroTienda = null, volverTienda = null;
   function porDetras(cambio, pedido, alLlegar) {
     cambio(estado.juego);
     pendientes++;
@@ -1493,7 +1518,7 @@
       aviso(e.message);
       try { estado = await Api.cargar(); } catch (x) { return; }
       const activa = document.querySelector('.pantalla.activa');
-      if (activa && activa.id === 'casita') casita(); else if (activa && activa.id === 'tienda') tienda(filtroTienda);
+      if (activa && activa.id === 'casita') casita(); else if (activa && activa.id === 'tienda') tienda(filtroTienda, volverTienda);
     });
   }
   /* los dibujos del álbum se bajan apenas entra, mientras mira el camino: al abrir la casita o un mapa ya están */
@@ -1537,16 +1562,27 @@
      - JUGAR (como se abre): tocar una cosa la hace actuar, sin elegirla. Las cosas no se mueven; arrastrar desliza la
        cámara. Los amigos sí se mueven siempre, y reciben regalos.
      - LÁPIZ ✏️: las calcomanías se eligen, se arrastran, se agrandan, se voltean y vuelven a la bandeja. */
-  function casita() {
+  let cajonVisto = 'cosas';   // el cajón abierto: cosas, trofeos, amigos o regalos
+  /* 31-dic-2026, la propuesta que aprobó la dueña («primero el lugar»): arriba, el nombre del lugar abre los cuatro lugares;
+     abajo, cuatro cajones (Cosas, Trofeos, Amigos, Regalos); todo lo pegado responde al tocarlo. `colocar`: una cosa o un
+     trofeo que se pega al entrar (viene de la tienda o de la vitrina). */
+  function casita(colocar) {
     const p = $('#casita');
-    let casa = JSON.parse(JSON.stringify(estado.juego.casa || {})), elegida = null, guardar = null, arrastrada = false;
+    let casa = JSON.parse(JSON.stringify(Object.assign({}, estado.juego.casa || {}, trofeosPuestos()))), elegida = null, guardar = null, arrastrada = false;
     let editando = false, regaloArmado = null, amigoActivo = null;
     const pags = paginas();
     if (!pags.some(x => x.id === paginaVista && x.tengo)) paginaVista = 'casa';
     const enPagina = id => (casa[id].e || 'casa') === paginaVista;
     const esAmigo = id => id.startsWith('amigo-');
-    const fondo = el('img', { src: pags.find(x => x.id === paginaVista).img, alt: '', draggable: 'false' });
-    const capa = el('div', { class: 'casa-capa' }, fondo);
+    /* 31-dic-2026 (la dueña: «que en lugar de que cada escena se vea algo aparte o montado se quedara en toda la pantalla
+       como el mapa del bosque»; y después: «los escenarios están perfectos… pero no los difumines»): la escena llena la
+       pantalla, nítida y a todo color. Se sale del lienzo por debajo de la cabecera y de los cajones: debajo de la página va
+       el mismo dibujo con más paisaje (-ancho), y zMin() no deja alejarse más de lo que ese paisaje alcanza a cubrir. */
+    const fondo = el('img', { src: escenaDe(paginaVista), alt: '', draggable: 'false' });
+    const ancha = el('img', { class: 'casa-ancha', alt: '', draggable: 'false', 'aria-hidden': 'true' });
+    const ponerAncha = id => { const e = SOBRA(id); ancha.src = anchaDe(id); ancha.style.cssText = 'left:' + -e.x * 100 + '%;top:' + -e.y * 100 + '%;width:' + (1 + 2 * e.x) * 100 + '%;height:' + (1 + 2 * e.y) * 100 + '%'; };
+    ponerAncha(paginaVista);
+    const capa = el('div', { class: 'casa-capa' }, ancha, fondo);
     const lienzo = el('div', { class: 'casa casa-arriba' }, capa);
     const bandeja = el('div', { class: 'bandeja' });
     const extras = el('span', { class: 'extras-calco' });
@@ -1557,7 +1593,7 @@
       boton('⇆', 'Voltear', () => cambiar(c => { c.f = !c.f; })),
       boton('▲', 'Poner encima', () => cambiar(c => { c.z = maxZ() + 1; })),
       boton('▼', 'Poner debajo', () => cambiar(c => { Object.values(casa).forEach(o => { o.z++; }); c.z = 0; })),
-      boton('↩', 'Guardar en la bandeja', () => { delete casa[elegida]; elegir(null); pintar(); guardarPronto(); }));
+      boton('↩', 'Guardar en su cajón', () => { cajonVisto = esTrofeo(elegida) ? 'trofeos' : esAmigo(elegida) ? 'amigos' : 'cosas'; delete casa[elegida]; elegir(null); pintar(); guardarPronto(); }));
     function boton(ico, nombre, fn, clase) { return el('button', { class: 'btn-icono' + (clase ? ' ' + clase : ''), type: 'button', 'aria-label': nombre, title: nombre, html: ico, onclick: () => { S.toque(); fn(); } }); }
     function pastilla(clase, nombre, dibujo, numero, fn) {
       return el('button', { class: 'pastilla ' + clase, type: 'button', 'aria-label': nombre, title: nombre, onclick: () => { S.toque(); fn(); } },
@@ -1579,7 +1615,7 @@
       extras.hidden = !extras.children.length;
     }
     function editar(si) {
-      editando = si; lienzo.classList.toggle('editando', si); lapiz.setAttribute('aria-pressed', String(si));
+      editando = si; lienzo.classList.toggle('editando', si); lapiz.setAttribute('aria-pressed', String(si)); lapiz.classList.toggle('listo', si); lapiz.textContent = si ? '✓ Listo' : '✏️';
       if (!si) elegir(null);
     }
 
@@ -1588,18 +1624,24 @@
     /* la primera vez, cada página se abre ya acercada (la dueña, 8-dic: «la pantalla primera tiene que verse con los
        mapas en zoom»); se aleja con la lupa o con dos dedos. La casita, un poco menos: su dibujo trae margen de bosque
        y de cerca se ven sus cuartos */
-    const inicial = id => id === 'casa' ? (H > W ? { z: 1.3, tx: -1.3, ty: -2.6 } : { z: 1.15, tx: 0, ty: -2 }) : { z: 1.4, tx: 0, ty: 0 };
+    const inicial = id => id === 'casa' ? (H > W ? { z: 1.3, tx: -1.3, ty: -2.6 } : { z: 1.2, tx: 0, ty: -2 }) : { z: 1.4, tx: 0, ty: 0 };
     /* 8-dic: el lienzo llena todo el alto libre de la pantalla y la página (cuadrada) lo cubre entera, con su lado = el
        lado más largo del lienzo: se ve de cerca y el dedo desliza para recorrerla. z = 1 es «cubre el lienzo»; alejando
        del todo (zMin) se ve la página completa. tx y ty van en % de la página */
-    let W = 1, H = 1, lado = 1;
+    let W = 1, H = 1, lado = 1, libre = [0, 0, 0, 0];   // libre: cuánta pantalla queda fuera del lienzo (izquierda, derecha, arriba, abajo)
     function medir() {
       const w = lienzo.clientWidth, h = lienzo.clientHeight;
       if (!w || !h || (w === W && h === H)) return;
       W = w; H = h; lado = Math.max(W, H);
+      const a = p.getBoundingClientRect(), b = lienzo.getBoundingClientRect();
+      libre = [b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom].map(v => Math.max(0, v) + 2);
       Object.assign(capa.style, { width: lado + 'px', height: lado + 'px', left: (W - lado) / 2 + 'px', top: (H - lado) / 2 + 'px' });
     }
-    const zMin = () => Math.min(W, H) / lado;
+    /* lo más lejos: la página entera, o lo que haga falta para que el paisaje de alrededor siga cubriendo la pantalla */
+    const zMin = () => {
+      const e = SOBRA(paginaVista), pide = (fuera, largo, sobra) => { const c = (fuera + largo / 2) / (.5 + sobra); return c < largo ? c : Math.max(largo, fuera / sobra); };
+      return Math.max(Math.min(W, H), pide(libre[0], W, e.x), pide(libre[1], W, e.x), pide(libre[2], H, e.y), pide(libre[3], H, e.y)) / lado;
+    };
     /* hasta dónde se corre sin que el dibujo deje un hueco en el lienzo (si de un lado ya entra entera, queda al centro) */
     const topes = () => ({ x: Math.max(0, (cam.z - W / lado) * 50), y: Math.max(0, (cam.z - H / lado) * 50) });
     /* pasado el borde, la página cede cada vez menos (como una goma) en vez de chocar contra una pared; al soltar vuelve */
@@ -1720,8 +1762,8 @@
     function pintar() {
       capa.querySelectorAll('.calco').forEach(b => b.remove());
       Object.keys(casa).filter(enPagina).sort((a, b) => casa[a].z - casa[b].z).forEach(id => {
-        const viva = !esAmigo(id) && (itemDe(id) || {}).mejora;
-        const b = el('button', { class: 'calco' + (id === elegida ? ' elegida' : '') + (esAmigo(id) ? ' es-amigo' : '') + (viva ? ' viva' : '') + (luces.has(id) && mejorada(id) ? ' encendida' : ''),
+        const viva = !esAmigo(id);
+        const b = el('button', { class: 'calco' + (id === elegida ? ' elegida' : '') + (esAmigo(id) ? ' es-amigo' : '') + (viva ? ' viva' : '') + (luces.has(id) && (esTrofeo(id) || mejorada(id)) ? ' encendida' : ''),
           type: 'button', 'data-id': id, style: estilo(id), 'aria-label': nombreItem(id) }, el('span', { class: 'calco-arte' }, arte(id)));
         arrastrable(b, id);
         conTeclado(b, id);
@@ -1729,18 +1771,31 @@
       });
       pintarBandeja();
     }
-    /* la bandeja sola (los regalos y lo que falta pegar): se repinta sin tocar las calcomanías, que pueden estar moviéndose */
+    /* los cajones solos: se repintan sin tocar las calcomanías, que pueden estar moviéndose. En «Cosas», primero lo de este lugar */
+    const lugarDe = id => (itemDe(id) || {}).mapa || 'casa';
+    function abrirCajon(c) { if (cajonVisto === c) return; cajonVisto = c; pintarBandeja(); }
     function pintarBandeja() {
       const jg = estado.juego;
-      const libres = jg.inventario.filter(id => !id.startsWith('mapa-') && !casa[id]).concat((jg.personajes || []).map(a => 'amigo-' + a).filter(id => !casa[id]));
+      const cosas = jg.inventario.filter(id => !id.startsWith('mapa-') && !casa[id] && itemDe(id)).reverse().sort((a, b) => (lugarDe(b) === paginaVista) - (lugarDe(a) === paginaVista));
+      const trofeos = jg.insignias.map(id => 'trofeo-' + id).filter(id => !casa[id] && IMAGENES.has(id.slice(7))).reverse();
+      const amigos = (jg.personajes || []).map(a => 'amigo-' + a).filter(id => !casa[id]);
       const regalos = Object.keys(jg.despensa || {}).filter(r => jg.despensa[r] > 0);
       if (!regalos.includes(regaloArmado)) regaloArmado = null;
-      llenar(bandeja, libres.length || regalos.length
-        ? el('div', { class: 'bandeja-fila' },
-          regalos.map(r => el('button', { class: 'calco-bandeja regalo' + (r === regaloArmado ? ' armado' : ''), type: 'button', 'data-regalo': r, 'aria-pressed': String(r === regaloArmado), 'aria-label': NOMBRE_REGALO[r] + ': ' + jg.despensa[r], onclick: () => ofrecer(r) },
-            el('span', { class: 'arte-mini' }, arte('regalo-' + r)), el('span', { class: 'cuenta', text: String(jg.despensa[r]) }))),
-          libres.map(id => el('button', { class: 'calco-bandeja', type: 'button', 'data-id': id, 'aria-label': 'Pegar ' + nombreItem(id), onclick: () => pegar(id) }, el('span', { class: 'arte-mini' }, arte(id)))))
-        : el('p', { class: 'mano', text: '¡Pegaste todas tus calcomanías! 🧸' }));
+      const ficha = id => el('button', { class: 'calco-bandeja', type: 'button', 'data-id': id, 'aria-label': 'Colocar ' + nombreItem(id), onclick: () => pegar(id) }, el('span', { class: 'arte-mini' }, arte(id)));
+      const ir = (icono, texto, fn) => el('button', { class: 'calco-bandeja ir', type: 'button', onclick: () => { S.toque(); fn(); } }, el('img', { src: 'assets/iconos/' + icono + '.webp', alt: '' }), el('span', { text: texto }));
+      const nada = t => el('p', { class: 'mano cajon-vacio', text: t });
+      const CAJONES = {
+        cosas: ['Cosas', cosas.length, () => [ir('tienda', 'Tienda', () => tienda(paginaVista, 'casita'))].concat(cosas.map(ficha))],
+        trofeos: ['Trofeos', trofeos.length, () => [ir('saxo', 'Vitrina', () => { vistaBiblioteca = 'medallas'; logros(); })].concat(trofeos.map(ficha), trofeos.length || jg.insignias.length ? [] : [nada('Practica y gana tu primer trofeo')])],
+        amigos: ['Amigos', amigos.length, () => amigos.length ? amigos.map(ficha) : [nada('Todos ya están en su lugar')]],
+        regalos: ['Regalos', regalos.reduce((n, r) => n + jg.despensa[r], 0), () => regalos.length ? regalos.map(r => el('button', { class: 'calco-bandeja regalo' + (r === regaloArmado ? ' armado' : ''), type: 'button', 'data-regalo': r, 'aria-pressed': String(r === regaloArmado), 'aria-label': NOMBRE_REGALO[r] + ': ' + jg.despensa[r], onclick: () => ofrecer(r) },
+          el('span', { class: 'arte-mini' }, arte('regalo-' + r)), el('span', { class: 'cuenta', text: String(jg.despensa[r]) }))) : [nada('La estufa y la olla mejoradas preparan regalos')]]
+      };
+      const antes = bandeja.querySelector('.bandeja-fila'), x = antes && antes.dataset.c === cajonVisto ? antes.scrollLeft : 0;
+      const fila = el('div', { class: 'bandeja-fila', 'data-c': cajonVisto, role: 'tabpanel' }, CAJONES[cajonVisto][2]());
+      llenar(bandeja, el('div', { class: 'cajones', role: 'tablist' }, Object.keys(CAJONES).map(c => el('button', { class: 'cajon-tab', type: 'button', role: 'tab', 'data-c': c, 'aria-selected': String(c === cajonVisto), onclick: () => { S.toque(); abrirCajon(c); } },
+        el('span', { text: CAJONES[c][0] }), el('b', { text: String(CAJONES[c][1]) })))), fila);
+      fila.scrollLeft = x;
     }
     /* una calcomanía de la bandeja se pega en el centro de lo que se está viendo. Una cosa entra con el lápiz puesto
        (hay que acomodarla); un amigo no lo necesita: se mueve siempre */
@@ -1754,10 +1809,10 @@
     }
     /* un sticker mejorado hace lo suyo (la lámpara se enciende o se apaga; los demás se mueven y suenan) */
     function actuar(id) {
-      const t = itemDe(id), m = t && t.mejora, b = calco(id);
-      if (!m || !b || !mejorada(id)) return;
-      if (m.accion === 'luz') { luces.has(id) ? luces.delete(id) : luces.add(id); b.classList.toggle('encendida', luces.has(id)); S.juguete('luz'); return; }
-      jugar(capa, b, m.accion);
+      const b = calco(id), m = (itemDe(id) || {}).mejora, accion = esTrofeo(id) ? TROFEO_HACE[id.slice(7)] || 'brillar' : m && mejorada(id) ? m.accion : 'gesto';
+      if (!b) return;
+      if (accion === 'luz') { luces.has(id) ? luces.delete(id) : luces.add(id); b.classList.toggle('encendida', luces.has(id)); S.juguete('luz'); return; }
+      jugar(capa, b, accion);
     }
     /* la estufa hornea, la olla sirve, la caña pesca: cuesta unos malvaviscos (se ven salir) y el regalo queda en la bandeja */
     let ultimo = { id: null, t: 0 };
@@ -1766,7 +1821,7 @@
       if (ultimo.id === id && ahora - ultimo.t < 600) return;   // dos toques pegados no cobran dos veces
       if (jg.malvaviscos < m.uso) { S.error(); S.frase('falta', 500); aviso('Te faltan ' + (m.uso - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
       if (((jg.despensa || {})[m.regalo] || 0) >= 9) {   // la despensa está llena: los amigos piden su parte
-        S.error(); const f = bandeja.querySelector('[data-regalo="' + m.regalo + '"]');
+        S.error(); abrirCajon('regalos'); const f = bandeja.querySelector('[data-regalo="' + m.regalo + '"]');
         if (f && !quieto()) f.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.14)', 'scale(1)'), { duration: 320 });
         return;
       }
@@ -1778,7 +1833,7 @@
         chispa(capa, b, el('span', { class: 'chispa-precio', html: '−' + m.uso + MALVAVISCO }), 0, 1);
         chispa(capa, b, arte('regalo-' + m.regalo), 700, 0).classList.add('grande');
       }
-      pintarMonedas(); pintarBandeja();
+      pintarMonedas(); cajonVisto = 'regalos'; pintarBandeja();
       const ficha = bandeja.querySelector('[data-regalo="' + m.regalo + '"]');
       if (ficha && !quieto()) ficha.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.14)', 'scale(1)'), { duration: 320, delay: 900 });
     }
@@ -1804,15 +1859,15 @@
       if (esAmigo(id)) {
         if (regaloArmado) { dar(regaloArmado, id.slice(6)); return; }
         amigoActivo = id.slice(6); S.toque();
+        if (Object.values(estado.juego.despensa || {}).some(n => n > 0)) abrirCajon('regalos');   // si hay regalos, se los ofrece
         const b = calco(id);
         saltito([b && b.querySelector('.calco-arte')].concat([...bandeja.querySelectorAll('.calco-bandeja.regalo')]));   // saluda, y los regalos se ofrecen
         return;
       }
-      const t = itemDe(id), m = t && t.mejora;
-      if (!m) return;
-      if (!mejorada(id)) {   // todavía no hace nada: una estrella con su precio avisa que se puede mejorar (con el lápiz o en la tienda)
-        const b = calco(id); S.toque();
-        if (b) { chispa(capa, b, el('span', { class: 'chispa-precio', html: '⭐ ' + m.precio + MALVAVISCO }), 0, 0); saltito([b.querySelector('.calco-arte')]); }
+      const m = (itemDe(id) || {}).mejora;
+      if (!m || !mejorada(id)) {   // 31-dic-2026: todo responde. Si se puede mejorar, una estrella con su precio lo avisa
+        const b = calco(id); if (!b) return;
+        actuar(id); if (m) chispa(capa, b, el('span', { class: 'chispa-precio', html: '⭐ ' + m.precio + MALVAVISCO }), 0, 0);
         return;
       }
       if (m.regalo) preparar(id); else actuar(id);
@@ -1867,44 +1922,51 @@
       });
     }
     function guardarPronto() {
-      estado.juego.casa = JSON.parse(JSON.stringify(casa));   // si sale y vuelve a entrar antes de que llegue al servidor, la ve igual
+      /* los trofeos van a este celular; al servidor, solo lo que conoce */
+      const deServidor = Object.fromEntries(Object.entries(casa).filter(([id]) => !esTrofeo(id)));
+      try { localStorage.setItem(llaveTrofeos(), JSON.stringify(Object.fromEntries(Object.entries(casa).filter(([id]) => esTrofeo(id))))); } catch (e) { }
+      if (JSON.stringify(deServidor) === JSON.stringify(estado.juego.casa || {})) return;   // solo se movió un trofeo: nada que mandar
+      estado.juego.casa = JSON.parse(JSON.stringify(deServidor));   // si sale y vuelve a entrar antes de que llegue al servidor, la ve igual
       if (guardar) clearTimeout(guardar); else pendientes++;   // cuenta como pendiente desde ya: una respuesta vieja no la pisa
       guardar = setTimeout(() => {
         guardar = null; pendientes--;
-        porDetras(() => { }, () => Api.guardarCasa(casa), r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
+        porDetras(() => { }, () => Api.guardarCasa(deServidor), r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
       }, 700);
     }
-    /* las páginas del álbum: la casita y cada mapa. Una página que todavía no tiene lleva a la tienda, a ese mapa */
+    /* los lugares: la casita y cada mapa, con cuántas cosas suyas tiene. El que todavía no tiene lleva a la tienda, a ese mapa */
     const titulo = el('h1', { text: pags.find(x => x.id === paginaVista).nombre });
-    const selector = el('div', { class: 'paginas-album', role: 'tablist', 'aria-label': 'Páginas del álbum' }, pags.map(pg => el('button', {
-      class: 'pagina-album' + (pg.tengo ? '' : ' cerrada'), type: 'button', 'data-pagina': pg.id, 'aria-pressed': String(pg.id === paginaVista),
-      'aria-label': pg.tengo ? pg.nombre : pg.nombre + ', en la tienda por ' + pg.item.precio + ' malvaviscos', onclick: () => { S.toque(); irPagina(pg.id); }
-    }, el('img', { src: pg.mini, alt: '', width: '40', height: '40' }), pg.tengo ? el('span', { text: pg.id === 'casa' ? 'Casita' : pg.nombre }) : el('span', { class: 'precio', html: '🔒 ' + MALVAVISCO + pg.item.precio }))));
+    const tarjetaLugar = (pg, alTocar) => {
+      const jg = estado.juego, de = estado.catalogo.tienda.filter(t => t.tipo !== 'mapa' && t.lugar !== 'navidad' && (t.mapa || 'casa') === pg.id), n = de.filter(t => jg.inventario.includes(t.id)).length;
+      return el('button', { class: 'lugar' + (pg.tengo ? '' : ' cerrado'), type: 'button', 'data-pagina': pg.id, 'aria-current': String(pg.id === paginaVista), 'aria-label': pg.tengo ? pg.nombre : pg.nombre + ', en la tienda por ' + pg.item.precio + ' malvaviscos', onclick: () => { S.toque(); if (alTocar) alTocar(); irPagina(pg.id); } },
+        el('span', { class: 'lugar-foto' }, el('img', { src: pg.img, alt: '' }), pg.tengo ? null : el('img', { class: 'lugar-candado', src: 'assets/iconos/candado.webp', alt: '' })), el('strong', { text: pg.nombre }),
+        pg.tengo ? el('small', { text: n + ' de ' + de.length + ' cosas' }) : [el('span', { class: 'barrita' }, el('i', { style: 'transform:scaleX(' + Math.min(1, jg.malvaviscos / pg.item.precio).toFixed(3) + ')' })), el('small', { text: Math.min(jg.malvaviscos, pg.item.precio) + ' de ' + pg.item.precio })]);
+    };
+    const navLugares = el('nav', { class: 'lado-lugares', 'aria-label': 'Lugares' });
+    const pintarLado = () => llenar(navLugares, pags.map(pg => tarjetaLugar(pg)));
+    const cambiarLugar = el('button', { class: 'cambiar-lugar', type: 'button', 'aria-haspopup': 'dialog', onclick: () => { S.toque(); let cerrar; cerrar = cajon(el('div', { class: 'premio hoja-lugares' }, el('h2', { text: 'Lugares' }), el('div', { class: 'lugares' }, pags.map(pg => tarjetaLugar(pg, () => cerrar()))))); } },
+      titulo, el('span', { class: 'cambiar-flecha', 'aria-hidden': 'true' }));
     function irPagina(id) {
       const pg = pags.find(x => x.id === id);
-      if (!pg.tengo) { tienda(pg.id); return; }
+      if (!pg.tengo) { tienda(pg.id, 'casita'); return; }
       if (id === paginaVista) return;
-      paginaVista = id; elegir(null); amigoActivo = null;
+      paginaVista = id; editar(false); amigoActivo = null;
       Object.assign(cam, camaras[id] || inicial(id));
-      fondo.src = pg.img; titulo.textContent = pg.nombre;
-      selector.querySelectorAll('.pagina-album').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pagina === id)));
+      fondo.src = escenaDe(id); ponerAncha(id); titulo.textContent = pg.nombre;
+      pintarLado();
       pintar(); camara(); fijarZoom(true);   // de una página a otra no hay viaje de cámara: la página nueva aparece
       lienzo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE_OUT });
     }
-    const cabecera = el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), titulo, fichas().children[1]);
+    const cabecera = el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), cambiarLugar, fichas().children[1]);
     function pintarMonedas() { cabecera.replaceChild(fichas().children[1], cabecera.lastChild); }
     /* el marco toma todo el alto libre; el lápiz, las lupas y las herramientas flotan encima del dibujo (así, elegir una
        calcomanía no achica el lienzo) */
+    const compartir = boton('📸', 'Compartir', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
+      id => tamBase(id, paginaVista), Object.assign({}, pags.find(x => x.id === paginaVista), { img: escenaDe(paginaVista) }), vistaActual())));
     const marco = el('div', { class: 'casa-marco' }, lienzo,
-      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, menos, mas)),
+      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, menos, mas, compartir)),
       herramientas);
-    llenar(p,
-      cabecera, selector, marco,
-      el('h2',{ class: 'seccion-titulo', style: 'margin:8px 2px 6px', text: 'Mis calcomanías' }), bandeja,
-      el('div', { class: 'casa-acciones' },
-        puff('🧺 Tienda', 'rosa', () => tienda(paginaVista !== 'casa' ? paginaVista : null)),
-        puff('📸 Compartir', 'cielo', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
-          id => tamBase(id, paginaVista), pags.find(x => x.id === paginaVista), vistaActual())))));
+    llenar(p, cabecera, navLugares, marco, bandeja);
+    pintarLado(); pintarBandeja();   // antes de medir: los cajones le quitan alto al lienzo
     /* el pedazo de la página que se ve ahora (de 0 a 1): se comparte eso, de cerca, y no la página entera de lejos */
     function vistaActual() {
       const u = (d, t) => entre(.5 + (d / lado - t / 100) / cam.z, 0, 1);
@@ -1912,110 +1974,120 @@
     }
     ir('casita');
     medir(); Object.assign(cam, camaras[paginaVista] || inicial(paginaVista));
+    if (colocar && !casa[colocar]) cajonVisto = esTrofeo(colocar) ? 'trofeos' : 'cosas';
     pintar(); camara();
+    if (colocar) { if (casa[colocar]) { const b = calco(colocar); if (b) setTimeout(() => actuar(colocar), 450); } else pegar(colocar); }
     /* si cambia el alto libre (celular girado, ventana más chica), la página vuelve a cubrir el lienzo */
     if (window.ResizeObserver) new ResizeObserver(() => { if (!lienzo.isConnected) return; medir(); camara(false); }).observe(lienzo);
   }
-  const nombreItem = id => id.startsWith('amigo-') ? (estado.catalogo.personajes.find(a => a.id === id.slice(6)) || {}).nombre || id : (itemDe(id) || {}).nombre || id;
+  const nombreItem = id => id.startsWith('trofeo-') ? (estado.catalogo.insignias.find(i => i.id === id.slice(7)) || {}).nombre || id : id.startsWith('amigo-') ? (estado.catalogo.personajes.find(a => a.id === id.slice(6)) || {}).nombre || id : (itemDe(id) || {}).nombre || id;
 
-  /* ---------- Tienda: la casita por cuartos, los mapas con sus stickers, las mejoras y los amigos ---------- */
-  function tienda(filtro) {
-    const p = $('#tienda');
-    let lugar = filtro || 'todo';   // 'todo' (la casita entera), un cuarto, un mapa, 'mejoras' o 'amigos'
+  /* ---------- Tienda ordenada por lugar (31-dic-2026, la propuesta que aprobó la dueña: «la tienda es como todo muy mezclado») ----------
+     Arriba, los lugares con su dibujo (la casita y los tres mapas; en Navidad, también sus amigos). Adentro, la casita va por
+     cuartos y cada mapa en «Cobran vida» y «Para decorar». Tocar una cosa abre su ficha: se ve puesta en su lugar, qué hace,
+     y ahí se compra, se mejora y se coloca. */
+  const HACE = { luz: ['foco', 'Se enciende'], cancion: ['musica', 'Toca una canción'], melodia: ['acorde', 'Toca una melodía'], cucu: ['ave', 'Da la hora'], dormir: ['zeta', 'Duerme la siesta'], mecer: ['hojita', 'Se mece'], pulso: ['partitura', 'Marca el pulso'],
+    navegar: ['ola', 'Navega'], nadar: ['gota', 'Nada'], saltar: ['pez', 'Salta'], croar: ['gota', 'Croa'], pescar: ['pez', 'Pesca'], revolotear: ['mariposa', 'Revolotea'], esconder: ['hojita', 'Se esconde y asoma'], aletear: ['ave', 'Aletea'], viento: ['hojita', 'Se mueve con el viento'],
+    roer: ['tronco', 'Roe su tronco'], campana: ['campana', 'Suena su campana'], volar: ['hojita', 'Vuela'], girar: ['hojita', 'Gira con el viento'], caminar: ['huella', 'Pasea'], timbre: ['campana', 'Da una vuelta'], rodar: ['huella', 'Rueda'], burbujas: ['burbujas', 'Hace burbujas'],
+    picotear: ['ave', 'Picotea'], regar: ['gota', 'Riega'], balde: ['gota', 'Sube agua'], hornear: ['fuego', 'Se calienta'], servir: ['taza', 'Sirve'], brillar: ['estrella', 'Brilla'] };
+  const iconoDe = t => t.mejora.accion === 'saltar' && !/pe(z|ces)/.test(t.id) ? 'chispas' : HACE[t.mejora.accion][0];   // la pelota también salta, y no es un pez
+  const enLugar = n => n.toLowerCase().replace(/^el /, 'en el ').replace(/^mi /, 'en mi ');
+  const irA = (lugar, colocar) => { paginaVista = lugar; casita(colocar); };
+  /* una cosa o un trofeo puesto en su lugar, de cerca; tocarlo muestra lo que hace */
+  function vistaEnLugar(id, lugar, accion) {
+    const pg = paginas().find(x => x.id === lugar), t = itemDe(id) || {}, [x, y] = lugar === 'casa' ? (POS[t.lugar] || [44, 60]) : [50, 62];
+    const b = el('button', { class: 'calco viva', type: 'button', 'aria-label': 'Ver qué hace', style: 'left:' + x + '%;top:' + y + '%;width:' + tamBase(id, lugar) + '%;transform:translate(-50%,-50%)' }, el('span', { class: 'calco-arte' }, arte(id)));
+    const escena = el('div', { class: 'ficha-escena' }, el('img', { src: escenaDe(lugar), alt: '' }), b), caja = el('div', { class: 'ficha-vista' }, escena);
+    const medir = () => {
+      const A = caja.clientWidth, H = caja.clientHeight; if (!A) return;
+      const z = Math.min(A * 3, Math.max(A * 1.15, H * .62 / (tamBase(id, lugar) / 100)));   // la cosa ocupa algo más de la mitad del alto
+      escena.style.cssText = 'width:' + z + 'px;height:' + z + 'px;left:' + Math.min(0, Math.max(A - z, A / 2 - z * x / 100)) + 'px;top:' + Math.min(0, Math.max(H - z, H / 2 - z * y / 100)) + 'px';
+    };
+    requestAnimationFrame(medir); if (window.ResizeObserver) new ResizeObserver(medir).observe(caja);
+    b.addEventListener('click', () => { if (accion === 'luz') { b.classList.toggle('encendida'); S.juguete('luz'); } else jugar(escena, b, accion || 'gesto'); });
+    return { caja, mostrar: () => b.click() };
+  }
+  function fichaTrofeo(i) {
+    const id = 'trofeo-' + i.id, donde = dondeEsta(id), lugar = donde || paginaVista, accion = TROFEO_HACE[i.id] || 'brillar', v = vistaEnLugar(id, lugar, accion);
+    let cerrar;
+    cerrar = cajon(el('div', { class: 'premio ficha-cosa' }, el('h2', { text: i.nombre }), v.caja,
+      el('p', { class: 'ficha-hace' }, el('img', { src: 'assets/iconos/' + (donde ? donde === 'casa' ? 'casita' : 'pino' : HACE[accion][0]) + '.webp', alt: '' }), donde ? 'Está ' + enLugar(paginas().find(x => x.id === donde).nombre) : HACE[accion][1]),
+      el('div', { class: 'acciones' },
+        puff('📸 Compartir', 'papel', () => { cerrar(); adulto(() => window.Compartir.insignia(estado, i.id, i.nombre)); }),
+        IMAGENES.has(i.id) ? puff(donde ? 'Ir a verlo' : 'Colocar', 'musgo', () => { cerrar(); irA(lugar, id); }) : null)));
+  }
+  function tienda(filtro, desde) {
+    const p = $('#tienda'), jg = estado.juego, cat = estado.catalogo.tienda;
+    volverTienda = desde || null;
+    const lugares = paginas().concat(NAVIDAD ? [{ id: 'navidad', nombre: 'Navidad', corto: 'Navidad', img: 'assets/ilustraciones/navidad-amigos.webp', mini: 'assets/ilustraciones/navidad-amigos.webp', tengo: true }] : []);
+    const lugar = lugares.some(l => l.id === filtro) ? filtro : filtro === 'lena' || !filtro ? 'casa' : 'casa', L = lugares.find(l => l.id === lugar);
     filtroTienda = lugar;
-    const mapas = estado.catalogo.tienda.filter(t => t.tipo === 'mapa');
-    /* 9-dic-2026: en Navidad, la pestaña de los amigos vestidos de Navidad e invierno va primero (después no se ve; lo comprado se queda) */
-    const filtros = (NAVIDAD ? [{ id: 'navidad', nombre: '🎄 Navidad' }] : []).concat(CUARTOS.map(c => ({ id: c.id, nombre: c.id === 'todo' ? 'Casita' : c.nombre })))
-      .concat(mapas.map(m => ({ id: m.mapa, nombre: m.nombre })), [{ id: 'mejoras', nombre: '⭐ Mejoras' }, { id: 'lena', nombre: '🪵 Leña' }, { id: 'amigos', nombre: 'Amigos' }]);   // la leña: 19-dic-2026
-    const lista = el('div', { class: 'tienda' });
+    const viejo = p.querySelector('.lista-scroll'), queda = viejo && p.dataset.lugar === lugar && p.classList.contains('activa') ? viejo.scrollTop : 0; p.dataset.lugar = lugar;
+    const suyas = l => cat.filter(t => t.tipo !== 'mapa' && (l === 'navidad' ? t.lugar === 'navidad' : t.lugar !== 'navidad' && (t.mapa || 'casa') === l));
     const precio = n => el('span', { class: 'precio', html: MALVAVISCO + n });
-    const dibujo = t => el('div', { class: 'arte' }, arte(t.id), t.mejora ? el('span', { class: 'sello' + (mejorada(t.id) ? ' lista' : ''), 'aria-hidden': 'true', text: icoMejora(t.mejora) }) : null);
-    /* 30-dic-2026: el botón lleva el precio (malvavisco y número), igual que en el vestidor. Antes el precio iba suelto y
-       cada tarjeta repetía «Comprar»: era una pared de botones iguales y había que mirar dos lugares para saber cuánto cuesta */
-    const botonPrecio = (t, falta, comprarlo) => {
-      const b = puff(falta > 0 ? 'Faltan ' + falta : MALVAVISCO + '<span class="num">' + t.precio + '</span>', (falta > 0 ? 'papel' : 'ocre') + ' boton-precio', comprarlo);
-      b.setAttribute('aria-label', falta > 0 ? t.nombre + ': cuesta ' + t.precio + ' malvaviscos, te faltan ' + falta : 'Comprar ' + t.nombre + ' por ' + t.precio + ' malvaviscos');
-      return b;
+    const cosa = t => {
+      const tengo = jg.inventario.includes(t.id), falta = t.precio - jg.malvaviscos, m = t.mejora;
+      return el('button', { class: 'cosa' + (tengo ? ' mia' : ''), type: 'button', 'data-cosa': t.id, 'aria-label': t.nombre + (tengo ? ', ya es tuya' : ': ' + t.precio + ' malvaviscos'), onclick: () => { S.toque(); ficha(t); } },
+        el('span', { class: 'cosa-arte' }, arte(t.id)), m && HACE[m.accion] ? el('img', { class: 'cosa-vive', src: 'assets/iconos/' + (mejorada(t.id) ? 'estrella' : iconoDe(t)) + '.webp', alt: '' }) : null,
+        el('span', { class: 'cosa-nombre', text: t.nombre }), tengo ? el('span', { class: 'cosa-tuya', text: '✓ Tuya' }) : el('span', { class: 'precio' + (falta > 0 || !L.tengo ? ' lejos' : ''), html: MALVAVISCO + t.precio }));
     };
-    /* una cosa de la tienda: comprarla; si ya es suya y se puede mejorar, mejorarla */
-    const tarjeta = t => {
-      const jg = estado.juego, tengo = jg.inventario.includes(t.id), falta = t.precio - jg.malvaviscos;
-      const cerrado = !!t.mapa && !jg.inventario.includes('mapa-' + t.mapa), m = t.mejora;
-      return el('div', { class: 'articulo' + (cerrado ? ' cerrado' : '') }, dibujo(t), el('h3', { text: t.nombre }),
-        tengo
-          ? (m && !mejorada(t.id)
-            ? [precio(m.precio), puff('⭐ Mejorar', jg.malvaviscos >= m.precio ? 'ocre' : 'papel', () => ofrecerMejora(t, () => tienda(lugar)))]
-            : el('span', { class: 'mano tuya', text: m ? 'Mejorada ⭐' : 'Ya es tuya ✓' }))
-          : [cerrado || falta > 0 ? precio(t.precio) : null, cerrado
-            ? puff('🔒', 'plomo', () => { S.error(); const c = lista.querySelector('.mapa-tienda'); if (c && !quieto()) c.animate(cuadros(EASE_OUT, 'scale(1)', 'scale(1.03)', 'scale(1)'), { duration: 260 }); })
-            : botonPrecio(t, falta, () => comprar(t))]);
-    };
-    /* un mapa: se ve el paisaje, cuánto cuesta y cuánto lleva ahorrado */
-    const tarjetaMapa = t => {
-      const jg = estado.juego, tengo = jg.inventario.includes(t.id), falta = t.precio - jg.malvaviscos;
-      return el('div', { class: 'articulo mapa-tienda' },
-        el('img', { class: 'mapa-vista', src: 'assets/ilustraciones/escenario-' + t.mapa + '.webp', alt: t.nombre }),
-        el('h3', { text: t.nombre }),
-        tengo ? puff(('Ir a ' + t.nombre.toLowerCase()).replace('a el ', 'al '), 'madera', () => { paginaVista = t.mapa; casita(); })
-          : [falta > 0 ? precio(t.precio) : null,
-            el('div', { class: 'ahorro', role: 'img', 'aria-label': 'Tienes ' + Math.min(jg.malvaviscos, t.precio) + ' de ' + t.precio + ' malvaviscos' }, el('i', { style: 'transform:scaleX(' + Math.min(1, jg.malvaviscos / t.precio).toFixed(3) + ')' })),
-            botonPrecio(t, falta, () => comprar(t))]);
-    };
-    const tarjetaAmigo = a => {
-      const jg = estado.juego, tiene = (jg.personajes || []).includes(a.id), sig = jg.amistad && jg.amistad.siguiente && jg.amistad.siguiente.id === a.id ? jg.amistad.siguiente : null;
-      return el('div', { class: 'articulo' + (tiene ? '' : ' cerrado') }, el('div', { class: 'arte' }, arte('amigo-' + a.id)), el('h3', { text: a.nombre }),
-        el('span', { class: 'mano tuya', text: tiene ? 'Está contigo ✓' : sig ? '🔥 Faltan ' + sig.faltan + (sig.faltan === 1 ? ' día' : ' días') : '🔒' }));
-    };
-    /* la leña (19-dic-2026): va al leñero de la chimenea, donde caben 12 (LENA_MAX); lleno, el botón queda gris */
-    const tarjetaLena = () => {
-      const jg = estado.juego, pr = estado.catalogo.lena || 50, falta = pr - jg.malvaviscos;
-      return el('div', { class: 'articulo' }, el('div', { class: 'arte' }, el('img', { src: 'assets/iconos/tronco.webp', alt: '' })), el('h3', { text: 'Leña' }),
-        el('span', { class: 'mano tuya', html: '<img class="malva" src="assets/iconos/tronco.webp" alt=""> ' + (jg.lena || 0) }), precio(pr),
-        puff((jg.lena || 0) >= LENA_MAX ? jg.lena + ' / ' + LENA_MAX : falta > 0 ? 'Faltan ' + falta : 'Comprar', (jg.lena || 0) >= LENA_MAX ? 'plomo' : falta > 0 ? 'papel' : 'ocre', () => {
-          if ((estado.juego.lena || 0) >= LENA_MAX) { S.error(); return; }
-          if (estado.juego.malvaviscos < pr) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (pr - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
-          porDetras(j => { j.malvaviscos -= pr; j.lena = (j.lena || 0) + 1; }, () => Api.comprarLena());
-          S.caja(); S.frase('compra', 800); aviso('¡Una leña más para tu chimenea! 🔥');
-          tienda(lugar);
-        }));
-    };
-    const pintar = () => {
-      const cat = estado.catalogo.tienda, jg = estado.juego;
-      let hijos;
-      if (lugar === 'amigos') hijos = estado.catalogo.personajes.map(tarjetaAmigo);
-      else if (lugar === 'lena') hijos = [tarjetaLena()];
-      else if (lugar === 'mejoras') {
-        const mias = cat.filter(t => t.mejora && jg.inventario.includes(t.id));
-        hijos = mias.length ? mias.sort((a, b) => mejorada(a.id) - mejorada(b.id)).map(tarjeta) : [el('p', { class: 'mano tienda-vacia', text: 'Aquí llegan tus calcomanías que se pueden mejorar ⭐' })];
-      } else if (mapas.some(m => m.mapa === lugar)) hijos = [tarjetaMapa(mapas.find(m => m.mapa === lugar))].concat(cat.filter(t => t.mapa === lugar && t.tipo !== 'mapa').map(tarjeta));
-      else if (lugar === 'navidad') hijos = [el('div', { class: 'articulo mapa-tienda' },
-        el('img', { class: 'mapa-vista navidad-vista', src: 'assets/ilustraciones/navidad-amigos.webp', alt: 'Los amigos del bosque alrededor del árbol de Navidad' }),
-        el('h3', { text: 'Navidad en el bosque' }))].concat(cat.filter(t => t.lugar === 'navidad').map(tarjeta));
-      else hijos = cat.filter(t => !t.mapa && t.lugar !== 'navidad' && (lugar === 'todo' || t.lugar.startsWith(lugar + '-'))).map(tarjeta);
-      llenar(lista, hijos);
-    };
-    const pestanas = el('div', { class: 'pestanas', role: 'tablist' }, filtros.map(f => el('button', {
-      class: 'pestana', type: 'button', 'data-filtro': f.id, 'aria-pressed': String(f.id === lugar), text: f.nombre,
-      onclick: e => { S.toque(); lugar = filtroTienda = f.id; pestanas.querySelectorAll('.pestana').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); pintar(); lista.parentNode.scrollTop = 0; e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-    })));
-    function comprar(t) {
-      const jg = estado.juego;
-      if (jg.malvaviscos < t.precio) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (t.precio - jg.malvaviscos) + ' malvaviscos 🍡'); return; }
-      if (jg.inventario.includes(t.id)) return;
-      porDetras(j => { j.malvaviscos -= t.precio; j.inventario = j.inventario.concat([t.id]); }, () => Api.comprar(t.id),
+    const seccion = (nombre, lista) => lista.length ? [el('div', { class: 'seccion-cosas' }, el('h2', { text: nombre }), el('span', { text: lista.filter(t => jg.inventario.includes(t.id)).length + ' de ' + lista.length })), el('div', { class: 'rejilla-cosas' }, lista.map(cosa))] : [];
+    const comprar = (t, listo) => {
+      if (estado.juego.malvaviscos < t.precio) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (t.precio - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
+      if (estado.juego.inventario.includes(t.id)) return;
+      porDetras(x => { x.malvaviscos -= t.precio; x.inventario = x.inventario.concat([t.id]); }, () => Api.comprar(t.id),
         r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
       S.caja(); S.frase(t.tipo === 'mapa' ? 'mapa' : 'compra', 800);
       if (t.tipo === 'mapa') { confeti(); aviso('¡' + t.nombre + ' ya es tuyo! 🎉'); }
-      else aviso('¡' + t.nombre + ' está en tu bandeja de calcomanías!');
-      tienda(lugar);
+      tienda(lugar, desde); if (listo) listo();
+    };
+    /* la ficha de una cosa */
+    function ficha(t, recien) {
+      const x = estado.juego, m = t.mejora, tengo = x.inventario.includes(t.id), lista = mejorada(t.id), donde = dondeEsta(t.id), falta = t.precio - x.malvaviscos;
+      const sitio = t.mapa || (lugar === 'navidad' ? 'casa' : 'casa'), cerrado = sitio !== 'casa' && !x.inventario.includes('mapa-' + sitio), v = vistaEnLugar(t.id, sitio, m ? m.accion : 'gesto');
+      const hace = m && HACE[m.accion];
+      let cerrar;
+      const boton = !tengo
+        ? cerrado ? puff('Primero, ' + paginas().find(q => q.id === sitio).nombre.toLowerCase(), 'plomo', () => S.error())
+          : puff(falta > 0 ? 'Faltan ' + falta : MALVAVISCO + '<span class="num">' + t.precio + '</span>', (falta > 0 ? 'papel' : 'ocre') + ' boton-precio', () => { if (falta > 0) { comprar(t); return; } cerrar(); comprar(t, () => ficha(t, true)); })
+        : [m && !lista ? puff('⭐ Mejorar ' + m.precio, x.malvaviscos >= m.precio ? 'ocre' : 'papel', () => {
+            if (estado.juego.malvaviscos < m.precio) { S.error(); S.frase('falta', 500); aviso('Te faltan ' + (m.precio - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
+            porDetras(q => { q.malvaviscos -= m.precio; q.mejoras = (q.mejoras || []).concat([t.id]); }, () => Api.mejorar(t.id), festejar);
+            S.caja(); S.frase('mejora', 800); cerrar(); tienda(lugar, desde); ficha(t, true);
+          }) : null,
+          puff(donde ? 'Ir a verla' : 'Colocar', 'musgo', () => { cerrar(); irA(donde || (sitio === 'casa' && t.lugar === 'navidad' ? paginaVista : sitio), t.id); })];
+      cerrar = cajon(el('div', { class: 'premio ficha-cosa' }, el('h2', { text: t.nombre }), v.caja,
+        el('p', { class: 'ficha-hace' }, hace ? [el('img', { src: 'assets/iconos/' + (m.regalo ? 'regalo' : iconoDe(t)) + '.webp', alt: '' }), (m.regalo ? 'Prepara ' + NOMBRE_REGALO[m.regalo].toLowerCase() + ' para tus amigos' : hace[1]) + (lista ? '' : ' cuando la mejoras')] : [el('img', { src: 'assets/iconos/casita.webp', alt: '' }), 'Para decorar']),
+        el('div', { class: 'acciones' }, boton)));
+      if (recien && m && lista) setTimeout(v.mostrar, 520);
     }
-    pintar();
+    /* la leña (19-dic-2026): va al leñero de la chimenea, donde caben 12 (LENA_MAX) */
+    const lena = () => {
+      const pr = estado.catalogo.lena || 50, n = jg.lena || 0, llena = n >= LENA_MAX;
+      return [el('div', { class: 'seccion-cosas' }, el('h2', { text: 'Chimenea' }), el('span', { text: n + ' de ' + LENA_MAX + ' leñas' })), el('div', { class: 'rejilla-cosas' },
+        el('button', { class: 'cosa', type: 'button', 'data-cosa': 'lena', 'aria-label': llena ? 'Leña: tu chimenea está llena' : 'Comprar leña por ' + pr + ' malvaviscos', onclick: () => {
+          if ((estado.juego.lena || 0) >= LENA_MAX) { S.error(); aviso('Tu chimenea ya está llena 🔥'); return; }
+          if (estado.juego.malvaviscos < pr) { S.error(); S.frase('falta', 500); aviso('Practica un poco más para juntar ' + (pr - estado.juego.malvaviscos) + ' malvaviscos 🍡'); return; }
+          porDetras(q => { q.malvaviscos -= pr; q.lena = (q.lena || 0) + 1; }, () => Api.comprarLena());
+          S.caja(); S.frase('compra', 800); aviso('¡Una leña más para tu chimenea! 🔥'); tienda(lugar, desde);
+        } }, el('span', { class: 'cosa-arte' }, el('img', { src: 'assets/iconos/tronco.webp', alt: '' })), el('span', { class: 'cosa-nombre', text: 'Leña' }), llena ? el('span', { class: 'cosa-tuya', text: '✓ Llena' }) : el('span', { class: 'precio' + (jg.malvaviscos < pr ? ' lejos' : ''), html: MALVAVISCO + pr })))];
+    };
+    /* un mapa que todavía no tiene: el paisaje, cuánto cuesta y cuánto lleva ahorrado */
+    const anuncio = () => {
+      const t = L.item, falta = t.precio - jg.malvaviscos;
+      return el('div', { class: 'anuncio-mapa' }, el('img', { src: L.img, alt: '' }), el('div', null, el('h2', { text: L.nombre }), el('p', { text: falta > 0 ? 'Tienes ' + jg.malvaviscos + ' de ' + t.precio + ' malvaviscos' : 'Un lugar nuevo para decorar' }),
+        el('span', { class: 'barrita' }, el('i', { style: 'transform:scaleX(' + Math.min(1, jg.malvaviscos / t.precio).toFixed(3) + ')' })), puff(falta > 0 ? 'Faltan ' + falta : MALVAVISCO + '<span class="num">' + t.precio + '</span>', falta > 0 ? 'papel' : 'ocre', () => comprar(t))));
+    };
+    const cosas = suyas(lugar);
+    const contenido = lugar === 'casa' ? CUARTOS.filter(c => c.id !== 'todo').flatMap(c => seccion(c.nombre, cosas.filter(t => (t.lugar || '').startsWith(c.id + '-')))).concat(lena())
+      : lugar === 'navidad' ? seccion('Amigos de invierno', cosas) : (L.tengo ? [] : [anuncio()]).concat(seccion('Cobran vida', cosas.filter(t => t.mejora)), seccion('Para decorar', cosas.filter(t => !t.mejora)));
+    const lista = el('div', { class: 'lista-scroll' }, contenido);
     llenar(p,
-      el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => camino() }), el('h1', { text: 'Tienda del bosque' }), fichas().children[1]),
-      pestanas, el('div', { class: 'lista-scroll' }, lista),
-      el('div', { class: 'casa-acciones', style: 'grid-template-columns:1fr' }, puff('🏡 Ver mi casita', 'madera', () => casita())));
-    const activa = pestanas.querySelector('[aria-pressed="true"]');
-    if (activa) activa.scrollIntoView({ block: 'nearest', inline: 'center' });
+      el('div', { class: 'cabecera' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', text: '←', onclick: () => { if (desde === 'casita') casita(); else camino(); } }), el('h1', { text: 'Tienda' }), fichas().children[1]),
+      el('nav', { class: 'tienda-lugares', role: 'tablist', 'aria-label': 'Para qué lugar' }, lugares.map(l => el('button', { class: 'tienda-lugar' + (l.tengo ? '' : ' cerrado'), type: 'button', role: 'tab', 'data-lugar': l.id, 'aria-selected': String(l.id === lugar), onclick: () => { S.toque(); tienda(l.id, desde); } },
+        el('img', { src: l.mini, alt: '' }), l.tengo ? null : el('img', { class: 'lugar-candado', src: 'assets/iconos/candado.webp', alt: 'Todavía cerrado' }), el('span', { text: l.id === 'casa' ? 'Casita' : l.nombre.replace(/^El /, '').replace(/^./, c => c.toUpperCase()) })))),
+      lista);
+    lista.scrollTop = queda;
     if (document.querySelector('.pantalla.activa') !== p) ir('tienda');
   }
 
@@ -2144,7 +2216,7 @@
     const precio = (estado.catalogo && estado.catalogo.lena) || 50;
     const escena = el('div', { class: 'chimenea-escena' });
     /* el fondo: el dibujo de Gemini si ya está; si no carga, el dibujado aquí */
-    const fondo = el('img', { class: 'chimenea-fondo', src: 'assets/ilustraciones/chimenea.webp', alt: '' });
+    const fondo = el('img', { class: 'chimenea-fondo', src: 'assets/ilustraciones/chimenea-alta.webp', alt: '' });   // 31-dic-2026: a pantalla llena, con más techo y más piso (herramientas/relieve/chimenea_alta.py)
     const provisional = el('div', { class: 'chimenea-fondo', html: FONDO_CHIMENEA, hidden: true });
     fondo.addEventListener('error', () => { fondo.remove(); provisional.hidden = false; });
     /* el fuego, en el hogar */
@@ -2166,10 +2238,10 @@
     /* 31-dic-2026 (la dueña: «quedará mejor con los personajes actuales»): el osito vestido y los amigos que ya ganó, con
        movimiento (js/muneco.js), sentados a la luz del fuego. Al tocar al osito, echa un tronco. */
     const osoVivo = vivo('osito');
-    const osito = el('button', { class: 'chim-osito' + (osoVivo ? ' vivo' : ''), type: 'button', 'aria-label': 'El osito', style: osoVivo ? 'left:33%;bottom:3%;height:43%' : pos(CHIMENEA.osito) },
+    const osito = el('button', { class: 'chim-osito' + (osoVivo ? ' vivo' : ''), type: 'button', 'aria-label': 'El osito', style: osoVivo ? 'left:37%;bottom:2%;height:41%' : pos(CHIMENEA.osito) },
       osoVivo || (IMAGENES.has('osito-echa-lena') ? el('img', { src: 'assets/arte/osito-echa-lena.webp', alt: '' }) : arte('amigo-osito')));
     /* los demás amigos, repartidos por la sala; cada uno con su tamaño */
-    const PUESTOS = [[84, 4, 'zorro'], [9.5, 4, 'conejo'], [50.5, 1.5, 'erizo'], [14.5, 25, 'ardilla'], [66.5, 2.5, 'raton']];   // el fuego (54 a 67 %) queda siempre a la vista
+    const PUESTOS = [[83.5, 4, 'zorro'], [20.5, 3, 'conejo'], [51.5, 1.5, 'erizo'], [24, 27, 'ardilla'], [65.5, 2.5, 'raton']];   // el fuego (54 a 67 %) queda siempre a la vista; en el celular se ve del 13 al 97 % del ancho
     const amigos = (j.personajes || []).filter(id => id !== 'osito').map(id => {
       const p = PUESTOS.find(q => q[2] === id), m = p && vivo(id); if (!m) return null;
       const alto = 38 * ((window.BOSQUE_AMIGOS || {})[id] || .5), b = el('button', { class: 'chim-amigo vivo', type: 'button', 'aria-label': (estado.catalogo.personajes.find(a => a.id === id) || {}).nombre || id,
@@ -2288,10 +2360,19 @@
       el('div', { class: 'numero', html: '<b>' + j.dias + '</b><span>días de práctica</span>' }),
       el('div', { class: 'numero', html: '<b>' + j.aciertos + '</b><span>aciertos</span>' }));
     /* 26-nov-2026: las medallas van por grupo (Constancia, Racha, Aciertos…), cada grupo con cuántas tiene */
-    const medalla = i => {
+    /* en la repisa, el nombre corto (el completo va en su ficha) */
+    const CORTO = { primera: 'Primer día', dias365: 'Un año', racha365: 'Un año seguido', guia: 'Toda la guía', compra: 'Primera compra', compras30: 'Coleccionista', mapa1: 'Primer mapa', casa10: 'Llena de vida', casa20: 'Decorador', ahorro300: 'Ahorro 300', ahorro1000: 'Tesoro 1000', amigos: 'Todos los amigos', preparados5: 'Cocinero', tnavidad: 'Navidad', tanionuevo: 'Año nuevo', finde: 'Fin de semana', lunes: 'Lunes', volvio: '¡Volviste!' };
+    const corto = i => CORTO[i.id] || i.nombre.replace(/^(\d+) días de práctica$/, '$1 días').replace(/^(\d+) días de racha$/, 'Racha $1').replace(/^Llegaste a la /, '').replace(/ rondas perfectas$/, ' perfectas').replace(/ cosas compradas$/, ' compras');
+    const medalla = (i, enRepisa) => {
       const tiene = j.insignias.includes(i.id);
-      return el('button', { class: 'insignia' + (tiene ? '' : ' bloqueada'), type: 'button', onclick: () => { S.toque(); tiene ? adulto(() => window.Compartir.insignia(estado, i.id, i.nombre)) : aviso('🔒 ' + i.nombre); } },
-        el('div', { class: 'medalla' }, arte(i.id)), el('span', { text: i.nombre }));
+      return el('button', { class: 'insignia' + (tiene ? '' : ' bloqueada'), type: 'button', onclick: () => { S.toque(); tiene ? fichaTrofeo(i) : aviso('🔒 ' + i.nombre); } },
+        el('div', { class: 'medalla' }, arte(i.id), tiene && dondeEsta('trofeo-' + i.id) ? el('img', { class: 'trofeo-puesto', src: 'assets/iconos/' + (dondeEsta('trofeo-' + i.id) === 'casa' ? 'casita' : 'pino') + '.webp', alt: 'Ya está colocado' }) : null), el('span', { text: enRepisa === true ? corto(i) : i.nombre }));
+    };
+    /* la siguiente de cada grupo, con cuánto le falta (los números salen de su id: dias30, racha21, aciertos500…) */
+    const meta = i => {
+      const m = /^(dias|racha|aciertos|ahorro)(\d+)$/.exec(i.id), v = m && { dias: [j.dias, 'días'], racha: [j.mejor, 'días'], aciertos: [j.aciertos, 'aciertos'], ahorro: [j.malvaviscos, 'malvaviscos'] }[m[1]], n = m && Number(m[2]);
+      return el('div', { class: 'meta' }, el('span', { class: 'meta-arte' }, arte(i.id)), el('div', null, el('strong', { text: i.nombre }),
+        v ? [el('span', { class: 'barrita' }, el('i', { style: 'transform:scaleX(' + Math.min(1, v[0] / n).toFixed(3) + ')' })), el('small', { text: Math.min(v[0], n) + ' de ' + n + ' ' + v[1] })] : null));
     };
     const grupos = [...new Set(estado.catalogo.insignias.map(i => i.grupo || 'Medallas'))];
     const totalMedallas = estado.catalogo.insignias.length, ganadas = estado.catalogo.insignias.filter(i => j.insignias.includes(i.id)).length;
@@ -2303,13 +2384,13 @@
       const del = estado.catalogo.insignias.filter(i => (i.grupo || 'Medallas') === g);
       return el('section', { class: 'grupo-medallas' },
         el('h3', null, el('span', { text: g }), el('span', { class: 'cuenta-grupo', text: del.filter(i => j.insignias.includes(i.id)).length + ' de ' + del.length })),
-        el('div', { class: 'insignias' }, del.map(medalla)));
+        el('div', { class: 'insignias' }, del.map(i => medalla(i))));
     }));
     const verTodas = puff('Ver las ' + totalMedallas + ' medallas', 'papel', () => { todas.hidden = !todas.hidden; verTodas.querySelector('.cara').textContent = todas.hidden ? 'Ver las ' + totalMedallas + ' medallas' : 'Ver menos'; });
     const insignias = el('div', { class: 'vitrina' },
       el('h2', { class: 'seccion-titulo', text: ganadas ? 'Las tuyas · ' + ganadas : 'Tu primera medalla te espera' }),
-      mias.length ? el('div', { class: 'insignias mias' }, mias.slice().reverse().map(medalla)) : null,
-      siguen.length ? [el('h2', { class: 'seccion-titulo', text: 'Las que siguen' }), el('div', { class: 'insignias siguen' }, siguen.map(medalla))] : null,
+      mias.length ? el('div', { class: 'insignias mias' }, mias.slice().reverse().map(i => medalla(i, true))) : null,
+      siguen.length ? [el('h2', { class: 'seccion-titulo', text: 'Las que siguen' }), el('div', { class: 'metas' }, siguen.map(meta))] : null,
       verTodas, todas);
     const amigos = el('div', { class: 'amigos' }, estado.catalogo.personajes.map(a => {
       const tiene = (j.personajes || []).includes(a.id), sig = j.amistad && j.amistad.siguiente && j.amistad.siguiente.id === a.id ? j.amistad.siguiente : null;

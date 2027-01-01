@@ -9,7 +9,7 @@ self.addEventListener('push', e => {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { texto: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'El bosque de Sprinkloud', {
     body: d.texto || '¡Te esperamos en el bosque!',
-    icon: 'assets/icono-192.png',
+    icon: 'assets/icono-osito-192.png',
     tag: 'bosque', renotify: true, lang: 'es', data: { etiqueta: d.etiqueta || '' }
   }));
 });
