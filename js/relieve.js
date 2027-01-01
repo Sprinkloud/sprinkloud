@@ -128,7 +128,7 @@ class Animal {
     this.talla(this.alto);
     this.fase = Math.random() * 6; this.prox = 1 + Math.random() * 3; this.ore = 2 + Math.random() * 4; this.mira = [0, 0]; this.miraA = [0, 0]; this.proxM = Math.random() * 3; this.actos = []; this.asoma = 0;
   }
-  talla(h) { this.alto = h; const s = h / (this.d.pie - 40); this.g.scale.set(s, s, s * .9); }
+  talla(h) { this.alto = h; const s = h / (this.d.pie - 40); this.g.scale.set(this.espejo ? -s : s, s, s * .9); }   // espejo: el osito a la izquierda del botón mira hacia afuera
   poner(x, y, z) { this.base = new T.Vector3(x, y, z); }
   hacer(nombre, dur) { if (this.actos.some(a => a.n === nombre)) return; this.actos.push({ n: nombre, t: 0, dur }); }
   acto(n) { const a = this.actos.find(a => a.n === n); return a ? a.t / a.dur : -1; }
@@ -250,7 +250,7 @@ export async function crear({ navidad, forzar }) {
     /* un punto del dibujo quieto, visto ahora con el relieve: dónde cae y cuánto se agranda */
     punto(x, y) { const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my), z = -p.z, zz = z + cam.position.z; v3.copy(p).project(cam); return { x: (v3.x + 1) / 2 * g.W, y: (1 - v3.y) / 2 * g.H, r: z / Math.max(.3, zz) * ZOOM }; },
     /* el osito, con los pies en (x, y) y alto px de alto */
-    osito(x, y, alto, ver) { osito.g.visible = osito.sombra.visible = ver; if (!ver) return; const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my); osito.talla(alto / g.ih * N * -p.z / F); osito.poner(p.x, p.y, p.z); },
+    osito(x, y, alto, ver, espejo) { osito.g.visible = osito.sombra.visible = ver; if (!ver) return; osito.espejo = !!espejo; const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my); osito.talla(alto / g.ih * N * -p.z / F); osito.poner(p.x, p.y, p.z); },
     async vestir(capas) { const clave = capas.map(c => c.src).join('|'); if (clave === puesta) return; puesta = clave; const c = await piezas(osito.d, capas); if (puesta !== clave) return; osito.mallas.forEach((q, i) => { const t = lisa(new T.CanvasTexture(c[i])); q.material.uniforms.tex.value.dispose(); q.material.uniforms.tex.value = t; }); },
     volar(v) { C.vuelo = v; },   // entrar: la cámara avanza por el camino
     /* qué amigos se ven: los que ya ganó (el osito, siempre). Los que llegan nuevos saludan al aparecer */

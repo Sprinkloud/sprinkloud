@@ -568,13 +568,17 @@
     const acomodarDice = () => {
       const bs = [...caja.querySelectorAll('.boton-tapiz .puff')].map(b => b.getBoundingClientRect()), q = caja.getBoundingClientRect();
       const choca = () => { const a = dice.getBoundingClientRect(); return a.left < q.left + 4 || a.right > q.right - 4 || bs.some(b => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2); };
-      for (const c of [[], ['otro-lado'], ['abajo'], ['otro-lado', 'abajo']]) { dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...c); if (!choca()) return; }
-      dice.classList.remove('otro-lado', 'abajo');
+      // si ninguna queda libre, la que menos estorba: lo que se sale del tapiz y lo que tapa de los botones (1-ene-2027)
+      const cuanto = () => { const a = dice.getBoundingClientRect(); return Math.max(0, q.left + 4 - a.left) * 3 + Math.max(0, a.right - q.right + 4) * 3 + bs.reduce((t, b) => t + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / 40, 0); };
+      let mejor = null, menos = Infinity;
+      for (const c of [[], ['otro-lado'], ['abajo'], ['otro-lado', 'abajo']]) { dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...c); if (!choca()) return; const m = cuanto(); if (m < menos) { menos = m; mejor = c; } }
+      dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...mejor);
     };
-    const decir = () => { if (!dice) return; requestAnimationFrame(() => { if (dice.isConnected) acomodarDice(); dice.classList.add('ver'); }); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
+    const decir = () => { if (!dice) return; requestAnimationFrame(() => { if (dice.isConnected) acomodarDice(); dice.classList.add('ver'); }); setTimeout(() => { if (dice.isConnected && dice.classList.contains('ver')) acomodarDice(); }, 700); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
     let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
     const vivos = new Map();   // lo que está en pantalla (solo lo cercano: el camino entero tiene 180 botones)
     let rel = null, posAntes = null;   // el relieve, cuando está puesto en este tapiz
+    let ladoOsito = 0;   // en relieve: 1, el osito a la derecha del botón de hoy; -1, a la izquierda (donde hay más espacio)
     let escena = ESCENA_TAPIZ, sinAncha = false;   // el dibujo que se ve: el de la escena o su versión cuadrada (.ancha)
 
     /* medidas: el botón de adelante mide D; el horizonte queda a 30 % del alto; A es cuánto se curva el camino */
@@ -616,7 +620,7 @@
             else {
               sinEscena = true; caja.classList.remove('con-escena');
               // 31-dic-2026: sin el dibujo, el relieve no tiene dónde ubicarse; se quita y queda el tapiz dibujado (antes quedaba sin botones)
-              if (rel) { if (rel.lienzo) rel.lienzo.remove(); rel = null; caja.classList.remove('con-relieve', 'relieve-listo'); }
+              if (rel) { if (rel.lienzo) rel.lienzo.remove(); rel = null; ladoOsito = 0; caja.classList.remove('con-relieve', 'relieve-listo', 'osito-izq'); }
             }
             if (medir()) pintar();
           });
@@ -646,7 +650,7 @@
       rel.alPintar = () => { if (rel && caja.isConnected) pintar(); };
       rel.alApagar = por => {
         if (por === 'lento' || por === 'contexto') { try { localStorage.setItem('bosque-relieve-lento', String(Date.now())); } catch (e) { } }
-        relieve = null; relieveCarga = Promise.resolve(null); rel = null; caja.classList.remove('con-relieve', 'relieve-listo');
+        relieve = null; relieveCarga = Promise.resolve(null); rel = null; ladoOsito = 0; caja.classList.remove('con-relieve', 'relieve-listo', 'osito-izq');
         if (caja.isConnected && medir()) pintar();
       };
       /* 31-dic-2026 (la dueña: «que vayan apareciendo»): en el mapa solo están los amigos que ya ganó; el que llega saluda */
@@ -655,7 +659,7 @@
       rel.amigos(suyos, vistos ? suyos.filter(id => !vistos.includes(id)) : []);
       try { localStorage.setItem(llave, JSON.stringify(suyos)); } catch (e) { }
       rel.camina(false); if (medir()) pintar();
-      requestAnimationFrame(() => requestAnimationFrame(() => { caja.classList.add('relieve-listo'); if (dice && dice.classList.contains('ver')) acomodarDice(); }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { caja.classList.add('relieve-listo'); if (dice && dice.classList.contains('ver')) { acomodarDice(); setTimeout(() => { if (dice.isConnected && dice.classList.contains('ver')) acomodarDice(); }, 650); } }));   // otra vez cuando el relieve ya se asentó
     }
     const proy = d => {
       const s = Math.pow(geo.R, d), y = geo.hy + (geo.by - geo.hy) * s, e = geo.esc;
@@ -733,10 +737,35 @@
       }
       // el osito junto al botón de hoy, a la izquierda (el camino dobla a la derecha justo después); mientras el bosque da el paso, camina adelante
       const tO = caminando ? pos : hoy;
-      if (tO - pos > -1 && tO - pos < 8) { if (!osito.isConnected) mundo.append(osito); ubicar(osito, tO - pos, rel ? geo.D * 0.62 + geo.alto * 0.27 : -geo.D * 1.02, '-100%', geo.D * 0.42); } else osito.remove();
-      if (rel) {   // en relieve va a la derecha: la patita con la que saluda queda libre y no tapa los botones que siguen
+      /* en relieve, el osito va del lado del botón donde hay más espacio hasta el borde del tapiz, mirando hacia afuera: la
+         patita con la que saluda y su burbujita quedan libres y no tapan los botones que siguen (1-ene-2027, la dueña: «pon el
+         osito del otro lado del botón donde hay más espacio y así no tapa nada»). «Más espacio» = cuánto taparía de los
+         botones de al lado (el camino dobla y el siguiente suele quedar justo encima de un costado) y cuánto se saldría del
+         tapiz. Cambia de lado solo si el otro es claramente mejor, para que no salte mientras se arrastra el camino. */
+      let ladoPx = -geo.D * 1.02;
+      if (rel) {
+        const d0 = tO - pos, p = proy(d0), alto = geo.alto * p.s, w = alto * 0.46, y1 = p.y + geo.D * 0.42 * p.s, y0 = y1 - alto;
+        // el centro del osito de cada lado, sin salirse del tapiz (en 320 px, a la izquierda quedaba cortado por el borde)
+        const xDe = s => Math.max(12 + w / 2, Math.min(geo.W - 12 - w / 2, p.x + s * (geo.D * 0.62 + geo.alto * 0.27) * p.s));
+        const estorbo = s => {
+          const x = xDe(s);
+          let mal = 0;
+          [-1, 0, 1, 2, 3].forEach(k => {
+            const b = proy(d0 + k), r = geo.D * b.s * 0.62;   // con un margen: que tampoco quede pegado a un botón
+            const ox = Math.min(x + w / 2, b.x + r) - Math.max(x - w / 2, b.x - r), oy = Math.min(y1, b.y + r) - Math.max(y0, b.y - r);
+            if (ox > 0 && oy > 0) mal += ox * oy / r;
+          });
+          return mal;
+        };
+        const der = estorbo(1), izq = estorbo(-1);
+        const nuevo = !ladoOsito ? (izq < der ? -1 : 1) : ladoOsito > 0 && izq < der - 8 ? -1 : ladoOsito < 0 && der < izq - 8 ? 1 : ladoOsito;
+        if (nuevo !== ladoOsito) { ladoOsito = nuevo; caja.classList.toggle('osito-izq', ladoOsito < 0); if (dice) requestAnimationFrame(() => { if (dice.isConnected) acomodarDice(); }); }
+        ladoPx = (xDe(ladoOsito) - p.x) / p.s;
+      }
+      if (tO - pos > -1 && tO - pos < 8) { if (!osito.isConnected) mundo.append(osito); ubicar(osito, tO - pos, ladoPx, '-100%', geo.D * 0.42); } else osito.remove();
+      if (rel) {
         const d = tO - pos, q = proy(d);
-        rel.osito(q.x + q.s * (geo.D * 0.62 + geo.alto * 0.27), q.y + q.s * geo.D * 0.42, geo.alto * q.s, d > -0.7 && d < 7);
+        rel.osito(q.x + q.s * ladoPx, q.y + q.s * geo.D * 0.42, geo.alto * q.s, d > -0.7 && d < 7, ladoOsito < 0);
       }
       vivos.forEach((n, clave) => {
         if (quedan.has(clave)) return;

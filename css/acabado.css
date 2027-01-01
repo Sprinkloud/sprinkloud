@@ -283,9 +283,13 @@
 .tapiz.con-escena.con-relieve .tapiz-trama { opacity: .1; }
 .con-relieve .osito-camino .osito-vestido { opacity: 0; transition: opacity 600ms ease; animation: none; }
 .con-relieve:not(.relieve-listo) .osito-camino .osito-vestido { opacity: 0; }
-.con-relieve .osito-dice { left: auto; right: 8%; border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
+/* 1-ene-2027: en relieve el osito va del lado del botón con más espacio (.osito-izq en el tapiz si va a la izquierda) y la
+   burbujita sale hacia afuera, lejos del camino */
+.con-relieve .osito-dice { left: 55%; right: auto; border-radius: 16px 16px 16px 4px; transform-origin: 0 100%; }
+.con-relieve.osito-izq .osito-dice { left: auto; right: 55%; border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
 /* si en su lado tapa un botón, la burbujita se va al otro lado o más abajo (acomodarDice en app.js) */
 .osito-dice.otro-lado { left: auto; right: 12%; border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
-.con-relieve .osito-dice.otro-lado { left: 62%; right: auto; border-radius: 16px 16px 16px 4px; transform-origin: 0 100%; }
+.con-relieve .osito-dice.otro-lado { left: auto; right: 8%; border-radius: 16px 16px 4px 16px; transform-origin: 100% 100%; }
+.con-relieve.osito-izq .osito-dice.otro-lado { left: 8%; right: auto; border-radius: 16px 16px 16px 4px; transform-origin: 0 100%; }
 .osito-dice.abajo { bottom: 58%; }
 .tapiz.sobre-amigo { cursor: pointer; }
