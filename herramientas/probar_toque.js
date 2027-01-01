@@ -30,7 +30,12 @@ async page => {
   r.cuatroPorLeccion = bs.filter(b => / de 4/.test(b.et)).length === bs.length;
   const deHoy = bs.filter(b => b.et.startsWith('Lección ' + bs.find(x => x.cls.includes('actual')).et.match(/Lección (\d+)/)[1] + ':'));
   r.leccionDeHoy = deHoy.map(b => b.cara + ' ' + b.puff.replace('redondo ', ''));
-  r.coloresBien = /logro-morado/.test(deHoy[0].puff) && /logro-oro/.test(deHoy[1].puff) && /logro-plata/.test(deHoy[2].puff) && /ocre/.test(deHoy[3].puff) && (deHoy[3].cara === '🥁' || deHoy[3].cara === '')   /* 30-dic-2026: el tambor es un dibujo (js/iconos.js), sin letra */;
+  /* 31-dic-2026: el camino solo arma los botones desde 1,6 pasos antes del de hoy (pintar() en js/app.js), así que de la
+     lección de hoy se ven 2 (la práctica 3 y la 4), no los 4. Cada botón se compara con el color de SU práctica
+     (1 morado, 2 dorado, 3 plateado, 4 la de hoy); los colores de las 4 se ven igual en los mini botones del final (r.mini). */
+  const COLOR = ['logro-morado', 'logro-oro', 'logro-plata', 'ocre'];
+  r.coloresBien = deHoy.length >= 2 && deHoy.every(b => COLOR[Number(b.et.match(/práctica (\d) de/)[1]) - 1].split(' ').every(c => b.puff.includes(c)))
+    && deHoy.some(b => /ocre/.test(b.puff) && (b.cara === '🥁' || b.cara === ''))   /* 30-dic-2026: el tambor es un dibujo (js/iconos.js), sin letra */;
 
   // 2) la práctica de ritmo: el alumno toca con la marca de cada nota
   await page.evaluate(() => {

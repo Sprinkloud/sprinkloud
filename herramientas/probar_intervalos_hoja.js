@@ -63,7 +63,8 @@ async page => {
       if (await page.locator('#fin.activa').count()) break;
       const burbuja = await page.locator('.suelta-burbuja').first().textContent().catch(() => '');
       if (/intervalo/i.test(burbuja || '') && await page.locator('.suelta-botones .puff:not([disabled])').count()) {
-        const caras = await page.$$eval('.suelta-botones .puff:not([disabled])', bs => bs.map(b => b.textContent.trim()).filter(t => t !== '↩'));
+        /* 31-dic-2026: el ↩ (quitar la última) ahora es un dibujo (js/iconos.js) y su textContent queda vacío: se salta igual */
+        const caras = await page.$$eval('.suelta-botones .puff:not([disabled])', bs => bs.map(b => b.textContent.trim()).filter(t => t !== '↩' && t !== ''));
         fichas.push(caras.length + ' (' + caras.join(', ') + ')');
         await page.locator('.suelta-botones .puff:not([disabled])').first().click({ force: true });
         await page.waitForTimeout(450);

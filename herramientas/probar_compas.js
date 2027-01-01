@@ -55,8 +55,9 @@ async page => {
     tu: u.tu.join(' '),
     dentro: u.medida && u.medida.dentro, antes: u.medida && u.medida.antes
   })));
-  const esperada = { '3/4': '1 2 3', '4/4': '1 2 3 4', '2/4': '1 2 1 2', '2/2': '1 2 1 2', '6/8': '1 2 1 2' };
-  const mal = ej.filter(x => x.osito !== esperada[x.fraccion] || x.tu !== esperada[x.fraccion] || !x.dentro || !x.antes);
+  /* 31-dic-2026: la cuenta ya no se escribe (la dueña: «quita el numerito suelto»); solo se oye. Ningún número suelto
+     debe aparecer, y la fracción sigue al principio del ritmo. */
+  const mal = ej.filter(x => x.osito !== '' || x.tu !== '' || !['3/4', '4/4', '2/4', '2/2', '6/8'].includes(x.fraccion) || !x.dentro || !x.antes);
   const fin = await page.$eval('#fin', n => n.textContent.match(/¡\d+ %![^.]*\./)?.[0] || '').catch(() => '');
   const desborde = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   return { ejercicios: ej, mal: mal.length, fin, desborde, errores };

@@ -246,7 +246,7 @@
       S.despertar();
       boton.disabled = true; boton.querySelector('.cara').textContent = 'Abriendo…';
       const vuelo = escena.entrar();   // la cámara avanza por el camino mientras llega su bosque
-      let espera = null; const reloj = setTimeout(() => { espera = el('div', { class: 'entrada-espera' }, esperando('Abriendo el bosque…')); boton.after(espera); escena.demora(); }, 1900);
+      let espera = null; const reloj = setTimeout(() => { espera = el('div', { class: 'entrada-espera' }, esperando('Despertando a los amigos del bosque…')); boton.after(espera); escena.demora(); }, 1900);
       try {
         try { estado = await pedido; } catch (e) { pedido = Api.cargar(); estado = await pedido; }
         await vuelo; clearTimeout(reloj); escena.soltar();
@@ -563,7 +563,15 @@
        región del tapiz para los lectores de pantalla. */
     const dice = saludo ? el('div', { class: 'osito-dice', text: saludo }) : null;
     if (dice) { osito.append(dice); caja.setAttribute('aria-label', 'Camino de lecciones. ' + saludo); }
-    const decir = () => { if (!dice) return; requestAnimationFrame(() => dice.classList.add('ver')); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
+    /* 31-dic-2026: la burbujita no tapa ningún botón del camino. En relieve el osito es más grande y a veces quedaba encima del
+       botón que sigue (en todos los celulares, de 320 a 412 px): prueba su lado, el otro y, si no cabe, más abajo. */
+    const acomodarDice = () => {
+      const bs = [...caja.querySelectorAll('.boton-tapiz .puff')].map(b => b.getBoundingClientRect()), q = caja.getBoundingClientRect();
+      const choca = () => { const a = dice.getBoundingClientRect(); return a.left < q.left + 4 || a.right > q.right - 4 || bs.some(b => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2); };
+      for (const c of [[], ['otro-lado'], ['abajo'], ['otro-lado', 'abajo']]) { dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...c); if (!choca()) return; }
+      dice.classList.remove('otro-lado', 'abajo');
+    };
+    const decir = () => { if (!dice) return; requestAnimationFrame(() => { if (dice.isConnected) acomodarDice(); dice.classList.add('ver'); }); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
     let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
     const vivos = new Map();   // lo que está en pantalla (solo lo cercano: el camino entero tiene 180 botones)
     let rel = null, posAntes = null;   // el relieve, cuando está puesto en este tapiz
@@ -605,7 +613,11 @@
           img.addEventListener('error', () => {
             if (sinEscena) return;
             if (escena !== ESCENA_TAPIZ) sinAncha = true;   // el cuadrado no cargó: el mapa alto
-            else { sinEscena = true; caja.classList.remove('con-escena'); }
+            else {
+              sinEscena = true; caja.classList.remove('con-escena');
+              // 31-dic-2026: sin el dibujo, el relieve no tiene dónde ubicarse; se quita y queda el tapiz dibujado (antes quedaba sin botones)
+              if (rel) { if (rel.lienzo) rel.lienzo.remove(); rel = null; caja.classList.remove('con-relieve', 'relieve-listo'); }
+            }
             if (medir()) pintar();
           });
           img.sizes = Math.round(iw) + 'px';   // antes que srcset, para que elija bien la primera vez
@@ -619,7 +631,7 @@
       geo.alto = D * 1.55;
       if (rel) geo.alto = Math.max(D * 1.7, Math.min(D * 2.6, geo.by + D * 0.42 - (proy(1).y + D * geo.R * 0.5) + D * 0.06));   // en relieve es más grande, hasta donde empieza el botón que sigue: se le ven los gestos
       osito.style.height = Math.round(geo.alto) + 'px'; osito.style.width = Math.round(geo.alto * (rel ? 0.56 : 700 / 1051)) + 'px';
-      if (rel) {   // el relieve usa siempre el mapa cuadrado: el alto es su parte del medio
+      if (rel && geo.esc) {   // el relieve usa siempre el mapa cuadrado: el alto es su parte del medio
         const e = geo.esc, k = e.ih / 1344, il = escena === ESCENA_TAPIZ ? e.il - 294 * k : e.il;
         rel.colocar({ W, H, il, it: e.it, ih: e.ih, fx: e.il + e.iw * centroCamino(escena, (geo.by - e.it) / e.ih * 100) / 100, fy: geo.by });
       }
@@ -643,7 +655,7 @@
       rel.amigos(suyos, vistos ? suyos.filter(id => !vistos.includes(id)) : []);
       try { localStorage.setItem(llave, JSON.stringify(suyos)); } catch (e) { }
       rel.camina(false); if (medir()) pintar();
-      requestAnimationFrame(() => requestAnimationFrame(() => caja.classList.add('relieve-listo')));
+      requestAnimationFrame(() => requestAnimationFrame(() => { caja.classList.add('relieve-listo'); if (dice && dice.classList.contains('ver')) acomodarDice(); }));
     }
     const proy = d => {
       const s = Math.pow(geo.R, d), y = geo.hy + (geo.by - geo.hy) * s, e = geo.esc;

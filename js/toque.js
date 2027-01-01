@@ -246,8 +246,9 @@ window.Toque = (function () {
       const t0 = ahora() + .3, ini = t0 + previa * cm.pulso * q;
       if (!osito && actual) actual.ini = ini;
       for (let b = 0; b < previa + pulsos; b++) S.clic(t0 + b * cm.pulso * q, (b < previa ? b : b - previa) % porCompas === 0);
-      for (let b = 0; b < previa; b++) S.luego((t0 - ahora() + b * cm.pulso * q) * 1000, () => { msj.className = 'mensaje'; msj.textContent = String(b % porCompas + 1); });
-      S.luego((ini - ahora()) * 1000, () => { msj.textContent = ''; });
+      // la cuenta previa solo se oye (los clics, el primero de cada compás más fuerte) y la fracción la dice de antemano;
+      // el número suelto que salía debajo se quitó (31-dic-2026, la dueña: «quita el numerito suelto»)
+      S.luego((t0 - ahora()) * 1000, () => { msj.className = 'mensaje'; msj.textContent = ''; });
       notas.forEach(n => {
         const cuando = ini + n.t * q;
         if (osito) S.notaRitmo(cuando, Math.abs(n.t - Math.round(n.t)) < .01, n.d * q);

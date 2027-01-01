@@ -11,7 +11,8 @@ let fallos = 0, pasos = 0;
 const ok = (c, msg, extra) => { pasos++; if (!c) { fallos++; console.log('  ✗ ' + msg, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : ''); } else console.log('  ✓ ' + msg); };
 
 (async () => {
-  const navegador = await chromium.launch({ channel: 'chrome', headless: true });
+  /* 31-dic-2026: sin GPU, como correr_revision.js (con el relieve, la GPU se quedaba sin memoria y la página se caía) */
+  const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: process.env.GPU === '1' ? [] : ['--disable-gpu'] });
   for (const [w, h] of TAMANOS) {
     console.log('\n' + w + ' × ' + h);
     const ctx = await navegador.newContext({ viewport: { width: w, height: h }, hasTouch: w < 700 });

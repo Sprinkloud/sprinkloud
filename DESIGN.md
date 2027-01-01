@@ -133,9 +133,11 @@ El alumno entra a un libro de cuentos. Todo parece pintado sobre papel de acuare
 
 ## Teclado
 - **Cajones (premios):** el foco entra al primer botón, Tab da la vuelta adentro, Escape cierra y el foco vuelve a donde estaba.
+- **Fondo de las páginas sin escenario (31-dic-2026):** **crema claro** (`#F8F3E8`, casi blanco, con la textura de papel apenas), elegido en vivo por la dueña. Lo probó contra madera, papel beige, verde pino y vino tenue: «el verde hace todo muy frío, el rojo se mira muy rosado». Las hojas van blancas y el texto suelto en tinta café. El mapa y la entrada llevan el bosque difuminado; la chimenea, su escena a pantalla llena.
+- **El encuadre (31-dic-2026):** como el mapa, cada pantalla es una lámina (el crema de arriba, o la escena en la casita y sus mapas) a 8 px del borde, con esquinas `--radio`, `--sombra-papel` y la costura punteada del tapiz (2 px, `rgba(138, 90, 53, .42)`, 6 a 8 px hacia adentro), sobre el bosque difuminado. La dueña: «me gusta cómo el mapa tiene ese bonito encuadre, ponlas las demás así». Una pantalla nueva lo hereda sola (`css/casita.css`); solo la chimenea queda de borde a borde.
 - **El mapa en relieve (31-dic-2026):** la cámara se mece apenas y lo de adelante se corre más que lo de atrás; los animalitos respiran, parpadean y miran. Es ambiente: nada de eso pide atención ni tapa un botón. Con movimiento reducido no se usa.
 - **Botones del camino:** se abren con Enter o con la barra espaciadora; las flechas ↑ ↓ mueven el tapiz un botón (280 ms, `--ease-out`). El paso del bosque al lograr una práctica es el único movimiento largo (600 ms por botón, ease-in-out fuerte), porque explica que se avanzó; arrastrar lo corta. La estrella del botón logrado salta una vez (520 ms).
 
 ## Excepciones del detector de impeccable (`.impeccable/config.json`)
-El fondo de papel (musgo claro desde el 23-dic-2026) y las luciérnagas que titilan con su brillo son parte del cuento, no adornos por costumbre.
+El fondo de papel y las luciérnagas que titilan con su brillo son parte del cuento, no adornos por costumbre.
 - **Hover:** solo con mouse (`@media (hover: hover) and (pointer: fine)`).

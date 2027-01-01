@@ -272,7 +272,7 @@ window.Actividades = (function () {
       luces.querySelectorAll('i').forEach(i => { i.className = ''; });
       const t0 = S.ahora() + .3;
       for (let b = 0; b < 4 + golpes; b++) S.clic(t0 + b * beat, b % 4 === 0);
-      for (let b = 0; b < 4; b++) S.luego((t0 - S.ahora() + b * beat) * 1000, () => { msj.textContent = String(b + 1); });
+      // la cuenta previa solo se oye (el clic): el número suelto debajo del tambor se quitó (31-dic-2026, la dueña)
       for (let b = 0; b < golpes; b++) {
         S.luego((t0 - S.ahora() + (4 + b) * beat) * 1000, () => {
           msj.textContent = '';
