@@ -9,7 +9,7 @@ def fondo():
     d=np.hypot(xx-.5,yy-.42);lz=np.exp(-(d/.36)**2)[...,None];a=a*(1-.5*lz)+np.array((255,246,208))*.5*lz
     a*=(1-.38*np.clip((d-.36)/.42,0,1)**1.2)[...,None];return Image.fromarray(a.clip(0,255).astype('u1')).convert('RGBA')
 def oso(ancho,cy,borde=11):
-    o=Image.open(B+'vestidor/base.webp').convert('RGBA');o.alpha_composite(Image.open(B+'vestidor/bufanda.webp').convert('RGBA'))
+    o=Image.open(B+'vestidor/base.webp').convert('RGBA');o.alpha_composite(Image.open(B+'muneco/osito-boca-suave.webp').convert('RGBA'),(285,280));o.alpha_composite(Image.open(B+'vestidor/bufanda.webp').convert('RGBA'))
     k=ancho/375;o=o.resize((round(o.width*k),round(o.height*k)),Image.LANCZOS);c=Image.new('RGBA',(N,N));x=round(N/2-345*k);y=round(cy-235*k)
     t=Image.new('RGBA',(N*2,N*2));t.paste(o,(N//2+x,N//2+y));o=t.crop((N//2,N//2,N//2+N,N//2+N));al=np.array(o)[...,3]/255.
     # el borde de calcomanía, como los demás dibujos

@@ -1203,6 +1203,7 @@ window.Actividades = (function () {
       const amigo = amigos[i % amigos.length], tam = (window.BOSQUE_AMIGOS || {})[amigo] || .8;
       const vivo = window.Muneco && window.Muneco.crear(amigo, { clase: 'suelta-amigo' });
       const cara = vivo || el('img', { class: 'suelta-amigo', src: 'assets/arte/amigo-' + amigo + '.webp', alt: '' });
+      if (vivo) vivo.piensa();
       if (vivo && i === 0) setTimeout(() => vivo.haz('saluda'), 350);
       cara.style.setProperty('--alto', Math.round(124 * (.62 + .38 * tam / .87)) + 'px');   // los más chicos se ven más chicos (la ficha de tamaños)
       const it = q.it.nodo;

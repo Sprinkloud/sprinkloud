@@ -4,6 +4,8 @@
    transform y opacity: los mueve la tarjeta gráfica, sin calcular nada cuadro a cuadro. Pesan de 40 a 70 KB cada uno.
    Los movimientos están en css/muneco.css. Con movimiento reducido quedan quietos.
      const m = Muneco.crear('zorro');  m.haz('saluda');   // 'saluda' · 'celebra' · 'asiente' · 'animo' · 'escucha'
+   El osito tiene tres caras (2-ene-2027, idea de la dueña): sonríe suave; sonríe grande al saludar, al celebrar y de vez en
+   cuando; y se pone atento, sin sonreír, mientras el alumno responde (m.piensa(true)). Solo cambia la boca.
    El osito lleva la ropa del vestidor: Muneco.crear('osito', { capas: [{ ranura, src }] }). */
 window.Muneco = (function () {
   const D = window.BOSQUE_MUNECOS, LW = 700, LH = 1051;
@@ -11,14 +13,16 @@ window.Muneco = (function () {
   const hoja = () => { const c = document.createElement('canvas'); c.width = LW; c.height = LH; return c; };
   const memoria = new Map();
   const dibujo = src => { if (!memoria.has(src)) memoria.set(src, new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => { memoria.delete(src); no(Error(src)); }; i.src = src; })); return memoria.get(src); };
+  /* la boca: un pedacito encima del dibujo de siempre (herramientas/relieve/bocas.py). La suave va pintada en el cuerpo. */
+  const BOCA = [285, 280, 420, 370], boca = n => 'assets/muneco/osito-boca-' + n + '.webp';
   const trazo = (x, P) => { x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
 
   /* El osito vestido, repartido en piezas: el cuerpo sin el brazo que saluda, ese brazo con su manga, y lo del cuello, que va
      por encima. Las prendas están dibujadas sobre el mismo lienzo (700 × 1051). La usa también js/relieve.js. */
   async function piezas(d, capas, funde) {
-    const base = await dibujo('assets/vestidor/base.webp'), ims = (await Promise.all(capas.map(c => dibujo(c.src).then(i => ({ i, r: c.ranura })).catch(() => null)))).filter(Boolean);
+    const [base, suave] = await Promise.all([dibujo('assets/vestidor/base.webp'), dibujo(boca('suave')).catch(() => null)]), ims = (await Promise.all(capas.map(c => dibujo(c.src).then(i => ({ i, r: c.ranura })).catch(() => null)))).filter(Boolean);
     const [hx, hy] = d.hombro, [ex, ey] = d.eje, todo = hoja(), x = todo.getContext('2d'), sin = hoja(), y = sin.getContext('2d', { willReadFrequently: true }), cuello = hoja(), z = cuello.getContext('2d');
-    [x, y].forEach(c => c.drawImage(base, 0, 0));
+    [x, y].forEach(c => { c.drawImage(base, 0, 0); if (suave) c.drawImage(suave, BOCA[0], BOCA[1]); });
     ims.forEach(({ i, r }) => { x.drawImage(i, 0, 0, LW, LH); (r === 'cuello' ? z : y).drawImage(i, 0, 0, LW, LH); });
     /* lo de adelante del hombro (hacia la mano) o lo de atrás, como un rectángulo grande girado con el brazo */
     const medio = (c, desde, hasta) => { c.save(); c.translate(hx, hy); c.rotate(Math.atan2(ey, ex)); c.beginPath(); c.rect(desde, -700, hasta - desde, 1400); c.restore(); };
@@ -58,6 +62,7 @@ window.Muneco = (function () {
       const o = poner(el('span', 'mu-ojo', cabeza), [ex - d.r[0] * 1.5, ey - d.r[1] * 1.45, ex + d.r[0] * 1.5, ey + d.r[1] * 1.45]);
       o.innerHTML = '<svg viewBox="0 0 30 30"><ellipse cx="15" cy="15" rx="10.8" ry="11.4" fill="' + d.piel[i] + '"/><path class="cierra" d="M5 17Q15 23 25 17"/><path class="rie" d="M5 18Q15 8 25 18"/></svg>';
     });
+    if (d.viste) ['seria', 'grande'].forEach(n => { const i = poner(el('img', 'mu-boca ' + n, cabeza), BOCA); i.alt = ''; i.draggable = false; i.src = boca(n); });
     if (d.viste && cuello) cuerpo.append(cuello);
     /* el osito se arma en lienzos grandes; para verlo chiquito se achican por pasos (si no, los pelitos de la orilla quedan como
        puntitos). Se rehace solo cuando cambia de tamaño: p. ej., al abrir la pestaña donde estaba escondido. */
@@ -79,7 +84,11 @@ window.Muneco = (function () {
     /* un gesto y vuelve solo a respirar */
     let reloj = 0; const DURA = { saluda: 2300, celebra: 1500, asiente: 900, animo: 1300, escucha: 0 };
     m.haz = g => { clearTimeout(reloj); Object.keys(DURA).forEach(k => m.classList.remove(k)); if (!g) return m; void m.offsetWidth; m.classList.add(g); if (DURA[g]) reloj = setTimeout(() => m.classList.remove(g), DURA[g]); return m; };
+    /* mientras el alumno responde: el osito, atento (los gestos mandan sobre esta cara) */
+    m.piensa = v => { m.classList.toggle('piensa', v !== false); return m; };
     return m;
   }
-  return { crear, piezas, tiene: id => !!D[id] };
+  /* las caras seria y grande, lado a lado, para el osito del mapa (js/relieve.js) */
+  async function bocas() { const c = document.createElement('canvas'), w = BOCA[2] - BOCA[0], h = BOCA[3] - BOCA[1]; c.width = w * 2; c.height = h; const x = c.getContext('2d'); (await Promise.all(['seria', 'grande'].map(n => dibujo(boca(n))))).forEach((i, k) => x.drawImage(i, k * w, 0)); return { dibujo: c, caja: BOCA }; }
+  return { crear, piezas, bocas, boca, tiene: id => !!D[id] };
 })();

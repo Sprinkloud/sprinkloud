@@ -7,6 +7,13 @@
 .mu-torso { -webkit-mask: linear-gradient(transparent calc(var(--cuello) - 5%), #000 calc(var(--cuello) - 1%)); mask: linear-gradient(transparent calc(var(--cuello) - 5%), #000 calc(var(--cuello) - 1%)); }
 .mu-cabeza { transform-origin: var(--cx) var(--cuello); animation: mu-mira 8.5s ease-in-out var(--fase, 0s) infinite; }
 .mu-cabeza > img, .mu-cabeza > canvas { -webkit-mask: linear-gradient(#000 calc(var(--cuello) - 1%), transparent calc(var(--cuello) + 3%)); mask: linear-gradient(#000 calc(var(--cuello) - 1%), transparent calc(var(--cuello) + 3%)); }
+.muneco .mu-cabeza > .mu-boca { position: absolute; pointer-events: none; opacity: 0; transition: opacity .22s ease; -webkit-mask: none; mask: none; }
+.mu-boca.grande { animation: mu-rie 13s linear calc(var(--fase, 0s) * 2) infinite; }   /* de vez en cuando sonríe más */
+.piensa .mu-boca.seria, .escucha .mu-boca.seria { opacity: 1 !important; }
+.piensa .mu-boca.grande, .escucha .mu-boca.grande { animation: none; }
+.ejemplo .mu-boca.seria, .es-ejemplo .mu-boca.seria, .saluda .mu-boca.seria, .celebra .mu-boca.seria, .animo .mu-boca.seria, .asiente .mu-boca.seria { opacity: 0 !important; }
+.muneco.saluda .mu-boca.grande, .muneco.celebra .mu-boca.grande { opacity: 1; animation: none; }
+@keyframes mu-rie { 0%, 58%, 82%, 100% { opacity: 0; } 60%, 80% { opacity: 1; } }
 .mu-ojo { opacity: 0; animation: mu-parpadea 5.3s linear var(--fase, 0s) infinite; }
 .mu-ojo svg { display: block; width: 100%; height: 100%; }
 .mu-ojo path { fill: none; stroke: #33211a; stroke-width: 3.2; stroke-linecap: round; }

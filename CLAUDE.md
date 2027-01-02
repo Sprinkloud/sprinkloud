@@ -53,6 +53,17 @@ python herramientas/copiar_motores.py         # vuelve a copiar los ejercicios d
 | `manifest.json`, `assets/icono-*.png` | Instalable en la pantalla de inicio. **Desde el 31-dic-2026 es el osito de la app con su bufanda (ver «Ícono nuevo»).** Del 29 al 31-dic fue el osito leyendo la partitura (`Descargas/sticker-osito-leyendo.jpg`, recortado al cuadro 102,150 – 922,970 y llevado a 512 y 192 px; la dueña: «cambia el ícono de la app por el que acabo de descargar»). La app de Google Play toma este mismo `icono-512.png` al armarse (`App_Bosque_Play/twa-manifest.json`): para que cambie en Play hay que publicar el bosque, volver a armar el paquete y subirlo |
 | `assets/vista-previa-osito.jpg` | Imagen del enlace en WhatsApp, Facebook e Instagram (Open Graph, 1200×630): **el osito original del bosque** (`Libro_Sprinkloud/img/personajes/bear-recorte.jpg`), con los costados del color del papel. Cambiada el 3-nov a pedido de la dueña: el oso de Gemini con la palabra Sprinkloud no se parecía al personaje. El nombre cambió para que WhatsApp no muestre la vieja; en los enlaces ya mandados puede tardar en cambiar |
 
+## Las expresiones del osito (2-ene-2027, publicado)
+Idea de la dueña: «normalmente está con la sonrisa 1, a veces sonríe más, también puede estar más sin sonreír, por ejemplo
+mientras se está respondiendo una pregunta».
+- `assets/vestidor/base.webp` NO se toca (es el osito de siempre, cara seria). Encima va solo la boca:
+  `assets/muneco/osito-boca-{seria,suave,grande}.webp`, en 285,280–420,370 del lienzo de 700 × 1051.
+- `js/muneco.js`: la suave va pintada en el cuerpo; seria y grande son dos capas que aparecen con opacity (`css/muneco.css`).
+  Grande: saluda, celebra y de vez en cuando. Seria: `m.piensa()` (la ponen `Companero` y «montar» de actividades.js) y `escucha`.
+  En el ejemplo y al equivocarse (`animo`): suave, para no regañar. Los gestos mandan sobre `piensa`.
+- `js/relieve.js` (mapa): uniforms `seria` y `rie`; cambia solo cada tantos segundos. Ropero: `img.boca` en `.osito-vestido`.
+- Sticker e ícono: con la sonrisa suave. Generadores en `herramientas/relieve/`: `sonrisa.py` → `bocas.py` → `caras.py` (sticker) e `icono.py`.
+
 ## Los amigos del bosque ORIGINALES (1-ene-2027, publicado)
 La dueña mandó sus dibujos: «Estos son los amigos del bosque originales, quiero que los subas a la app reemplazando los otros» y, del osito, «quiero que esté feliz el osito, no serio». Sus archivos (`amigos.png`, la lámina con los siete, y `sticker-osito-saludando.jpg`) son suyos y NO están en este repo, que es público.
 - **El osito NO cambió:** se probó el de `sticker-osito-saludando`, deformado para calzar en la silueta del vestidor, y se publicó unas horas el 1-ene. La dueña, 2-ene: «el osito quedó deforme, así que deja los amigos pero el osito regrésale al anterior». Volvieron su dibujo, su bufanda, su sticker y el ícono (del commit cefcb7e). **No volver a estirar un dibujo suyo para que le quede la ropa.** Los intentos quedaron en `herramientas/relieve/oso1.py` y `oso2.py`: no usarlos.

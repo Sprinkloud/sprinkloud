@@ -100,30 +100,34 @@ const matAnimal = (tex, u) => new T.ShaderMaterial({ side: T.DoubleSide, alphaTo
     vec3 l=vec3((p.x-centro)*(1.-aplasta*.55),(pie-p.y)*(1.+aplasta),p.z);nn=normalize(mat3(modelMatrix)*vec3(n.x,-n.y,n.z));hh=l.y;
     vec4 vv=viewMatrix*modelMatrix*vec4(l,1.);gl_Position=projectionMatrix*vv;
     if(sesgo>0.){vv.z+=sesgo;vec4 c=projectionMatrix*vv;gl_Position.z=c.z/c.w*gl_Position.w;}}`,   // solo cambia el orden, no el lugar: al osito nunca lo tapa un pino
-  fragmentShader: `uniform sampler2D tex;uniform vec2 hombro,eje;uniform float esBrazo,delante,radio,rc,brazo;uniform vec3 luz,p1,p2;uniform vec2 e1,e2,re;uniform float par,feliz,frio;varying vec2 u,q;varying vec3 nn;varying float hh;
+  fragmentShader: `uniform sampler2D tex;uniform vec2 hombro,eje;uniform float esBrazo,delante,radio,rc,brazo;uniform vec3 luz,p1,p2;uniform vec2 e1,e2,re;uniform float par,feliz,frio,seria,rie,conBoca;uniform sampler2D bocas;uniform vec4 cajaB;varying vec2 u,q;varying vec3 nn;varying float hh;
   void ojo(inout vec3 c,vec2 e,vec3 piel){vec2 k=(q-e)/re;float d=length(k*vec2(.80,.80));if(d>1.25)return;
     float m=1.-smoothstep(.98,1.14,d);float linea=mix(-1.4,1.5,par);c=mix(c,piel*(.97+.03*sin(q.x*.7+q.y*.5)),m*smoothstep(-.12,.12,linea-k.y));
     float y=mix(.42-.55*k.x*k.x,-.30+.62*k.x*k.x,feliz);float t=1.-smoothstep(.13,.25,abs(k.y-y));c=mix(c,vec3(.20,.13,.09),t*smoothstep(.55,.95,par)*(1.-smoothstep(1.02,1.16,abs(k.x))));}
+  void boca(inout vec3 c){vec2 k=(q-cajaB.xy)/(cajaB.zw-cajaB.xy);if(k.x<.01||k.x>.99||k.y<.01||k.y>.99)return;   // la cara atenta y la sonrisa grande (la suave ya va pintada)
+    vec4 s=texture2D(bocas,vec2(k.x*.5,1.-k.y)),g=texture2D(bocas,vec2(k.x*.5+.5,1.-k.y));c=mix(c,s.rgb,s.a*seria);c=mix(c,g.rgb,g.a*rie);}
   void main(){vec4 c=texture2D(tex,u);float a=(c.a-.5)/max(fwidth(c.a),.0001)+.5;a=clamp(a,0.,1.);if(esBrazo*delante>.5){a*=smoothstep(-radio*.95,rc>0.?-radio*.55:0.,dot(q-hombro,eje));if(rc>0.)a*=mix(smoothstep(rc-15.,rc-10.,length(q-hombro)),1.,smoothstep(.06,.3,brazo));}if(a<.02)discard;
-    vec3 col=c.rgb;ojo(col,e1,p1);ojo(col,e2,p2);
+    vec3 col=c.rgb;if(conBoca>.5)boca(col);ojo(col,e1,p1);ojo(col,e2,p2);
     vec3 n=normalize(nn);float l=dot(n,luz);col*=.86+.24*smoothstep(-.35,1.,l);col+=pow(max(0.,1.-abs(n.z)),3.)*max(0.,-n.x*.5+n.y*.6)*.10;
     col=mix(col,col*mix(vec3(.80,.86,.70),vec3(.80,.86,.98),frio),(1.-smoothstep(0.,170.,hh))*.75);
     gl_FragColor=vec4(col,a);}` });
 class Animal {
   constructor(d, tex, op) {
-    Object.assign(this, op, { d, n: d.n }); this.g = new T.Group(); this.u = {
+    Object.assign(this, op, { d, n: d.n, bocas: d.bocas }); this.g = new T.Group(); this.u = {
       cab: { value: new T.Vector3() }, cuello: { value: new T.Vector3(...d.cuello, 0) }, oreja: { value: new T.Vector2() }, oI: { value: new T.Vector2(...d.orejas[0]) }, oD: { value: new T.Vector2(...d.orejas[1]) },
       hombro: { value: new T.Vector2(...d.hombro) }, rabo: { value: new T.Vector2(...(d.cola || [0, 0])) }, cola: { value: 0 }, aire: { value: 0 }, aplasta: { value: 0 }, brazo: { value: 0 }, codo: { value: 0 }, largo: { value: d.largo }, eje: { value: new T.Vector2(...d.eje) }, radio: { value: d.R }, rc: { value: d.rc }, gordo: { value: new T.Vector3(...d.gordo) }, sube: { value: d.sube }, delante: { value: d.delante },
       centro: { value: d.cx }, pie: { value: d.pie }, e1: { value: new T.Vector2(...d.ojos[0]) }, e2: { value: new T.Vector2(...d.ojos[1]) }, re: { value: new T.Vector2(...d.r) },
-      p1: { value: new T.Vector3(...d.piel[0]).divideScalar(255) }, p2: { value: new T.Vector3(...d.piel[1]).divideScalar(255) }, par: { value: 0 }, feliz: { value: 0 } };
+      p1: { value: new T.Vector3(...d.piel[0]).divideScalar(255) }, p2: { value: new T.Vector3(...d.piel[1]).divideScalar(255) }, par: { value: 0 }, feliz: { value: 0 },
+      seria: { value: 0 }, rie: { value: 0 }, bocas: { value: null }, cajaB: { value: new T.Vector4(0, 0, 1, 1) } };
     this.mallas = d.partes.map((p, k) => {
       const { nx, ny, caja: [x0, y0, x1, y1] } = p, z = new Int16Array(bytes(p.z).buffer), w = bytes(p.w), c = bytes(p.c), P = [], UV = [], I = [];
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { P.push(mez(x0, x1, i / (nx - 1)), mez(y0, y1, j / (ny - 1)), z[j * nx + i]); UV.push(i / (nx - 1), 1 - j / (ny - 1)); }
       for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const b = j * (nx - 1) + i; if (c[b >> 3] >> (7 - (b & 7)) & 1) { const a = j * nx + i; I.push(a, a + 1, a + nx, a + 1, a + nx + 1, a + nx); } }
       const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); G.setAttribute('peso', new T.BufferAttribute(w, 4, true)); G.setIndex(I); G.computeVertexNormals();
       const nr = G.attributes.normal; let sz = 0; for (let i = 0; i < nr.count; i++) sz += nr.getZ(i); if (sz < 0) for (let i = 0; i < nr.array.length; i++) nr.array[i] *= -1;
-      const m = new T.Mesh(G, matAnimal(tex[k], { ...this.u, esBrazo: { value: +(k === 1) }, sesgo: { value: d.viste ? 1.3 + k * .035 : 0 } })); if (k === 1 && d.delante) Object.assign(m.material, { blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, alphaToCoverage: false }); m.frustumCulled = false; m.renderOrder = 3; m.animal = this; this.g.add(m); return m;
+      const m = new T.Mesh(G, matAnimal(tex[k], { ...this.u, esBrazo: { value: +(k === 1) }, conBoca: { value: +(!!this.bocas && k === 0) }, sesgo: { value: d.viste ? 1.3 + k * .035 : 0 } })); if (k === 1 && d.delante) Object.assign(m.material, { blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, alphaToCoverage: false }); m.frustumCulled = false; m.renderOrder = 3; m.animal = this; this.g.add(m); return m;
     });
+    if (this.bocas) { this.u.bocas.value = lisa(new T.CanvasTexture(this.bocas.dibujo)); this.u.cajaB.value.set(...this.bocas.caja); this.cara = 0; this.proxC = 5 + Math.random() * 4; }
     this.sombra = sombra(this.alto * .95, this.alto * .5); escena.add(this.g, this.sombra);
     this.talla(this.alto);
     this.fase = Math.random() * 6; this.prox = 1 + Math.random() * 3; this.ore = 2 + Math.random() * 4; this.mira = [0, 0]; this.miraA = [0, 0]; this.proxM = Math.random() * 3; this.actos = []; this.asoma = 0;
@@ -139,6 +143,11 @@ class Animal {
     if (t > this.prox) { this.pp = t; this.prox = t + (Math.random() < .22 ? .32 : 2.2 + Math.random() * 3.4); }
     const pa = this.pp ? (t - this.pp) / .19 : 9, sal = this.acto('saludo'), feliz = sal >= 0 ? suave(Math.min(sal * 7, (1 - sal) * 6)) : 0;
     u.feliz.value = feliz > .02 ? 1 : 0; u.par.value = Math.max(pa < 1 ? Math.sin(pa * Math.PI) : 0, feliz) * vida;
+    /* la cara del osito: sonríe suave; grande al saludar y de vez en cuando; a ratos, tranquilo */
+    if (this.bocas) {
+      if (t > this.proxC) { this.cara = this.cara ? 0 : Math.random() < .65 ? 1 : -1; this.proxC = t + (this.cara ? 2.4 + Math.random() * 1.6 : 4 + Math.random() * 5); }
+      const v = 1 - Math.exp(-dt * 11), c = sal >= 0 ? (sal < .9 ? 1 : 0) : this.cara; u.rie.value += ((c > 0 ? 1 : 0) - u.rie.value) * v; u.seria.value += ((c < 0 ? 1 : 0) - u.seria.value) * v;
+    }
     /* orejas */
     if (t > this.ore) { this.po = t; this.lado = Math.random() < .5 ? 0 : 1; this.ore = t + 2.5 + Math.random() * 5; }
     const po = this.po ? (t - this.po) / .5 : 9, tic = po < 1 ? Math.sin(po * Math.PI * 3) * (1 - po) * .26 : 0;
@@ -235,7 +244,8 @@ export async function crear({ navidad, forzar }) {
   r = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'default' }); r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(navidad ? 0xE4ECEF : 0xEDF1DC);
   aniso = Math.min(4, r.capabilities.getMaxAnisotropy()); U.frio.value = navidad ? 1 : 0;
   const [D, m] = await Promise.all([datos('animales.json'), hacerMapa(navidad ? 'invierno' : 'primavera')]); mapa = m;
-  animales = await Promise.all(D.map(async d => new Animal(d, d.viste ? (await piezas(d, [])).map(c => lisa(new T.CanvasTexture(c))) : await Promise.all(d.partes.map((_, k) => textura(d.n + '-' + k + '.webp'))), !navidad && VIVEN_PRI[d.n] || VIVEN[d.n])));
+  const bocas = await window.Muneco.bocas().catch(() => null);
+  animales = await Promise.all(D.map(async d => new Animal(d.viste ? { ...d, bocas } : d, d.viste ? (await piezas(d, [])).map(c => lisa(new T.CanvasTexture(c))) : await Promise.all(d.partes.map((_, k) => textura(d.n + '-' + k + '.webp'))), !navidad && VIVEN_PRI[d.n] || VIVEN[d.n])));
   osito = animales.find(a => a.n === 'osito');
   animales.forEach(a => { const v = !navidad && VIVEN_PRI[a.n] || VIVEN[a.n], p = mapa.suelo(v.x, v.y); if (v.atras) { p.x *= 1 + v.atras / -p.z; p.y *= 1 + v.atras / -p.z; p.z -= v.atras; } a.poner(p.x, p.y, p.z); });
   nieve = copos(420); escena.add(nieve); if (!navidad) mars = ['#F2B84B', '#E9A596', '#9CB8C6'].map(c => { const m = mariposa(c); escena.add(m); return m; });

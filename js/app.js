@@ -91,7 +91,7 @@
   let turnoAmigo = 0;
   window.Companero = () => {
     const ids = ['osito'].concat(misAmigos().filter(id => id !== 'osito' && window.Muneco && window.Muneco.tiene(id)));
-    const m = vivo(ids[turnoAmigo++ % ids.length]); if (m) setTimeout(() => m.haz('saluda'), 500); return m;
+    const m = vivo(ids[turnoAmigo++ % ids.length]); if (m) { m.piensa(); setTimeout(() => m.haz('saluda'), 500); } return m;   // atento mientras se responde
   };
   const animarCompanero = ok => { const m = document.querySelector('#practica .companero .muneco'); if (m && m.haz) m.haz(ok ? 'celebra' : 'animo'); };
   /* 1-ene-2027: el búho y el ciervo, de los amigos originales de la dueña. El servidor todavía no los conoce: la app los
@@ -2157,6 +2157,7 @@
     const cat = estado.catalogo, capas = (cat.ranuras || []).map(r => puesto[r]).filter(id => id && ROPA_ARTE.has(id));
     return el('div', { class: 'osito-vestido ' + (clase || ''), role: 'img', 'aria-label': 'El osito' },
       el('img', { src: 'assets/vestidor/base.webp', alt: '' }),
+      el('img', { class: 'boca', src: 'assets/muneco/osito-boca-suave.webp', alt: '' }),
       capas.map(id => el('img', { src: 'assets/vestidor/' + id + '.webp', alt: '' })));
   }
   function vestidor() {
