@@ -570,9 +570,13 @@
       const choca = () => { const a = dice.getBoundingClientRect(); return a.left < q.left + 4 || a.right > q.right - 4 || bs.some(b => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2); };
       // si ninguna queda libre, la que menos estorba: lo que se sale del tapiz y lo que tapa de los botones (1-ene-2027)
       const cuanto = () => { const a = dice.getBoundingClientRect(); return Math.max(0, q.left + 4 - a.left) * 3 + Math.max(0, a.right - q.right + 4) * 3 + bs.reduce((t, b) => t + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / 40, 0); };
+      dice.style.translate = '';
       let mejor = null, menos = Infinity;
       for (const c of [[], ['otro-lado'], ['abajo'], ['otro-lado', 'abajo']]) { dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...c); if (!choca()) return; const m = cuanto(); if (m < menos) { menos = m; mejor = c; } }
       dice.classList.remove('otro-lado', 'abajo'); dice.classList.add(...mejor);
+      // nunca fuera de la pantalla: si el lugar que menos estorba se sale por un costado, se corre hacia adentro lo justo
+      const a = dice.getBoundingClientRect(), dx = Math.max(0, q.left + 6 - a.left) - Math.max(0, a.right - q.right + 6);
+      if (dx) dice.style.translate = Math.round(dx) + 'px 0';
     };
     const decir = () => { if (!dice) return; requestAnimationFrame(() => { if (dice.isConnected) acomodarDice(); dice.classList.add('ver'); }); setTimeout(() => { if (dice.isConnected && dice.classList.contains('ver')) acomodarDice(); }, 700); clearTimeout(decir.t); decir.t = setTimeout(() => dice.classList.remove('ver'), 4200); };
     let pos = hoy, geo = null, anim = 0, caminando = false, etapaPintada = 0;
