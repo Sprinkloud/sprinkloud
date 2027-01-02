@@ -1668,7 +1668,7 @@
     const ordenadas = pag => Object.keys(casa).filter(id => (casa[id].e || 'casa') === pag).sort((a, b) => CM.orden(casa[a]) - CM.orden(casa[b]));
     casa = conLugares(casa);   // lo pegado antes de la maqueta encuentra su lugar en ella (no cambia lo guardado)
     { const viejas = ordenadas('casa').some(id => casa[id].z < 10000); ordenadas('casa').forEach((id, i) => { const c = casa[id]; CM.escribe(c, c.z >= 10000 ? CM.lee(c) : CM.deViejo(id, c.x, c.y, tamCrudo(id, 'casa') * c.s, enMundo(id)), viejas ? Math.min(i, 99) : CM.orden(c)); }); }
-    const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; giraIzq.disabled = t.izq; giraDer.disabled = t.der; };
+    const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; };
     const enMaqueta = () => ordenadas('casa').filter(id => IMAGENES.has(id.replace(/^trofeo-/, ''))).map(id => ({ id, src: 'assets/arte/' + id.replace(/^trofeo-/, '') + '.webp', p: CM.lee(casa[id]), w: enMundo(id), f: !!casa[id].f, orden: CM.orden(casa[id]), luz: luces.has(id) && (esTrofeo(id) || mejorada(id)) }));
     const moviendo = new Set();
     /* poner una encima o debajo de las demás de su página: se numeran otra vez, sin perder en qué pared está */
@@ -1800,8 +1800,6 @@
     }
     const menos = boton(LUPA(false), 'Alejar', () => d3() ? (maqueta.acercar(1 / 1.35), lupas3D()) : acercar(1 / 1.5, null, null, true));
     const mas = boton(LUPA(true), 'Acercar', () => d3() ? (maqueta.acercar(1.35), lupas3D()) : acercar(1.5, null, null, true));
-    const GIRO = der => '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (der ? ' style="transform:scaleX(-1)"' : '') + '><path d="M4.5 12.5a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.9v4.3h4.3"/></svg>';
-    const giraIzq = boton(GIRO(false), 'Girar la casita a la izquierda', () => d3() && maqueta.cuarto(-1), 'solo-3d'), giraDer = boton(GIRO(true), 'Girar la casita a la derecha', () => d3() && maqueta.cuarto(1), 'solo-3d');
     const lapiz = el('button', { class: 'btn-icono lapiz', type: 'button', 'aria-label': 'Mover las calcomanías', title: 'Mover las calcomanías', 'aria-pressed': 'false', text: '✏️', onclick: () => { S.toque(); if (editando) S.frase('decorar', 300); editar(!editando); } });
     const punteros = new Map();
     let gesto = null, paneo = false, arrastrando = false;
@@ -1815,7 +1813,7 @@
     }, true);
     lienzo.addEventListener('pointerdown', e => {   // llega aquí si no lo tomó una calcomanía que se mueve
       if (punteros.size !== 1) return;
-      if (d3()) { gesto = { tipo: 'gira', id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mueve: e.button === 2 || e.button === 1 || e.shiftKey, v: 0, t: performance.now(), activo: false }; if (!e.target.closest('.calco')) { amigoActivo = null; if (editando) elegir(null); } return; }
+      if (d3()) { gesto = { tipo: 'corre', id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mueve: e.button === 2 || e.button === 1 || e.shiftKey, v: 0, t: performance.now(), activo: false }; if (!e.target.closest('.calco')) { amigoActivo = null; if (editando) elegir(null); } return; }
       gesto = { tipo: 'desliza', id: e.pointerId, x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, activo: false };
       if (!e.target.closest('.calco')) { amigoActivo = null; if (editando) elegir(null); }
     });
@@ -1823,16 +1821,16 @@
       if (!punteros.has(e.pointerId) || !gesto) return;
       if (e.pointerType === 'mouse' && e.buttons === 0) { punteros.delete(e.pointerId); gesto = null; return; }   // el mouse se soltó fuera del lienzo
       punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (gesto.tipo === 'gira' && gesto.id === e.pointerId) {   // un dedo gira la casita (y la mira más de arriba o más de frente); con el botón derecho o Mayús, la corre
+      if (gesto.tipo === 'corre' && gesto.id === e.pointerId) {   // un dedo corre la casita
         if (!gesto.activo && Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) < 5) return;
         if (!gesto.activo) { gesto.activo = true; paneo = true; try { lienzo.setPointerCapture(e.pointerId); } catch (err) { } }
         const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y, ahora = performance.now(), dt = Math.max(4, ahora - gesto.t);
-        if (gesto.mueve) maqueta.mover(dx, dy, true); else { const k = 1.9 / Math.min(620, Math.max(340, lienzo.clientWidth)); maqueta.girar(dx * k, dy * .0042, true); gesto.v = .6 * -dx * k / dt * 1000 + .4 * gesto.v; }
+        maqueta.mover(dx, dy, true);
         Object.assign(gesto, { x: e.clientX, y: e.clientY, t: ahora }); return;
       }
-      if (gesto.tipo === 'pellizco' && d3() && punteros.size >= 2) {   // dos dedos: acercan, corren y giran a la vez
-        const n = distancia(), [a, b] = [...punteros.values()], g = Math.atan2(b.y - a.y, b.x - a.x); let q = gesto.g == null ? 0 : g - gesto.g; if (q > Math.PI) q -= 2 * Math.PI; if (q < -Math.PI) q += 2 * Math.PI;
-        maqueta.mover(n.x - gesto.x, n.y - gesto.y, true); maqueta.acercar(n.d / gesto.d, n.x, n.y, true); maqueta.girar(q, 0, true); lupas3D(); Object.assign(gesto, n, { g }); return;
+      if (gesto.tipo === 'pellizco' && d3() && punteros.size >= 2) {   // dos dedos: acercan y corren a la vez
+        const n = distancia();
+        maqueta.mover(n.x - gesto.x, n.y - gesto.y, true); maqueta.acercar(n.d / gesto.d, n.x, n.y, true); lupas3D(); Object.assign(gesto, n); return;
       }
       if (gesto.tipo === 'pellizco' && punteros.size >= 2) {
         const n = distancia();
@@ -1856,8 +1854,8 @@
       punteros.delete(e.pointerId);
       if (!gesto) return;
       if (d3()) {
-        if (gesto.tipo === 'pellizco' && punteros.size === 1) { const [[id, pt]] = [...punteros.entries()]; gesto = { tipo: 'gira', id, x: pt.x, y: pt.y, x0: pt.x, y0: pt.y, v: 0, t: performance.now(), activo: true }; }
-        else if (!punteros.size) { const g = gesto; gesto = null; setTimeout(() => { paneo = false; }, 0); if (g.tipo === 'gira' && g.activo && !g.mueve && performance.now() - g.t < 80 && !quieto()) maqueta.impulso(g.v); }
+        if (gesto.tipo === 'pellizco' && punteros.size === 1) { const [[id, pt]] = [...punteros.entries()]; gesto = { tipo: 'corre', id, x: pt.x, y: pt.y, x0: pt.x, y0: pt.y, v: 0, t: performance.now(), activo: true }; }
+        else if (!punteros.size) { gesto = null; setTimeout(() => { paneo = false; }, 0); }
         return;
       }
       if (gesto.tipo === 'pellizco' && punteros.size === 1) {   // quedó un dedo: sigue deslizando desde donde está
@@ -2102,7 +2100,7 @@
     const compartir = boton('📸', 'Compartir', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa: enCasa() ? Object.fromEntries(ordenadas('casa').map(id => [id, Object.assign({}, casa[id], enDibujo(id, CM.lee(casa[id]), tamBase(id, 'casa') * casa[id].s))])) : casa }) }), POS, EMOJI, IMAGENES,
       id => tamBase(id, paginaVista), Object.assign({}, pags.find(x => x.id === paginaVista), { img: escenaDe(paginaVista), foto: d3() ? maqueta.foto(1080, 1920) : null }), d3() ? null : vistaActual())));
     const marco = el('div', { class: 'casa-marco' }, lienzo,
-      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, giraIzq, giraDer, menos, mas, compartir)),
+      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, menos, mas, compartir)),
       herramientas);
     llenar(p, cabecera, navLugares, marco, bandeja);
     pintarLado(); pintarBandeja();   // antes de medir: los cajones le quitan alto al lienzo
@@ -2134,7 +2132,7 @@
     function retocar(b, id) { if (d3()) { maqueta.poner(enMaqueta()); } else b.setAttribute('style', estilo(id)); }
     /* el botón invisible de cada calcomanía, encima de su dibujo en la maqueta */
     function seguir() {
-      if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return; lupas3D();
+      if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return;
       capa.querySelectorAll('.calco').forEach(b => { const q = maqueta.caja(b.dataset.id); if (!q) return; const s = b.style; s.left = (q.x / r.width * 100).toFixed(2) + '%'; s.top = (q.y / r.height * 100).toFixed(2) + '%'; s.width = (q.w / r.width * 100).toFixed(2) + '%'; s.height = (q.h / r.height * 100).toFixed(2) + '%'; s.zIndex = Math.max(1, q.z); s.visibility = q.ve ? '' : 'hidden'; });
     }
     /* lo que se mueve al tocarlo: la animación corre en el botón invisible y la maqueta la copia */

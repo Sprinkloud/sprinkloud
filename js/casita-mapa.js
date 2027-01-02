@@ -6,7 +6,7 @@
    altura) ese punto se vuelve a convertir en un lugar de la maqueta, sin perder nada. Lo pegado antes del 2-ene-2027 tiene z < 10000: se
    convierte solo al abrir (deViejo), sin tocar lo guardado hasta que el alumno mueva algo. */
 window.CasaMapa = (function () {
-  const X = 4.5, Z = 4, H = 2.1, HP = 1.45, ZA = -.3, XB = -.1, GP = .08, G = .24, PISO = .02, JARDIN = 6.45;
+  const X = 4.5, Z = 4, H = 2.1, HP = .95, ZA = -.3, XB = -.1, GP = .08, G = .24, PISO = .02, JARDIN = 6.45;
   const PUERTAS = [[-2.95, -1.75], [1.45, 2.65]];   // los pasos de la pared de la sala (en x)
   const K1 = 3.818, K2 = 2.623, K3 = 3.926, CX = 50.5, CY = 58;   // la vista quieta
   const A = X + G + .02, B = Z + G + .02;

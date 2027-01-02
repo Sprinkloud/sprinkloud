@@ -7,7 +7,7 @@
    - La casa está parada sobre el mapa del bosque (el mismo del camino). La cámara no se aleja más de lo que hace falta para ver la casa.
    Medidas y guardado: js/casita-mapa.js. Materiales: herramientas/relieve/casita3d_texturas.py. */
 import * as T from './libs/three.module.min.js';
-const M = window.CasaMapa, AQUI = 'assets/casita3d/', FOV = 26, { X, Z, H, HP, ZA, XB, GP, G, PISO } = M;
+const M = window.CasaMapa, AQUI = 'assets/casita3d/', FOV = 7, AL = Math.asin(Math.tan(Math.PI / 6)), { X, Z, H, HP, ZA, XB, GP, G, PISO } = M;
 const entre = (v, a, b) => Math.max(a, Math.min(b, v)), mez = (a, b, t) => a + (b - a) * t, suave = t => { t = entre(t, 0, 1); return t * t * (3 - 2 * t); };
 const D = 2.1 / 8, BAJA = D * 2, AZ0 = Math.PI / 4, PI2 = Math.PI * 2;
 
@@ -100,7 +100,7 @@ const VERT = `uniform vec3 dir,der,arr,ancla,eu,ev;uniform float ancho,pie,sesgo
     vec3 w,d;if(modo<.5){vec2 l=vec2(p.x-.5,p.y-pie)*ancho;w=ancla+der*l.x+arr*l.y;d=ancla+dir*sesgo+der*l.x+vec3(0.,1.,0.)*max(l.y,0.)*.72;}
     else{vec2 l=(p-.5)*ancho;w=ancla+eu*(l.x+corre*.022*ancho)+ev*(l.y-corre*.03*ancho)-normalize(cross(eu,ev))*corre*.055;d=w;}
     gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);if(modo<.5){vec4 c=projectionMatrix*viewMatrix*vec4(d,1.);gl_Position.z=c.z/c.w*gl_Position.w;}}`;
-const matCalco = uni => new T.ShaderMaterial({ side: T.DoubleSide, alphaToCoverage: true, uniforms: uni, vertexShader: VERT,
+const matCalco = uni => new T.ShaderMaterial({ side: T.DoubleSide, alphaToCoverage: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor /* el lienzo nunca queda transparente: si no, el contorno sale picado */, uniforms: uni, vertexShader: VERT,
   fragmentShader: `uniform sampler2D tex;uniform float ver,luz;varying vec2 u;void main(){if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)discard;vec4 c=texture2D(tex,u);float a=clamp((c.a-.5)/max(fwidth(c.a),.0001)+.5,0.,1.)*ver;if(a<.02)discard;gl_FragColor=vec4(mix(c.rgb,min(c.rgb*1.12+vec3(.05,.03,0.),1.),luz),a);}` });
 const matSombraPared = uni => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: Object.assign({}, uni, { corre: { value: 1 } }), vertexShader: VERT,
   fragmentShader: `uniform sampler2D tex;uniform float ver;varying vec2 u;void main(){float a=texture2D(tex,u,3.).a;gl_FragColor=vec4(.24,.14,.07,a*.34*ver);}` });
@@ -128,12 +128,14 @@ export async function crear(op) {
   const mapa = new T.Mesh(cuadrito, matMapa(txMapa)); mapa.frustumCulled = false; mapa.renderOrder = -10; escena.add(mapa);
 
   /* ---- la cámara ---- */
-  const C = { az: AZ0, al: .74, ve: 9, x: 0, z: 0 }, A = Object.assign({}, C);   // C: donde está; A: a dónde va. ve: cuántas unidades se ven en el lado corto
-  let V = { W: 1, H: 1, x: 0, y: 0, w: 1, h: 1 }, primera = true, vaz = 0, movido = 1e9, reloj = 0, sucio = true;
+  const C = { az: AZ0, al: AL, ve: 9, x: 0, z: 0 }, A = Object.assign({}, C);   // C: donde está; A: a dónde va. ve: cuántas unidades se ven en el lado corto
+  let V = { W: 1, H: 1, x: 0, y: 0, w: 1, h: 1 }, primera = true, movido = 1e9, reloj = 0, sucio = true;
   /* lo más lejos: la casa cabe justa en la parte libre de la pantalla (no más). En un celular parado se cortan un poquito las esquinas del jardín */
   const vista = () => ({ lejos: Math.max(12.3 / Math.max(.2, V.w / V.h), 9.4), cerca: 2.3, inicio: V.h > V.w ? Math.max(8.1 / Math.max(.2, V.w / V.h), 8) : Math.max(11.2 / (V.w / V.h), 8.5) });   // en unidades de alto
-  /* La dueña (2-ene): «que la casita solo se mueva a los lados»: se balancea LADO a cada lado de la esquina de adelante; nunca se ve por detrás */
-  const LADO = .62, limita = () => { const v = vista(); A.az = entre(A.az, AZ0 - LADO, AZ0 + LADO); A.ve = entre(A.ve, v.cerca, v.lejos); A.al = entre(A.al, .5, 1.12); const k = entre((v.lejos - A.ve) / (v.lejos - v.cerca) * 1.5, 0, 1), mx = mez(.3, X - .6, k), mz = mez(.3, Z - .6, k); A.x = entre(A.x, -mx, mx); A.z = entre(A.z, -mz, mz); };
+  /* La dueña (2-ene): «dejamos la casita 3D sin rotar por ahora, con el ángulo correcto para que los stickers calcen bien». Los muebles están
+     dibujados con sus líneas a 30 grados (medido en los dibujos: isométrico). Por eso la cámara va de esquina (AZ0), a esta altura (AL) y de muy
+     lejos (FOV chiquito: casi sin perspectiva): los bordes de la cama y de la mesa van paralelos a las paredes en cualquier cuarto */
+  const limita = () => { const v = vista(); A.az = AZ0; A.al = AL; A.ve = entre(A.ve, v.cerca, v.lejos); const k = entre((v.lejos - A.ve) / (v.lejos - v.cerca) * 1.5, 0, 1), mx = mez(.3, X - .6, k), mz = mez(.3, Z - .6, k); A.x = entre(A.x, -mx, mx); A.z = entre(A.z, -mz, mz); };
   const ojo = new T.Vector3(), mira = new T.Vector3();
   function camara() {
     const d = C.ve / 2 / Math.tan(FOV / 2 * Math.PI / 180) ; const ca = Math.cos(C.al); mira.set(C.x, .55, C.z); ojo.set(C.x + Math.sin(C.az) * ca * d, .55 + Math.sin(C.al) * d, C.z + Math.cos(C.az) * ca * d);
@@ -159,7 +161,7 @@ export async function crear(op) {
     const { p, w, u } = s, t = M.tipo(s.id), pared = M.PAREDES[p.pl]; u.ancho.value = w; u.giro.value = s.f ? 1 : 0;
     s.R = t === 'acostado' ? 0 : w * M.fondo(s.id);
     if (pared) { u.modo.value = 1; const e = .095 + s.orden * .0016; pared.eje === 'x' ? (u.ancla.value.set(p.x + pared.n * e, p.y, p.z), u.eu.value.set(0, 0, -pared.n)) : (u.ancla.value.set(p.x, p.y, p.z + pared.n * e), u.eu.value.set(pared.n, 0, 0)); u.ev.value.copy(ALT); }
-    else if (t === 'acostado' && p.pl === M.SUELO) { u.modo.value = 1; u.ancla.value.set(p.x, PISO + .012 + s.orden * .0012, p.z); const q = Math.SQRT1_2; u.eu.value.set(q, 0, -q); u.ev.value.set(-q / .66, 0, -q / .66); }   // estirada: dibujada en perspectiva, acostada vuelve a su forma
+    else if (t === 'acostado' && p.pl === M.SUELO) { u.modo.value = 1; u.ancla.value.set(p.x, PISO + .012 + s.orden * .0012, p.z); const q = Math.SQRT1_2; u.eu.value.set(q, 0, -q); u.ev.value.set(-q / Math.sin(AL), 0, -q / Math.sin(AL)); }   // estirada: dibujada en perspectiva, acostada vuelve a su forma
     else { u.modo.value = 0; s.y0 = PISO + p.y; u.sesgo.value = s.R * .55 + (p.y > 0 ? .75 : 0) + s.orden * .002; }
     s.sombra.visible = !!pared; const m = s.mancha; m.visible = u.modo.value === 0 && p.y < .05; if (m.visible) { const q = M.cuartoDe(p.x, p.z) === 'jardin' ? .008 : PISO + .008; m.material.uniforms.ancla.value.set(p.x, q, p.z); }
     const l = s.brillo; if (l) { const a = l.material.uniforms; if (pared) { a.ancla.value.copy(u.ancla.value); a.eu.value.copy(u.eu.value).multiplyScalar(w * 1.3); a.ev.value.copy(ALT).multiplyScalar(w * 1.3); } else { a.ancla.value.set(p.x, PISO + .01 + p.y, p.z); a.eu.value.set(w * 1.5, 0, 0); a.ev.value.set(0, 0, w * 1.5); } }
@@ -179,9 +181,9 @@ export async function crear(op) {
   const px = (s, l) => { const a = aPantalla(s), b = aPantalla(v3.copy(s).addScaledVector(CAM.der.value, l)); return Math.hypot(b.x - a.x, b.y - a.y); };
 
   const o = {
-    lienzo, alPintar: null, alApagar: null, C, girando: () => Math.abs(A.az - C.az) > .002,
+    lienzo, alPintar: null, alApagar: null, C,
     /* W, H: toda la pantalla; x, y, w, h: la parte libre (entre la cabecera y los cajones), donde se centra la casa */
-    medir(q) { if (q.W === V.W && q.H === V.H && q.x === V.x && q.y === V.y && q.w === V.w && q.h === V.h) return; V = Object.assign({}, q); r.setPixelRatio(cal[escalon]); r.setSize(V.W, V.H, false); if (primera) { primera = false; A.ve = C.ve = vista().inicio; A.z = C.z = .15; if (V.h > V.w) A.al = C.al = .86; } limita(); Object.assign(C, { ve: A.ve }); camara(); sucio = true; },
+    medir(q) { if (q.W === V.W && q.H === V.H && q.x === V.x && q.y === V.y && q.w === V.w && q.h === V.h) return; V = Object.assign({}, q); r.setPixelRatio(cal[escalon]); r.setSize(V.W, V.H, false); if (primera) { primera = false; A.ve = C.ve = vista().inicio; A.z = C.z = .15; } limita(); Object.assign(C, { ve: A.ve }); camara(); sucio = true; },
     /* las que van: [{id, src, p: lugar en la maqueta, w: ancho en unidades, f, orden, luz}] */
     poner(L) {
       const van = new Set(L.map(q => q.id)); puestas.forEach((s, id) => { if (!van.has(id)) { soltar(s); puestas.delete(id); sucio = true; } });
@@ -217,7 +219,7 @@ export async function crear(op) {
       const kp = (PISO - O.y) / d.y, s = kp > 0 ? { pl: M.SUELO, x: O.x + d.x * kp, y: 0, z: O.z + d.z * kp, k: kp } : null; if (s && (!mejor || s.k < mejor.k)) mejor = s; if (!mejor) return null;
       /* encima de un mueble */
       if (t !== 'acostado' && t !== 'pared') { let ap = null; puestas.forEach(q => { const a = M.APOYO[q.id]; if (!a || q.id === id || !q.listo || q.p.pl !== M.SUELO || (t === 'piso' && !/^(amigo|navidad|invierno)-/.test(id)) || w > q.w * .95) return; const c = o.caja(q.id), cx = c.x + ((q.f ? 1 - a[0] : a[0]) - .5) * c.w, cy = c.y + (a[1] - .5) * c.w, e = Math.hypot((x - cx) / (a[2] * c.w), (y - cy) / (a[3] * c.w * 1.25)); if (e < 1 && (!ap || c.z > ap.z)) ap = { z: c.z, q, a, x, y }; });
-        if (ap) { const { q, a } = ap, pie = q.u.pie.value, h = Math.max(.1, ((1 - a[1] - pie) * q.w - q.R * Math.sin(.74)) / Math.cos(.74)), alt = entre(Math.round(h * 10), 1, M.ALTURAS), k = (PISO + alt / 10 - O.y) / d.y, l = { pl: M.SUELO + alt, y: alt / 10, x: O.x + d.x * k, z: O.z + d.z * k }, m = q.R * .95, dx = l.x - q.p.x, dz = l.z - q.p.z, r2 = Math.hypot(dx, dz); if (r2 > m) { l.x = q.p.x + dx / r2 * m; l.z = q.p.z + dz / r2 * m; } return l; } }
+        if (ap) { const { q, a } = ap, pie = q.u.pie.value, h = Math.max(.1, ((1 - a[1] - pie) * q.w - q.R * Math.sin(AL)) / Math.cos(AL)), alt = entre(Math.round(h * 10), 1, M.ALTURAS), k = (PISO + alt / 10 - O.y) / d.y, l = { pl: M.SUELO + alt, y: alt / 10, x: O.x + d.x * k, z: O.z + d.z * k }, m = q.R * .95, dx = l.x - q.p.x, dz = l.z - q.p.z, r2 = Math.hypot(dx, dz); if (r2 > m) { l.x = q.p.x + dx / r2 * m; l.z = q.p.z + dz / r2 * m; } return l; } }
       if (M.PAREDES[mejor.pl] && (t === 'piso' || t === 'acostado')) { const e = mejor.e; mejor = { pl: M.SUELO, x: mejor.x, y: 0, z: mejor.z }; mejor[e] += M.PAREDES[2] && .02 * (e === 'x' ? Math.sign(Math.sin(C.az)) : Math.sign(Math.cos(C.az))); }   // un mueble no se pega a la pared: se para a su pie
       return M.acomoda({ pl: mejor.pl, x: mejor.x, y: mejor.y, z: mejor.z }, R, w);
     },
@@ -232,13 +234,10 @@ export async function crear(op) {
       return m ? m.q : o.lugar(id, x, y, w);
     },
     /* ---- mover la vista ---- */
-    girar(dx, dy, ya) { A.az -= dx; A.al += dy; limita(); if (ya) { C.az = A.az; C.al = A.al; } movido = reloj; sucio = true; },
-    impulso(v) { vaz = entre(v, -5, 5); movido = reloj; },
-    cuarto(n) { vaz = 0; A.az = AZ0 + (Math.round((A.az - AZ0) / LADO) + n) * LADO; limita(); movido = reloj; },
-    frenar() { vaz = 0; Object.assign(A, C); },
+    frenar() { Object.assign(A, C); },
     mover(dx, dy, ya) { const k = C.ve / V.h, s = Math.sin(C.az), c = Math.cos(C.az), a = -dx * k, b = -dy * k / Math.sin(C.al); A.x += c * a + s * b; A.z += -s * a + c * b; limita(); if (ya) { C.x = A.x; C.z = A.z; } movido = reloj; sucio = true; },
     acercar(f, x, y, ya) { const v0 = A.ve; A.ve = A.ve / f; limita(); if (x != null) { const k = 1 - A.ve / v0; if (k > 0 || A.ve < vista().lejos - .01) { const q = (x - V.x - V.w / 2) * k, w = (y - V.y - V.h / 2) * k, e = v0 / V.h, s = Math.sin(C.az), c = Math.cos(C.az), a = q * e, b = w * e / Math.sin(C.al); A.x += c * a + s * b; A.z += -s * a + c * b; limita(); } } if (ya) { C.ve = A.ve; C.x = A.x; C.z = A.z; } movido = reloj; sucio = true; },
-    topes() { const v = vista(); return { lejos: A.ve >= v.lejos - .02, cerca: A.ve <= v.cerca + .02, izq: A.az <= AZ0 - LADO + .01, der: A.az >= AZ0 + LADO - .01 }; },
+    topes() { const v = vista(); return { lejos: A.ve >= v.lejos - .02, cerca: A.ve <= v.cerca + .02 }; },
     /* llevar la vista a una calcomanía (para «Ir a verlo») */
     irA(p) { A.x = p.x; A.z = p.z; A.ve = Math.min(A.ve, vista().inicio * .72); const w = M.PAREDES[p.pl]; if (w) { const a = Math.atan2(w.eje === 'x' ? w.n : 0, w.eje === 'z' ? w.n : 0); let d = ((a - A.az) % PI2 + PI2 * 1.5) % PI2 - Math.PI; if (Math.abs(d) > .95) A.az += d - Math.sign(d) * .7; } limita(); movido = reloj; },
     /* una foto de lo que se ve, con otra forma (para compartir). quieta: la vista fija del dibujo de respaldo */
@@ -257,7 +256,6 @@ export async function crear(op) {
   const cuadro = ms => {
     if (!vivo || !lienzo.isConnected || document.hidden || !lienzo.offsetParent) { ultimo = 0; cuadros = []; return; }
     const dt = Math.min(.05, ultimo ? (ms - ultimo) / 1000 : .016), crudo = ultimo ? ms - ultimo : 0; ultimo = ms; reloj += dt;
-    if (Math.abs(vaz) > .02) { A.az += vaz * dt; limita(); C.az = entre(C.az + vaz * dt, AZ0 - LADO, AZ0 + LADO); vaz *= Math.exp(-dt * 3.4); sucio = true; }
     const k = quieto ? 1 : 1 - Math.exp(-dt * 8); for (const q of ['az', 'al', 've', 'x', 'z']) { const d = A[q] - C[q]; if (Math.abs(d) > .0008) { C[q] += d * k; sucio = true; } else C[q] = A[q]; }
     if (paredes(quieto ? 9 : dt)) sucio = true;
     if (o.antes) o.antes();   // app.js pasa los gestos en curso
