@@ -132,7 +132,8 @@ export async function crear(op) {
   let V = { W: 1, H: 1, x: 0, y: 0, w: 1, h: 1 }, primera = true, vaz = 0, movido = 1e9, reloj = 0, sucio = true;
   /* lo más lejos: la casa cabe justa en la parte libre de la pantalla (no más). En un celular parado se cortan un poquito las esquinas del jardín */
   const vista = () => ({ lejos: Math.max(12.3 / Math.max(.2, V.w / V.h), 9.4), cerca: 2.3, inicio: V.h > V.w ? Math.max(8.1 / Math.max(.2, V.w / V.h), 8) : Math.max(11.2 / (V.w / V.h), 8.5) });   // en unidades de alto
-  const limita = () => { const v = vista(); A.ve = entre(A.ve, v.cerca, v.lejos); A.al = entre(A.al, .5, 1.12); const k = entre((v.lejos - A.ve) / (v.lejos - v.cerca) * 1.5, 0, 1), mx = mez(.3, X - .6, k), mz = mez(.3, Z - .6, k); A.x = entre(A.x, -mx, mx); A.z = entre(A.z, -mz, mz); };
+  /* La dueña (2-ene): «que la casita solo se mueva a los lados»: se balancea LADO a cada lado de la esquina de adelante; nunca se ve por detrás */
+  const LADO = .62, limita = () => { const v = vista(); A.az = entre(A.az, AZ0 - LADO, AZ0 + LADO); A.ve = entre(A.ve, v.cerca, v.lejos); A.al = entre(A.al, .5, 1.12); const k = entre((v.lejos - A.ve) / (v.lejos - v.cerca) * 1.5, 0, 1), mx = mez(.3, X - .6, k), mz = mez(.3, Z - .6, k); A.x = entre(A.x, -mx, mx); A.z = entre(A.z, -mz, mz); };
   const ojo = new T.Vector3(), mira = new T.Vector3();
   function camara() {
     const d = C.ve / 2 / Math.tan(FOV / 2 * Math.PI / 180) ; const ca = Math.cos(C.al); mira.set(C.x, .55, C.z); ojo.set(C.x + Math.sin(C.az) * ca * d, .55 + Math.sin(C.al) * d, C.z + Math.cos(C.az) * ca * d);
@@ -185,6 +186,7 @@ export async function crear(op) {
     poner(L) {
       const van = new Set(L.map(q => q.id)); puestas.forEach((s, id) => { if (!van.has(id)) { soltar(s); puestas.delete(id); sucio = true; } });
       L.forEach(q => {
+        const pl = { 4: 2, 5: 3, 7: 6, 8: 9 }[q.p.pl]; if (pl) q.p = Object.assign({}, q.p, { pl, [M.PAREDES[pl].eje]: M.PAREDES[pl].v });   // esas paredes ya no se ven: lo colgado ahí pasa a la de enfrente
         let s = puestas.get(q.id); if (s && s.src !== q.src) { soltar(s); puestas.delete(q.id); s = null; }
         if (!s) { const u = { tex: { value: null }, ancla: { value: new T.Vector3() }, eu: { value: new T.Vector3() }, ev: { value: new T.Vector3() }, ancho: { value: 1 }, pie: { value: 0 }, sesgo: { value: 0 }, modo: { value: 0 }, giro: { value: 0 }, corre: { value: 0 }, mat: { value: new T.Vector4(1, 0, 0, 1) }, mov: { value: new T.Vector4(0, 0, .5, 1) }, ver: { value: 1 }, luz: { value: 0 }, ...CAM };
           s = { id: q.id, u, malla: new T.Mesh(cuadrito, matCalco(u)), sombra: new T.Mesh(cuadrito, matSombraPared(u)), mancha: new T.Mesh(cuadrito, matMancha(0x3A2412, { v: .5 })) }; [s.malla, s.sombra, s.mancha].forEach((m, i) => { m.frustumCulled = false; m.renderOrder = [5, 3, 3][i]; }); Object.assign(s, q); puestas.set(q.id, s); agregar(s).catch(e => console.warn('[casita3d]', e && e.message)); o.luz(q.id, q.luz); return; }
@@ -232,11 +234,11 @@ export async function crear(op) {
     /* ---- mover la vista ---- */
     girar(dx, dy, ya) { A.az -= dx; A.al += dy; limita(); if (ya) { C.az = A.az; C.al = A.al; } movido = reloj; sucio = true; },
     impulso(v) { vaz = entre(v, -5, 5); movido = reloj; },
-    cuarto(n) { vaz = 0; A.az = (Math.round((A.az - AZ0) / (Math.PI / 2)) + n) * Math.PI / 2 + AZ0; movido = reloj; },
+    cuarto(n) { vaz = 0; A.az = AZ0 + (Math.round((A.az - AZ0) / LADO) + n) * LADO; limita(); movido = reloj; },
     frenar() { vaz = 0; Object.assign(A, C); },
     mover(dx, dy, ya) { const k = C.ve / V.h, s = Math.sin(C.az), c = Math.cos(C.az), a = -dx * k, b = -dy * k / Math.sin(C.al); A.x += c * a + s * b; A.z += -s * a + c * b; limita(); if (ya) { C.x = A.x; C.z = A.z; } movido = reloj; sucio = true; },
     acercar(f, x, y, ya) { const v0 = A.ve; A.ve = A.ve / f; limita(); if (x != null) { const k = 1 - A.ve / v0; if (k > 0 || A.ve < vista().lejos - .01) { const q = (x - V.x - V.w / 2) * k, w = (y - V.y - V.h / 2) * k, e = v0 / V.h, s = Math.sin(C.az), c = Math.cos(C.az), a = q * e, b = w * e / Math.sin(C.al); A.x += c * a + s * b; A.z += -s * a + c * b; limita(); } } if (ya) { C.ve = A.ve; C.x = A.x; C.z = A.z; } movido = reloj; sucio = true; },
-    topes() { const v = vista(); return { lejos: A.ve >= v.lejos - .02, cerca: A.ve <= v.cerca + .02 }; },
+    topes() { const v = vista(); return { lejos: A.ve >= v.lejos - .02, cerca: A.ve <= v.cerca + .02, izq: A.az <= AZ0 - LADO + .01, der: A.az >= AZ0 + LADO - .01 }; },
     /* llevar la vista a una calcomanía (para «Ir a verlo») */
     irA(p) { A.x = p.x; A.z = p.z; A.ve = Math.min(A.ve, vista().inicio * .72); const w = M.PAREDES[p.pl]; if (w) { const a = Math.atan2(w.eje === 'x' ? w.n : 0, w.eje === 'z' ? w.n : 0); let d = ((a - A.az) % PI2 + PI2 * 1.5) % PI2 - Math.PI; if (Math.abs(d) > .95) A.az += d - Math.sign(d) * .7; } limita(); movido = reloj; },
     /* una foto de lo que se ve, con otra forma (para compartir). quieta: la vista fija del dibujo de respaldo */
@@ -255,7 +257,7 @@ export async function crear(op) {
   const cuadro = ms => {
     if (!vivo || !lienzo.isConnected || document.hidden || !lienzo.offsetParent) { ultimo = 0; cuadros = []; return; }
     const dt = Math.min(.05, ultimo ? (ms - ultimo) / 1000 : .016), crudo = ultimo ? ms - ultimo : 0; ultimo = ms; reloj += dt;
-    if (Math.abs(vaz) > .02) { A.az += vaz * dt; C.az += vaz * dt; vaz *= Math.exp(-dt * 3.4); sucio = true; }
+    if (Math.abs(vaz) > .02) { A.az += vaz * dt; limita(); C.az = entre(C.az + vaz * dt, AZ0 - LADO, AZ0 + LADO); vaz *= Math.exp(-dt * 3.4); sucio = true; }
     const k = quieto ? 1 : 1 - Math.exp(-dt * 8); for (const q of ['az', 'al', 've', 'x', 'z']) { const d = A[q] - C[q]; if (Math.abs(d) > .0008) { C[q] += d * k; sucio = true; } else C[q] = A[q]; }
     if (paredes(quieto ? 9 : dt)) sucio = true;
     if (o.antes) o.antes();   // app.js pasa los gestos en curso

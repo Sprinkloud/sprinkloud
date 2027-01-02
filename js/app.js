@@ -1668,7 +1668,7 @@
     const ordenadas = pag => Object.keys(casa).filter(id => (casa[id].e || 'casa') === pag).sort((a, b) => CM.orden(casa[a]) - CM.orden(casa[b]));
     casa = conLugares(casa);   // lo pegado antes de la maqueta encuentra su lugar en ella (no cambia lo guardado)
     { const viejas = ordenadas('casa').some(id => casa[id].z < 10000); ordenadas('casa').forEach((id, i) => { const c = casa[id]; CM.escribe(c, c.z >= 10000 ? CM.lee(c) : CM.deViejo(id, c.x, c.y, tamCrudo(id, 'casa') * c.s, enMundo(id)), viejas ? Math.min(i, 99) : CM.orden(c)); }); }
-    const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; };
+    const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; giraIzq.disabled = t.izq; giraDer.disabled = t.der; };
     const enMaqueta = () => ordenadas('casa').filter(id => IMAGENES.has(id.replace(/^trofeo-/, ''))).map(id => ({ id, src: 'assets/arte/' + id.replace(/^trofeo-/, '') + '.webp', p: CM.lee(casa[id]), w: enMundo(id), f: !!casa[id].f, orden: CM.orden(casa[id]), luz: luces.has(id) && (esTrofeo(id) || mejorada(id)) }));
     const moviendo = new Set();
     /* poner una encima o debajo de las demás de su página: se numeran otra vez, sin perder en qué pared está */
@@ -1827,7 +1827,7 @@
         if (!gesto.activo && Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) < 5) return;
         if (!gesto.activo) { gesto.activo = true; paneo = true; try { lienzo.setPointerCapture(e.pointerId); } catch (err) { } }
         const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y, ahora = performance.now(), dt = Math.max(4, ahora - gesto.t);
-        if (gesto.mueve) maqueta.mover(dx, dy, true); else { const k = 3.1 / Math.min(620, Math.max(340, lienzo.clientWidth)); maqueta.girar(dx * k, dy * .0042, true); gesto.v = .6 * -dx * k / dt * 1000 + .4 * gesto.v; }
+        if (gesto.mueve) maqueta.mover(dx, dy, true); else { const k = 1.9 / Math.min(620, Math.max(340, lienzo.clientWidth)); maqueta.girar(dx * k, dy * .0042, true); gesto.v = .6 * -dx * k / dt * 1000 + .4 * gesto.v; }
         Object.assign(gesto, { x: e.clientX, y: e.clientY, t: ahora }); return;
       }
       if (gesto.tipo === 'pellizco' && d3() && punteros.size >= 2) {   // dos dedos: acercan, corren y giran a la vez
@@ -2134,7 +2134,7 @@
     function retocar(b, id) { if (d3()) { maqueta.poner(enMaqueta()); } else b.setAttribute('style', estilo(id)); }
     /* el botón invisible de cada calcomanía, encima de su dibujo en la maqueta */
     function seguir() {
-      if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return;
+      if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return; lupas3D();
       capa.querySelectorAll('.calco').forEach(b => { const q = maqueta.caja(b.dataset.id); if (!q) return; const s = b.style; s.left = (q.x / r.width * 100).toFixed(2) + '%'; s.top = (q.y / r.height * 100).toFixed(2) + '%'; s.width = (q.w / r.width * 100).toFixed(2) + '%'; s.height = (q.h / r.height * 100).toFixed(2) + '%'; s.zIndex = Math.max(1, q.z); s.visibility = q.ve ? '' : 'hidden'; });
     }
     /* lo que se mueve al tocarlo: la animación corre en el botón invisible y la maqueta la copia */
