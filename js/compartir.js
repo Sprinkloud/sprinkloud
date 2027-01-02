@@ -154,7 +154,7 @@ window.Compartir = (function () {
        juego se mantiene). Primero probé letras con borde de madera y relleno dorado: «feísima esa tipografía». Los
        textos quedan dentro de la zona segura de las historias de Instagram (250 px arriba y abajo) */
     async casa(estado, POS, EMOJI, IMAGENES, tamBase, pagina, vista) {
-      const pg = pagina || { id: 'casa', img: 'assets/ilustraciones/casa-vacia.webp' };
+      const pg = pagina || { id: 'casa', img: 'assets/ilustraciones/casita-quieta.webp' };
       const v = vista || { x0: 0, y0: 0, x1: 1, y1: 1 }, vw = v.x1 - v.x0, vh = v.y1 - v.y0;
       /* la ventana de la página que va en la tarjeta (forma 9:16): a medio camino entre recortar los lados de lo que se ve
          y alejarse para que entre todo su ancho, centrada en lo que se ve y sin salirse de la página */
@@ -168,10 +168,11 @@ window.Compartir = (function () {
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
       g.fillStyle = '#E8EED8'; g.fillRect(0, 0, W, H);
-      if (fondo) g.drawImage(fondo, -wx * lado, -wy * lado, lado, lado);
+      if (pg.foto) g.drawImage(pg.foto, 0, 0, W, H);   // la casita 3D: una foto de lo que se ve, con sus calcomanías (2-ene-2027)
+      else if (fondo) g.drawImage(fondo, -wx * lado, -wy * lado, lado, lado);
       /* las calcomanías, con la misma sombra suave que en la app */
       const casa = estado.juego.casa;
-      for (const id of Object.keys(casa).filter(id => (casa[id].e || 'casa') === pg.id).sort((a, b) => casa[a].z - casa[b].z)) {
+      for (const id of pg.foto ? [] : Object.keys(casa).filter(id => (casa[id].e || 'casa') === pg.id).sort((a, b) => casa[a].z - casa[b].z)) {
         const k = casa[id], s = lado * tamBase(id, pg.id) * k.s / 100, cx = lado * (k.x / 100 - wx), cy = lado * (k.y / 100 - wy);
         if (cx + s < 0 || cx - s > W || cy + s < 0 || cy - s > H) continue;
         g.save(); g.translate(cx, cy); if (k.f) g.scale(-1, 1);

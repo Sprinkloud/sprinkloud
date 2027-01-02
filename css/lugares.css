@@ -106,3 +106,14 @@
 #casita .calco.elegida { outline-color: #A63E33; }
 @media (max-width: 359px) { #casita .cabecera { gap: 6px; } #casita .cambiar-lugar { padding-left: 13px; gap: 6px; } #casita .cambiar-lugar h1 { font-size: 1.08rem; white-space: nowrap; } #casita .cabecera .boton-redondo, #casita .cabecera > button:first-child { flex: none; min-width: 44px; } }
 #casita, #chimenea { overflow: clip; }   /* con hidden, el foco del teclado podría correr la pantalla */
+
+/* ---------- La casita en 3D (2-ene-2027): js/casita3d.js ---------- */
+#casita .casita-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 0; }
+#casita.en-3d .casita-3d { display: block; }
+#casita.en-3d { background: #E6EBC6; }
+#casita.en-3d .casa-capa > img { display: none; }
+#casita .solo-3d { display: none; } #casita.en-3d .solo-3d { display: inline-grid; place-items: center; }
+/* el dibujo lo pinta la maqueta: aquí solo queda el botón que se toca */
+#casita.en-3d .calco { aspect-ratio: auto; } #casita.en-3d .calco-arte { filter: none; animation: none; } #casita.en-3d .calco-arte > * { opacity: 0; } #casita.en-3d .calco::before { display: none; }
+#casita.en-3d .calco.elegida { border-radius: 14px; outline: 3px dashed #A63E33; outline-offset: 3px; } #casita.en-3d .calco.en-mano { outline-style: solid; outline-color: rgba(166, 62, 51, .45); }
+@media (max-width: 400px) { #casita.en-3d .controles-album .btn-icono:not(.lapiz) { width: 46px; height: 46px; } #casita.en-3d .controles-album:has(.lapiz.listo) [aria-label="Compartir"] { display: none; } #casita.en-3d .zoom-album { gap: 6px; } }

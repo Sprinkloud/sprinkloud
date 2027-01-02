@@ -533,6 +533,20 @@
       .catch(e => { console.warn('[relieve] sin relieve:', e && e.message); return null; });
     return relieveCarga;
   }
+  /* ---------- La casita en 3D (2-ene-2027, pedido de la dueña) ----------
+     js/casita3d.js (la maqueta) y js/casita-mapa.js (medidas y guardado). Si el equipo no puede, queda el dibujo quieto de la misma
+     casa, con las mismas calcomanías en los mismos lugares. ?casa3d=0 la quita. */
+  let casa3d = null, casa3dCarga = null;
+  function casa3dPuede() {
+    if (/[?&]casa3d=0/.test(location.search) || sinEscena || !window.CasaMapa) return false;
+    try { if (Date.now() - Number(localStorage.getItem('bosque-casa3d-falla') || 0) < 3 * 864e5) return false; } catch (e) { }
+    return !!window.WebGL2RenderingContext;
+  }
+  function pedirCasa3d() {
+    if (!casa3dCarga) casa3dCarga = import('./casita3d.js').then(m => m.crear()).then(x => { casa3d = x; x.prender(); return x; })
+      .catch(e => { console.warn('[casita3d] sin maqueta:', e && e.message); return null; });
+    return casa3dCarga;
+  }
   const NOTA_AMIGO = { osito: 60, zorro: 64, conejo: 67, erizo: 69, ardilla: 72, raton: 76 };   // cada animalito, su nota
 
   function tapiz(saludo, barra, abajo) {
@@ -1445,10 +1459,10 @@
     aciertos50: 'melodia', aciertos1000: 'melodia', aciertos2500: 'cancion', aciertos5000: 'melodia', aciertos10000: 'melodia', tmusica: 'melodia', madrugador: 'servir', preparados5: 'hornear', dias50: 'dormir' };
   const mejorada = id => (estado.juego.mejoras || []).includes(id);
   /* el fondo suave de cada lugar y su versión borrosa (herramientas/relieve/suaves.py) */
-  const escenaDe = id => 'assets/ilustraciones/' + (id === 'casa' ? 'casa-bosque' : 'escenario-' + id) + '.webp';
+  const escenaDe = id => 'assets/ilustraciones/' + (id === 'casa' ? 'casita-quieta' : 'escenario-' + id) + '.webp';
   const anchaDe = id => escenaDe(id).replace('.webp', '-ancho.webp');   // el mismo dibujo con más paisaje alrededor (herramientas/relieve/escenas.py)
   const SOBRA = id => id === 'casa' ? { x: .6, y: .8 } : { x: .6, y: .35 };   // cuánto paisaje de más trae a cada lado, en partes de la página
-  const paginas = () => [{ id: 'casa', nombre: 'Mi casita', img: 'assets/ilustraciones/casa-vacia.webp', mini: 'assets/ilustraciones/casa-vacia-mini.webp', tengo: true }]
+  const paginas = () => [{ id: 'casa', nombre: 'Mi casita', img: 'assets/ilustraciones/casita-quieta.webp', mini: 'assets/ilustraciones/casita-quieta-mini.webp', tengo: true }]
     .concat(estado.catalogo.tienda.filter(t => t.tipo === 'mapa').map(t => ({ id: t.mapa, nombre: t.nombre, img: 'assets/ilustraciones/escenario-' + t.mapa + '.webp',
       mini: 'assets/ilustraciones/escenario-' + t.mapa + '-mini.webp', item: t, tengo: estado.juego.inventario.includes(t.id) })));
   let paginaVista = 'casa';
@@ -1456,7 +1470,9 @@
   /* el ancho de cada calcomanía en % de la página. Los amigos guardan su tamaño entre ellos (BOSQUE_AMIGOS, del osito al
      ratón); en un mapa todo se ve un poco más grande que en la casita, que se mira de cerca cuarto por cuarto */
   const AMIGO_ANCHO = { casa: 13, mapa: 19 };
-  function tamBase(id, pagina) {
+  const EN_CASA = .72;   // 2-ene-2027: en la casita 3D los cuartos son más amplios, así que cada cosa ocupa un poco menos
+  function tamBase(id, pagina) { return tamCrudo(id, pagina) * (!pagina || pagina === 'casa' ? EN_CASA : 1); }
+  function tamCrudo(id, pagina) {
     const enMapa = !!pagina && pagina !== 'casa';
     if (id.startsWith('amigo-')) return AMIGO_ANCHO[enMapa ? 'mapa' : 'casa'] * ((window.BOSQUE_AMIGOS || {})[id.slice(6)] || .7);
     if (esTrofeo(id)) return (TROFEO_TAM[id.slice(7)] || 8) * (enMapa ? 1.4 : 1);
@@ -1581,6 +1597,7 @@
       paginas().filter(pg => pg.tengo).map(pg => pg.img)
         .concat(jg.inventario.filter(id => !id.startsWith('mapa-')).concat((jg.personajes || []).map(a => 'amigo-' + a)).filter(id => IMAGENES.has(id)).map(id => 'assets/arte/' + id + '.webp'))
         .forEach(src => { new Image().src = src; });
+      if (casa3dPuede()) import('./casita3d.js').catch(() => { });   // la maqueta, lista para cuando abra la casita
     };
     (window.requestIdleCallback || (f => setTimeout(f, 1200)))(pedir);
   }
@@ -1609,6 +1626,25 @@
   const LUPA = mas => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">' +
     '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6' + (mas ? 'M10.5 7.5v6' : '') + '"/></svg>';
 
+  /* dónde se dibuja una cosa de la casita en el dibujo quieto (la tienda, el respaldo): su centro, en % de la página */
+  function enDibujo(id, p, ancho) {
+    const CM = window.CasaMapa, q = CM.proyecta(p); if (CM.esPared(p.pl) || CM.tipo(id) === 'acostado') return q;
+    return { x: q.x, y: q.y + ancho * (CM.fondo(id) * .69 - .45) };   // su pie, no su centro, es lo que toca el piso
+  }
+  /* Guardar la casita. El lugar 3D viaja en `z` (un número grande). Si algún día el servidor no lo aceptara, se guarda con un número chico,
+     como siempre, y el lugar 3D se recuerda en este celular: nunca se pierde lo que el alumno decoró */
+  const llaveLugares = () => 'bosque-casita-lugares-' + (estado.alumno || '') + '-' + (estado.instrumento || '');
+  const plana = c => Object.fromEntries(Object.entries(c).map(([id, o]) => [id, o.z >= 10000 ? Object.assign({}, o, { z: o.z % 100 }) : o]));
+  let casaPlana = false; try { casaPlana = localStorage.getItem('bosque-casita-plana') === '1'; } catch (e) { }
+  function guardarCasa(c) {
+    const lugares = () => { try { localStorage.setItem(llaveLugares(), JSON.stringify(Object.fromEntries(Object.entries(c).filter(([, o]) => o.z >= 10000).map(([id, o]) => [id, [o.x, o.y, o.z]])))); } catch (e) { } };
+    if (casaPlana) { lugares(); return Api.guardarCasa(plana(c)); }
+    return Api.guardarCasa(c).catch(e => { if (!/calcoman/i.test((e && e.message) || '') || !Object.values(c).some(o => o.z >= 10000)) throw e; lugares(); return Api.guardarCasa(plana(c)).then(r => { casaPlana = true; try { localStorage.setItem('bosque-casita-plana', '1'); } catch (x) { } return r; }); });
+  }
+  function conLugares(c) {   // los lugares recordados en este celular, si lo guardado sigue en el mismo sitio
+    let L = {}; try { L = JSON.parse(localStorage.getItem(llaveLugares())) || {}; } catch (e) { }
+    Object.keys(L).forEach(id => { const o = c[id], l = L[id]; if (o && !o.e && o.z < 10000 && Math.abs(o.x - l[0]) < .06 && Math.abs(o.y - l[1]) < .06) o.z = l[2]; }); return c;
+  }
   /* Dos maneras de estar en el álbum (16-nov-2026, la dueña):
      - JUGAR (como se abre): tocar una cosa la hace actuar, sin elegirla. Las cosas no se mueven; arrastrar desliza la
        cámara. Los amigos sí se mueven siempre, y reciben regalos.
@@ -1624,6 +1660,24 @@
     const pags = paginas();
     if (!pags.some(x => x.id === paginaVista && x.tengo)) paginaVista = 'casa';
     const enPagina = id => (casa[id].e || 'casa') === paginaVista;
+    /* ---- la casita 3D: qué es cada cosa en la maqueta ---- */
+    const CM = window.CasaMapa, enCasa = () => paginaVista === 'casa';
+    let maqueta = null;   // la maqueta, cuando ya está puesta en esta pantalla
+    const d3 = () => maqueta && enCasa();
+    const enMundo = id => tamBase(id, 'casa') * casa[id].s / CM.MUNDO;   // su ancho, en unidades de la casa
+    const ordenadas = pag => Object.keys(casa).filter(id => (casa[id].e || 'casa') === pag).sort((a, b) => CM.orden(casa[a]) - CM.orden(casa[b]));
+    casa = conLugares(casa);   // lo pegado antes de la maqueta encuentra su lugar en ella (no cambia lo guardado)
+    { const viejas = ordenadas('casa').some(id => casa[id].z < 10000); ordenadas('casa').forEach((id, i) => { const c = casa[id]; CM.escribe(c, c.z >= 10000 ? CM.lee(c) : CM.deViejo(id, c.x, c.y, tamCrudo(id, 'casa') * c.s, enMundo(id)), viejas ? Math.min(i, 99) : CM.orden(c)); }); }
+    const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; };
+    const enMaqueta = () => ordenadas('casa').filter(id => IMAGENES.has(id.replace(/^trofeo-/, ''))).map(id => ({ id, src: 'assets/arte/' + id.replace(/^trofeo-/, '') + '.webp', p: CM.lee(casa[id]), w: enMundo(id), f: !!casa[id].f, orden: CM.orden(casa[id]), luz: luces.has(id) && (esTrofeo(id) || mejorada(id)) }));
+    const moviendo = new Set();
+    /* poner una encima o debajo de las demás de su página: se numeran otra vez, sin perder en qué pared está */
+    function reordenar(id, arriba) { const L = ordenadas(paginaVista).filter(x => x !== id); arriba ? L.push(id) : L.unshift(id); L.forEach((x, i) => { const c = casa[x]; c.z = (c.z >= 10000 ? c.z - c.z % 100 : 0) + Math.min(i, 99); }); }
+    /* ▲ ▼: en la casita, lo que está de pie sube o baja un poquito (encima de una repisa, de una mesa); lo demás pasa adelante o atrás */
+    function altura(d) {
+      const c = casa[elegida]; if (!enCasa() || CM.tipo(elegida) === 'acostado' || CM.esPared(CM.lee(c).pl)) return reordenar(elegida, d > 0);
+      const p = CM.lee(c), k = entre(p.pl - CM.SUELO + d, 0, CM.ALTURAS); p.pl = CM.SUELO + k; p.y = k / 10; CM.escribe(c, p, CM.orden(c));
+    }
     const esAmigo = id => id.startsWith('amigo-');
     /* 31-dic-2026 (la dueña: «que en lugar de que cada escena se vea algo aparte o montado se quedara en toda la pantalla
        como el mapa del bosque»; y después: «los escenarios están perfectos… pero no los difumines»): la escena llena la
@@ -1642,15 +1696,15 @@
       boton('−', 'Achicar', () => cambiar(c => { c.s = Math.max(.3, +(c.s / 1.15).toFixed(2)); })),
       boton('+', 'Agrandar', () => cambiar(c => { c.s = Math.min(3, +(c.s * 1.15).toFixed(2)); })),
       boton('⇆', 'Voltear', () => cambiar(c => { c.f = !c.f; })),
-      boton('▲', 'Poner encima', () => cambiar(c => { c.z = maxZ() + 1; })),
-      boton('▼', 'Poner debajo', () => cambiar(c => { Object.values(casa).forEach(o => { o.z++; }); c.z = 0; })),
+      boton('▲', 'Subir', () => cambiar(() => altura(1))),
+      boton('▼', 'Bajar', () => cambiar(() => altura(-1))),
       boton('↩', 'Guardar en su cajón', () => { cajonVisto = esTrofeo(elegida) ? 'trofeos' : esAmigo(elegida) ? 'amigos' : 'cosas'; delete casa[elegida]; elegir(null); pintar(); guardarPronto(); }));
     function boton(ico, nombre, fn, clase) { return el('button', { class: 'btn-icono' + (clase ? ' ' + clase : ''), type: 'button', 'aria-label': nombre, title: nombre, html: ico, onclick: () => { S.toque(); fn(); } }); }
     function pastilla(clase, nombre, dibujo, numero, fn) {
       return el('button', { class: 'pastilla ' + clase, type: 'button', 'aria-label': nombre, title: nombre, onclick: () => { S.toque(); fn(); } },
         el('span', { class: 'pastilla-arte' }, dibujo), el('span', { class: 'num', html: numero }));
     }
-    const maxZ = () => Object.values(casa).reduce((m, c) => Math.max(m, c.z), 0);
+    const maxZ = () => ordenadas(paginaVista).reduce((m, id) => Math.max(m, CM.orden(casa[id])), 0);
     const calco = id => [...capa.querySelectorAll('.calco')].find(b => b.dataset.id === id);
     const entre = (v, a, b) => Math.max(a, Math.min(b, v));
     function cambiar(fn) { if (!elegida) return; fn(casa[elegida]); pintar(); guardarPronto(); }
@@ -1682,6 +1736,7 @@
     let W = 1, H = 1, lado = 1, libre = [0, 0, 0, 0];   // libre: cuánta pantalla queda fuera del lienzo (izquierda, derecha, arriba, abajo)
     function medir() {
       const w = lienzo.clientWidth, h = lienzo.clientHeight;
+      if (d3()) { medir3D(); return; }
       if (!w || !h || (w === W && h === H)) return;
       W = w; H = h; lado = Math.max(W, H);
       const a = p.getBoundingClientRect(), b = lienzo.getBoundingClientRect();
@@ -1709,6 +1764,7 @@
     /* modo: false (sigue al dedo), 'suave' (botones de lupa y vuelta del borde) o 'deriva' (la inercia al soltar).
        sinTope: mientras el dedo arrastra, la página puede pasarse un poco del borde */
     function camara(modo, sinTope) {
+      if (d3()) { lupas3D(); return; }
       cam.z = entre(cam.z, zMin(), ZOOM_MAX);
       if (!sinTope) { const t = topes(); cam.tx = entre(cam.tx, -t.x, t.x); cam.ty = entre(cam.ty, -t.y, t.y); }
       modo = modo === true ? 'suave' : modo;
@@ -1742,21 +1798,24 @@
       cam.tx = sx - (sx - cam.tx) * k; cam.ty = sy - (sy - cam.ty) * k; cam.z = z;
       camara(suave);
     }
-    const menos = boton(LUPA(false), 'Alejar', () => acercar(1 / 1.5, null, null, true));
-    const mas = boton(LUPA(true), 'Acercar', () => acercar(1.5, null, null, true));
+    const menos = boton(LUPA(false), 'Alejar', () => d3() ? (maqueta.acercar(1 / 1.35), lupas3D()) : acercar(1 / 1.5, null, null, true));
+    const mas = boton(LUPA(true), 'Acercar', () => d3() ? (maqueta.acercar(1.35), lupas3D()) : acercar(1.5, null, null, true));
+    const GIRO = der => '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (der ? ' style="transform:scaleX(-1)"' : '') + '><path d="M4.5 12.5a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.9v4.3h4.3"/></svg>';
+    const giraIzq = boton(GIRO(false), 'Girar la casita a la izquierda', () => d3() && maqueta.cuarto(-1), 'solo-3d'), giraDer = boton(GIRO(true), 'Girar la casita a la derecha', () => d3() && maqueta.cuarto(1), 'solo-3d');
     const lapiz = el('button', { class: 'btn-icono lapiz', type: 'button', 'aria-label': 'Mover las calcomanías', title: 'Mover las calcomanías', 'aria-pressed': 'false', text: '✏️', onclick: () => { S.toque(); if (editando) S.frase('decorar', 300); editar(!editando); } });
     const punteros = new Map();
     let gesto = null, paneo = false, arrastrando = false;
     const distancia = () => { const [a, b] = [...punteros.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
     lienzo.addEventListener('pointerdown', e => {   // en la fase de captura: se cuentan los dedos antes de que una calcomanía decida
       if (e.isPrimary) punteros.clear();
-      detener();
+      if (d3()) maqueta.frenar(); else detener();
       punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (punteros.size === 1) { paneo = false; gesto = null; }
       if (punteros.size === 2 && !arrastrando) { gesto = Object.assign({ tipo: 'pellizco' }, distancia()); paneo = true; }
     }, true);
     lienzo.addEventListener('pointerdown', e => {   // llega aquí si no lo tomó una calcomanía que se mueve
       if (punteros.size !== 1) return;
+      if (d3()) { gesto = { tipo: 'gira', id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mueve: e.button === 2 || e.button === 1 || e.shiftKey, v: 0, t: performance.now(), activo: false }; if (!e.target.closest('.calco')) { amigoActivo = null; if (editando) elegir(null); } return; }
       gesto = { tipo: 'desliza', id: e.pointerId, x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty, activo: false };
       if (!e.target.closest('.calco')) { amigoActivo = null; if (editando) elegir(null); }
     });
@@ -1764,6 +1823,17 @@
       if (!punteros.has(e.pointerId) || !gesto) return;
       if (e.pointerType === 'mouse' && e.buttons === 0) { punteros.delete(e.pointerId); gesto = null; return; }   // el mouse se soltó fuera del lienzo
       punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (gesto.tipo === 'gira' && gesto.id === e.pointerId) {   // un dedo gira la casita (y la mira más de arriba o más de frente); con el botón derecho o Mayús, la corre
+        if (!gesto.activo && Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) < 5) return;
+        if (!gesto.activo) { gesto.activo = true; paneo = true; try { lienzo.setPointerCapture(e.pointerId); } catch (err) { } }
+        const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y, ahora = performance.now(), dt = Math.max(4, ahora - gesto.t);
+        if (gesto.mueve) maqueta.mover(dx, dy, true); else { const k = 3.1 / Math.min(620, Math.max(340, lienzo.clientWidth)); maqueta.girar(dx * k, dy * .0042, true); gesto.v = .6 * -dx * k / dt * 1000 + .4 * gesto.v; }
+        Object.assign(gesto, { x: e.clientX, y: e.clientY, t: ahora }); return;
+      }
+      if (gesto.tipo === 'pellizco' && d3() && punteros.size >= 2) {   // dos dedos: acercan, corren y giran a la vez
+        const n = distancia(), [a, b] = [...punteros.values()], g = Math.atan2(b.y - a.y, b.x - a.x); let q = gesto.g == null ? 0 : g - gesto.g; if (q > Math.PI) q -= 2 * Math.PI; if (q < -Math.PI) q += 2 * Math.PI;
+        maqueta.mover(n.x - gesto.x, n.y - gesto.y, true); maqueta.acercar(n.d / gesto.d, n.x, n.y, true); maqueta.girar(q, 0, true); lupas3D(); Object.assign(gesto, n, { g }); return;
+      }
       if (gesto.tipo === 'pellizco' && punteros.size >= 2) {
         const n = distancia();
         cam.tx += (n.x - gesto.x) / lado * 100; cam.ty += (n.y - gesto.y) / lado * 100;   // los dos dedos también arrastran
@@ -1785,6 +1855,11 @@
     const suelta = e => {
       punteros.delete(e.pointerId);
       if (!gesto) return;
+      if (d3()) {
+        if (gesto.tipo === 'pellizco' && punteros.size === 1) { const [[id, pt]] = [...punteros.entries()]; gesto = { tipo: 'gira', id, x: pt.x, y: pt.y, x0: pt.x, y0: pt.y, v: 0, t: performance.now(), activo: true }; }
+        else if (!punteros.size) { const g = gesto; gesto = null; setTimeout(() => { paneo = false; }, 0); if (g.tipo === 'gira' && g.activo && !g.mueve && performance.now() - g.t < 80 && !quieto()) maqueta.impulso(g.v); }
+        return;
+      }
       if (gesto.tipo === 'pellizco' && punteros.size === 1) {   // quedó un dedo: sigue deslizando desde donde está
         const [[id, pt]] = [...punteros.entries()];
         gesto = { tipo: 'desliza', id, x: pt.x, y: pt.y, tx: cam.tx, ty: cam.ty, activo: true };
@@ -1800,7 +1875,10 @@
       }
     };
     lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
+    lienzo.addEventListener('contextmenu', e => { if (d3()) e.preventDefault(); });
+    lienzo.addEventListener('dblclick', e => { if (!d3() || e.target.closest('.calco')) return; maqueta.topes().cerca || maqueta.C.ve < 4.5 ? maqueta.acercar(.3) : maqueta.acercar(1.9, e.clientX, e.clientY); lupas3D(); });
     lienzo.addEventListener('wheel', e => {
+      if (d3()) { e.preventDefault(); maqueta.acercar(Math.exp(-e.deltaY * .0014), e.clientX, e.clientY); lupas3D(); return; }
       if (e.deltaY > 0 && cam.z <= zMin() + .01) return;   // ya está lejos del todo: la rueda baja la pantalla
       e.preventDefault();
       acercar(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY);
@@ -1808,11 +1886,12 @@
 
     function estilo(id) {
       const c = casa[id];
+      if (enCasa()) { const q = enDibujo(id, CM.lee(c), tamBase(id, 'casa') * c.s), pl = CM.lee(c).pl; return 'left:' + q.x + '%;top:' + q.y + '%;width:' + (tamBase(id, 'casa') * c.s) + '%;z-index:' + (CM.esPared(pl) ? 1 + CM.orden(c) : CM.tipo(id) === 'acostado' ? 101 + CM.orden(c) : 210 + Math.round(c.y * 8) + (pl > CM.SUELO ? 60 : 0)) + ';transform:translate(-50%,-50%)' + (c.f ? ' scaleX(-1)' : ''); }
       return 'left:' + c.x + '%;top:' + c.y + '%;width:' + (tamBase(id, paginaVista) * c.s) + '%;z-index:' + (c.z + 1) + ';transform:translate(-50%,-50%)' + (c.f ? ' scaleX(-1)' : '');
     }
     function pintar() {
       capa.querySelectorAll('.calco').forEach(b => b.remove());
-      Object.keys(casa).filter(enPagina).sort((a, b) => casa[a].z - casa[b].z).forEach(id => {
+      ordenadas(paginaVista).forEach(id => {
         const viva = !esAmigo(id);
         const b = el('button', { class: 'calco' + (id === elegida ? ' elegida' : '') + (esAmigo(id) ? ' es-amigo' : '') + (viva ? ' viva' : '') + (luces.has(id) && (esTrofeo(id) || mejorada(id)) ? ' encendida' : ''),
           type: 'button', 'data-id': id, style: estilo(id), 'aria-label': nombreItem(id) }, el('span', { class: 'calco-arte' }, arte(id)));
@@ -1820,6 +1899,7 @@
         conTeclado(b, id);
         capa.append(b);
       });
+      if (d3()) { maqueta.poner(enMaqueta()); maqueta.sucio(); seguir(); }
       pintarBandeja();
     }
     /* los cajones solos: se repintan sin tocar las calcomanías, que pueden estar moviéndose. En «Cosas», primero lo de este lugar */
@@ -1853,7 +1933,11 @@
     function pegar(id) {
       S.pegar();
       const azar = () => Math.round((Math.random() - .5) * 8 / cam.z);
-      casa[id] = { x: entre(50 - cam.tx / cam.z + azar(), 4, 96), y: entre(50 - cam.ty / cam.z + azar(), 4, 96), s: 1, z: maxZ() + 1, f: false };
+      if (enCasa()) {
+        casa[id] = { x: 50, y: 58, s: 1, z: 0, f: false };
+        const w = enMundo(id), p = (d3() && maqueta.alCentro(id, w)) || CM.acomoda(CM.tipo(id) === 'pared' ? { pl: 3, x: azar() / 3, y: 1.3, z: 0 } : { pl: CM.SUELO, x: azar() / 3, y: 0, z: 1.8 }, w * CM.fondo(id), w);
+        CM.escribe(casa[id], p, 0); reordenar(id, true);
+      } else casa[id] = { x: entre(50 - cam.tx / cam.z + azar(), 4, 96), y: entre(50 - cam.ty / cam.z + azar(), 4, 96), s: 1, z: maxZ() + 1, f: false };
       if (paginaVista !== 'casa') casa[id].e = paginaVista;
       if (!esAmigo(id) && !editando) editar(true);
       pintar(); if (editando) elegir(id); guardarPronto();
@@ -1862,7 +1946,7 @@
     function actuar(id) {
       const b = calco(id), m = (itemDe(id) || {}).mejora, accion = esTrofeo(id) ? TROFEO_HACE[id.slice(7)] || 'brillar' : m && mejorada(id) ? m.accion : 'gesto';
       if (!b) return;
-      if (accion === 'luz') { luces.has(id) ? luces.delete(id) : luces.add(id); b.classList.toggle('encendida', luces.has(id)); S.juguete('luz'); return; }
+      if (accion === 'luz') { luces.has(id) ? luces.delete(id) : luces.add(id); b.classList.toggle('encendida', luces.has(id)); if (d3()) maqueta.luz(id, luces.has(id)); S.juguete('luz'); return; }
       jugar(capa, b, accion);
     }
     /* la estufa hornea, la olla sirve, la caña pesca: cuesta unos malvaviscos (se ven salir) y el regalo queda en la bandeja */
@@ -1926,10 +2010,11 @@
     /* se arrastran las calcomanías con el lápiz puesto, y los amigos siempre. Lo demás no se mueve: el dedo desliza la cámara */
     function arrastrable(b, id) {
       b.addEventListener('pointerdown', e => {
-        if (!(editando || esAmigo(id)) || punteros.size > 1) return;
+        if (!(editando || esAmigo(id)) || punteros.size > 1 || e.button > 0) return;
         e.preventDefault(); e.stopPropagation();
         b.setPointerCapture(e.pointerId); arrastrando = true;
         if (editando) elegir(id);
+        if (d3()) { arrastrar3D(b, id, e); return; }
         const caja = capa.getBoundingClientRect(), c = casa[id];   // caja: la capa ya con el zoom de la cámara
         const dx = e.clientX - (caja.left + caja.width * c.x / 100), dy = e.clientY - (caja.top + caja.height * c.y / 100);
         let movio = false;
@@ -1946,7 +2031,8 @@
           b.removeEventListener('pointermove', mover); b.removeEventListener('pointerup', soltar); b.removeEventListener('pointercancel', soltar);
           arrastrada = movio; arrastrando = false;
           setTimeout(() => { arrastrada = false; }, 0);   // el «click» de este toque ya pasó
-          if (movio) { b.style.left = c.x + '%'; b.style.top = c.y + '%'; b.style.transform = 'translate(-50%,-50%)' + giro; S.pegar(); guardarPronto(); }
+          if (movio && enCasa()) { CM.escribe(c, CM.acomoda(CM.lee(c), enMundo(id) * CM.fondo(id), enMundo(id)), CM.orden(c)); b.setAttribute('style', estilo(id)); S.pegar(); guardarPronto(); }
+          else if (movio) { b.style.left = c.x + '%'; b.style.top = c.y + '%'; b.style.transform = 'translate(-50%,-50%)' + giro; S.pegar(); guardarPronto(); }
         };
         b.addEventListener('pointermove', mover); b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
       });
@@ -1965,10 +2051,11 @@
         if (!(editando || esAmigo(id))) return;
         const c = casa[id], paso = e.shiftKey ? 5 : 1;
         const mov = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
+        if (mov && enCasa()) { e.preventDefault(); const w = enMundo(id), a = d3() && maqueta.ancla(id), q = a ? maqueta.lugar(id, a.x + mov[0] * 14, a.y + mov[1] * 14, w) : CM.acomoda(CM.lee({ x: c.x + mov[0], y: c.y + mov[1], z: c.z }), w * CM.fondo(id), w); if (q) { CM.escribe(c, q, CM.orden(c)); if (a) { maqueta.mueve(id, CM.lee(c)); } else b.setAttribute('style', estilo(id)); guardarPronto(); } return; }
         if (mov) { e.preventDefault(); c.x = entre(c.x + mov[0], 0, 100); c.y = entre(c.y + mov[1], 0, 100); b.style.left = c.x + '%'; b.style.top = c.y + '%'; guardarPronto(); return; }
         if (!editando) return;
-        if (e.key === '+' || e.key === '=') { e.preventDefault(); c.s = Math.min(3, +(c.s * 1.15).toFixed(2)); b.setAttribute('style', estilo(id)); guardarPronto(); }
-        else if (e.key === '-') { e.preventDefault(); c.s = Math.max(.3, +(c.s / 1.15).toFixed(2)); b.setAttribute('style', estilo(id)); guardarPronto(); }
+        if (e.key === '+' || e.key === '=') { e.preventDefault(); c.s = Math.min(3, +(c.s * 1.15).toFixed(2)); retocar(b, id); guardarPronto(); }
+        else if (e.key === '-') { e.preventDefault(); c.s = Math.max(.3, +(c.s / 1.15).toFixed(2)); retocar(b, id); guardarPronto(); }
         else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delete casa[id]; elegir(null); pintar(); guardarPronto(); }
       });
     }
@@ -1981,7 +2068,7 @@
       if (guardar) clearTimeout(guardar); else pendientes++;   // cuenta como pendiente desde ya: una respuesta vieja no la pisa
       guardar = setTimeout(() => {
         guardar = null; pendientes--;
-        porDetras(() => { }, () => Api.guardarCasa(deServidor), r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
+        porDetras(() => { }, () => guardarCasa(deServidor), r => { if (r.insignias && r.insignias.length) mostrarPremios(r.insignias); });
       }, 700);
     }
     /* los lugares: la casita y cada mapa, con cuántas cosas suyas tiene. El que todavía no tiene lleva a la tienda, a ese mapa */
@@ -2000,7 +2087,8 @@
       const pg = pags.find(x => x.id === id);
       if (!pg.tengo) { tienda(pg.id, 'casita'); return; }
       if (id === paginaVista) return;
-      paginaVista = id; editar(false); amigoActivo = null;
+      paginaVista = id; editar(false); amigoActivo = null; W = H = 1;
+      if (maqueta) { p.classList.toggle('en-3d', enCasa()); maqueta.sucio(); if (!enCasa()) { capa.style.transform = ''; puesto = {}; } medir(); }
       Object.assign(cam, camaras[id] || inicial(id));
       fondo.src = escenaDe(id); ponerAncha(id); titulo.textContent = pg.nombre;
       pintarLado();
@@ -2011,10 +2099,10 @@
     function pintarMonedas() { cabecera.replaceChild(fichas().children[1], cabecera.lastChild); }
     /* el marco toma todo el alto libre; el lápiz, las lupas y las herramientas flotan encima del dibujo (así, elegir una
        calcomanía no achica el lienzo) */
-    const compartir = boton('📸', 'Compartir', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa }) }), POS, EMOJI, IMAGENES,
-      id => tamBase(id, paginaVista), Object.assign({}, pags.find(x => x.id === paginaVista), { img: escenaDe(paginaVista) }), vistaActual())));
+    const compartir = boton('📸', 'Compartir', () => adulto(() => window.Compartir.casa(Object.assign({}, estado, { juego: Object.assign({}, estado.juego, { casa: enCasa() ? Object.fromEntries(ordenadas('casa').map(id => [id, Object.assign({}, casa[id], enDibujo(id, CM.lee(casa[id]), tamBase(id, 'casa') * casa[id].s))])) : casa }) }), POS, EMOJI, IMAGENES,
+      id => tamBase(id, paginaVista), Object.assign({}, pags.find(x => x.id === paginaVista), { img: escenaDe(paginaVista), foto: d3() ? maqueta.foto(1080, 1920) : null }), d3() ? null : vistaActual())));
     const marco = el('div', { class: 'casa-marco' }, lienzo,
-      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, menos, mas, compartir)),
+      el('div', { class: 'controles-album' }, lapiz, el('span', { class: 'zoom-album' }, giraIzq, giraDer, menos, mas, compartir)),
       herramientas);
     llenar(p, cabecera, navLugares, marco, bandeja);
     pintarLado(); pintarBandeja();   // antes de medir: los cajones le quitan alto al lienzo
@@ -2027,7 +2115,50 @@
     medir(); Object.assign(cam, camaras[paginaVista] || inicial(paginaVista));
     if (colocar && !casa[colocar]) cajonVisto = esTrofeo(colocar) ? 'trofeos' : 'cosas';
     pintar(); camara();
-    if (colocar) { if (casa[colocar]) { const b = calco(colocar); if (b) setTimeout(() => actuar(colocar), 450); } else pegar(colocar); }
+    if (enCasa() && casa3dPuede()) { if (casa3d) encender(casa3d); else pedirCasa3d().then(x => { if (x && lienzo.isConnected) encender(x, true); }); }
+    if (colocar) { if (casa[colocar]) { if (d3() && enPagina(colocar)) maqueta.irA(CM.lee(casa[colocar])); const b = calco(colocar); if (b) setTimeout(() => actuar(colocar), 450); } else pegar(colocar); }
+    /* ---- la maqueta en esta pantalla ---- */
+    function encender(x, llega) {
+      maqueta = x; p.prepend(x.lienzo); x.alPintar = seguir; x.antes = gestos;
+      x.alApagar = () => { casa3d = null; casa3dCarga = Promise.resolve(null); try { localStorage.setItem('bosque-casa3d-falla', String(Date.now())); } catch (e) { } if (!lienzo.isConnected) return; maqueta = null; p.classList.remove('en-3d'); W = H = 1; puesto = {}; medir(); pintar(); camara(); };
+      p.classList.toggle('en-3d', enCasa()); if (!enCasa()) return;
+      medir(); maqueta.poner(enMaqueta()); seguir(); lupas3D();
+      if (llega && !quieto()) x.lienzo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: EASE_OUT });
+    }
+    function medir3D() {
+      const a = p.getBoundingClientRect(), b = lienzo.getBoundingClientRect(); if (!b.width || !a.width) return;
+      Object.assign(capa.style, { width: a.width + 'px', height: a.height + 'px', left: a.left - b.left + 'px', top: a.top - b.top + 'px', transform: 'none' }); capa.classList.remove('suave', 'deriva'); capa.style.setProperty('--zoom', 1);
+      lienzo.style.touchAction = 'none'; lienzo.dataset.cuarto = 'cerca'; puesto = {};
+      maqueta.medir({ W: a.width, H: a.height, x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height });
+    }
+    function retocar(b, id) { if (d3()) { maqueta.poner(enMaqueta()); } else b.setAttribute('style', estilo(id)); }
+    /* el botón invisible de cada calcomanía, encima de su dibujo en la maqueta */
+    function seguir() {
+      if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return;
+      capa.querySelectorAll('.calco').forEach(b => { const q = maqueta.caja(b.dataset.id); if (!q) return; const s = b.style; s.left = (q.x / r.width * 100).toFixed(2) + '%'; s.top = (q.y / r.height * 100).toFixed(2) + '%'; s.width = (q.w / r.width * 100).toFixed(2) + '%'; s.height = (q.h / r.height * 100).toFixed(2) + '%'; s.zIndex = Math.max(1, q.z); s.visibility = q.ve ? '' : 'hidden'; });
+    }
+    /* lo que se mueve al tocarlo: la animación corre en el botón invisible y la maqueta la copia */
+    function gestos() {
+      if (!d3()) return; const ahora = new Set();
+      capa.getAnimations({ subtree: true }).forEach(a => { const n = a.effect && a.effect.target, b = n && n.classList.contains('calco-arte') && n.closest('.calco'); if (!b || a.playState !== 'running') return; const id = b.dataset.id, c = getComputedStyle(n), w = n.offsetWidth || 1, h = n.offsetHeight || 1, m = new DOMMatrixReadOnly(c.transform), [ox, oy] = c.transformOrigin.split(' ').map(parseFloat); ahora.add(id); maqueta.gesto(id, [m.a, m.b, m.c, m.d], m.e / w, m.f / h, ox / w, oy / h); });
+      moviendo.forEach(id => { if (!ahora.has(id)) maqueta.gesto(id, null); }); moviendo.clear(); ahora.forEach(id => moviendo.add(id));
+    }
+    /* arrastrar en la maqueta: la cosa va por el piso, sube a la pared o se apoya en una mesa, según dónde esté el dedo */
+    function arrastrar3D(b, id, e) {
+      const r = p.getBoundingClientRect(), a = maqueta.ancla(id), dx = e.clientX - r.left - a.x, dy = e.clientY - r.top - a.y, x0 = e.clientX, y0 = e.clientY, c = casa[id], w = enMundo(id), con = maqueta.encima(id); let movio = false, q = null;
+      b.classList.add('en-mano');
+      const mover = ev => {
+        if (!movio && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return; movio = true;
+        const n = maqueta.lugar(id, ev.clientX - r.left - dx, ev.clientY - r.top - dy, w); if (!n) return; q = n; maqueta.mueve(id, q);
+        con.forEach(k => maqueta.mueve(k.id, { pl: CM.SUELO + Math.round(k.y * 10), x: q.x + k.dx, y: k.y, z: q.z + k.dz }));   // lo que está encima va con ella
+      };
+      const soltar = () => {
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => b.removeEventListener(t, i ? soltar : mover)); b.classList.remove('en-mano');
+        arrastrada = movio; arrastrando = false; setTimeout(() => { arrastrada = false; }, 0);
+        if (movio && q) { CM.escribe(c, q, CM.orden(c)); con.forEach(k => { if (casa[k.id]) CM.escribe(casa[k.id], { pl: CM.SUELO + Math.round(k.y * 10), x: q.x + k.dx, y: k.y, z: q.z + k.dz }, CM.orden(casa[k.id])); }); maqueta.poner(enMaqueta()); S.pegar(); guardarPronto(); }
+      };
+      b.addEventListener('pointermove', mover); b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
+    }
     /* si cambia el alto libre (celular girado, ventana más chica), la página vuelve a cubrir el lienzo */
     if (window.ResizeObserver) new ResizeObserver(() => { if (!lienzo.isConnected) return; medir(); camara(false); }).observe(lienzo);
   }
@@ -2046,7 +2177,7 @@
   const irA = (lugar, colocar) => { paginaVista = lugar; casita(colocar); };
   /* una cosa o un trofeo puesto en su lugar, de cerca; tocarlo muestra lo que hace */
   function vistaEnLugar(id, lugar, accion) {
-    const pg = paginas().find(x => x.id === lugar), t = itemDe(id) || {}, [x, y] = lugar === 'casa' ? (POS[t.lugar] || [44, 60]) : [50, 62];
+    const pg = paginas().find(x => x.id === lugar), t = itemDe(id) || {}, ancho = tamBase(id, lugar), CM = window.CasaMapa, [vx, vy] = POS[t.lugar] || [44, 60], q = lugar === 'casa' ? enDibujo(id, CM.deViejo(id, vx, vy, tamCrudo(id, 'casa'), ancho / CM.MUNDO), ancho) : { x: 50, y: 62 }, x = q.x, y = q.y;
     const b = el('button', { class: 'calco viva', type: 'button', 'aria-label': 'Ver qué hace', style: 'left:' + x + '%;top:' + y + '%;width:' + tamBase(id, lugar) + '%;transform:translate(-50%,-50%)' }, el('span', { class: 'calco-arte' }, arte(id)));
     const escena = el('div', { class: 'ficha-escena' }, el('img', { src: escenaDe(lugar), alt: '' }), b), caja = el('div', { class: 'ficha-vista' }, escena);
     const medir = () => {
