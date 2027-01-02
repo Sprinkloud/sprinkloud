@@ -1461,7 +1461,7 @@
   /* el fondo suave de cada lugar y su versión borrosa (herramientas/relieve/suaves.py) */
   const escenaDe = id => 'assets/ilustraciones/' + (id === 'casa' ? 'casita-quieta' : 'escenario-' + id) + '.webp';
   const anchaDe = id => escenaDe(id).replace('.webp', '-ancho.webp');   // el mismo dibujo con más paisaje alrededor (herramientas/relieve/escenas.py)
-  const SOBRA = id => id === 'casa' ? { x: .6, y: .8 } : { x: .6, y: .35 };   // cuánto paisaje de más trae a cada lado, en partes de la página
+  const SOBRA = id => id === 'casa' ? { x: .45, y: .6 } : { x: .6, y: .35 };   // cuánto paisaje de más trae a cada lado, en partes de la página
   const paginas = () => [{ id: 'casa', nombre: 'Mi casita', img: 'assets/ilustraciones/casita-quieta.webp', mini: 'assets/ilustraciones/casita-quieta-mini.webp', tengo: true }]
     .concat(estado.catalogo.tienda.filter(t => t.tipo === 'mapa').map(t => ({ id: t.mapa, nombre: t.nombre, img: 'assets/ilustraciones/escenario-' + t.mapa + '.webp',
       mini: 'assets/ilustraciones/escenario-' + t.mapa + '-mini.webp', item: t, tengo: estado.juego.inventario.includes(t.id) })));
@@ -1628,7 +1628,8 @@
 
   /* dónde se dibuja una cosa de la casita en el dibujo quieto (la tienda, el respaldo): su centro, en % de la página */
   function enDibujo(id, p, ancho) {
-    return window.CasaMapa.proyecta(p);
+    const CM = window.CasaMapa, q = CM.proyecta(p); if (CM.esPared(p.pl) || CM.tipo(id) === 'acostado') return q;
+    return { x: q.x, y: q.y + ancho * (CM.fondo(id) * .69 - .45) };   // su pie, no su centro, es lo que toca el piso
   }
   /* Guardar la casita. El lugar 3D viaja en `z` (un número grande). Si algún día el servidor no lo aceptara, se guarda con un número chico,
      como siempre, y el lugar 3D se recuerda en este celular: nunca se pierde lo que el alumno decoró */
@@ -1666,15 +1667,18 @@
     const enMundo = id => tamBase(id, 'casa') * casa[id].s / CM.MUNDO;   // su ancho, en unidades de la casa
     const ordenadas = pag => Object.keys(casa).filter(id => (casa[id].e || 'casa') === pag).sort((a, b) => CM.orden(casa[a]) - CM.orden(casa[b]));
     casa = conLugares(casa);   // lo pegado antes de la maqueta encuentra su lugar en ella (no cambia lo guardado)
-    { const viejas = ordenadas('casa').some(id => casa[id].z < 10000); ordenadas('casa').forEach((id, i) => { const c = casa[id]; CM.escribe(c, c.z >= 10000 ? CM.lee(c) : CM.deViejo(id, c.x, c.y, enMundo(id), c.f), viejas ? Math.min(i, 99) : CM.orden(c)); }); }
+    { const viejas = ordenadas('casa').some(id => casa[id].z < 10000); ordenadas('casa').forEach((id, i) => { const c = casa[id]; CM.escribe(c, c.z >= 10000 ? CM.lee(c) : CM.deViejo(id, c.x, c.y, tamCrudo(id, 'casa') * c.s, enMundo(id)), viejas ? Math.min(i, 99) : CM.orden(c)); }); }
     const lupas3D = () => { const t = maqueta.topes(); menos.disabled = t.lejos; mas.disabled = t.cerca; };
     const enMaqueta = () => ordenadas('casa').filter(id => IMAGENES.has(id.replace(/^trofeo-/, ''))).map(id => ({ id, src: 'assets/arte/' + id.replace(/^trofeo-/, '') + '.webp', p: CM.lee(casa[id]), w: enMundo(id), f: !!casa[id].f, orden: CM.orden(casa[id]), luz: luces.has(id) && (esTrofeo(id) || mejorada(id)) }));
     const moviendo = new Set();
     /* poner una encima o debajo de las demás de su página: se numeran otra vez, sin perder en qué pared está */
     function reordenar(id, arriba) { const L = ordenadas(paginaVista).filter(x => x !== id); arriba ? L.push(id) : L.unshift(id); L.forEach((x, i) => { const c = casa[x]; c.z = (c.z >= 10000 ? c.z - c.z % 100 : 0) + Math.min(i, 99); }); }
+    /* ▲ ▼: en la casita, lo que está de pie sube o baja un poquito (encima de una repisa, de una mesa); lo demás pasa adelante o atrás */
+    function altura(d) {
+      const c = casa[elegida]; if (!enCasa() || CM.tipo(elegida) === 'acostado' || CM.esPared(CM.lee(c).pl)) return reordenar(elegida, d > 0);
+      const p = CM.lee(c), k = entre(p.pl - CM.SUELO + d, 0, CM.ALTURAS); p.pl = CM.SUELO + k; p.y = k / 10; CM.escribe(c, p, CM.orden(c));
+    }
     const esAmigo = id => id.startsWith('amigo-');
-    /* que no quede metida en una pared (al agrandarla o girarla) */
-    const acomodar = id => { const c = casa[id]; CM.escribe(c, CM.acomoda(CM.lee(c), id, enMundo(id), c.f), CM.orden(c)); };
     /* 31-dic-2026 (la dueña: «que en lugar de que cada escena se vea algo aparte o montado se quedara en toda la pantalla
        como el mapa del bosque»; y después: «los escenarios están perfectos… pero no los difumines»): la escena llena la
        pantalla, nítida y a todo color. Se sale del lienzo por debajo de la cabecera y de los cajones: debajo de la página va
@@ -1686,16 +1690,14 @@
     const capa = el('div', { class: 'casa-capa' }, ancha, fondo);
     const lienzo = el('div', { class: 'casa casa-arriba' }, capa);
     const bandeja = el('div', { class: 'bandeja' });
-    const GIRO = der => '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (der ? ' style="transform:scaleX(-1)"' : '') + '><path d="M4.5 12.5a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.9v4.3h4.3"/></svg>';
     const extras = el('span', { class: 'extras-calco' });
     const herramientas = el('div', { class: 'herramientas-calco', hidden: true },
       extras,
       boton('−', 'Achicar', () => cambiar(c => { c.s = Math.max(.3, +(c.s / 1.15).toFixed(2)); })),
       boton('+', 'Agrandar', () => cambiar(c => { c.s = Math.min(3, +(c.s * 1.15).toFixed(2)); })),
       boton('⇆', 'Voltear', () => cambiar(c => { c.f = !c.f; })),
-      boton(GIRO(true), 'Girar', () => cambiar(c => { const p = CM.lee(c); p.g = (p.g + 1) % 4; CM.escribe(c, p, CM.orden(c)); }), 'gira-calco'),
-      boton('▲', 'Poner encima', () => cambiar(() => reordenar(elegida, true))),
-      boton('▼', 'Poner debajo', () => cambiar(() => reordenar(elegida, false))),
+      boton('▲', 'Subir', () => cambiar(() => altura(1))),
+      boton('▼', 'Bajar', () => cambiar(() => altura(-1))),
       boton('↩', 'Guardar en su cajón', () => { cajonVisto = esTrofeo(elegida) ? 'trofeos' : esAmigo(elegida) ? 'amigos' : 'cosas'; delete casa[elegida]; elegir(null); pintar(); guardarPronto(); }));
     function boton(ico, nombre, fn, clase) { return el('button', { class: 'btn-icono' + (clase ? ' ' + clase : ''), type: 'button', 'aria-label': nombre, title: nombre, html: ico, onclick: () => { S.toque(); fn(); } }); }
     function pastilla(clase, nombre, dibujo, numero, fn) {
@@ -1705,9 +1707,9 @@
     const maxZ = () => ordenadas(paginaVista).reduce((m, id) => Math.max(m, CM.orden(casa[id])), 0);
     const calco = id => [...capa.querySelectorAll('.calco')].find(b => b.dataset.id === id);
     const entre = (v, a, b) => Math.max(a, Math.min(b, v));
-    function cambiar(fn) { if (!elegida) return; fn(casa[elegida]); if (enCasa()) acomodar(elegida); herramientas.classList.toggle('en-piso', enCasa() && !CM.esPared(CM.lee(casa[elegida]).pl)); pintar(); guardarPronto(); }
+    function cambiar(fn) { if (!elegida) return; fn(casa[elegida]); pintar(); guardarPronto(); }
     function elegir(id) {
-      elegida = id; herramientas.hidden = !id; herramientas.classList.toggle('en-piso', !!id && enCasa() && !!casa[id] && !CM.esPared(CM.lee(casa[id]).pl));   // solo lo del piso se gira
+      elegida = id; herramientas.hidden = !id;
       capa.querySelectorAll('.calco').forEach(b => b.classList.toggle('elegida', b.dataset.id === id));
       /* con el lápiz, la calcomanía elegida que se puede mejorar muestra su estrella con el precio */
       const t = id && !esAmigo(id) ? itemDe(id) : null, m = t && t.mejora;
@@ -1798,6 +1800,7 @@
     }
     const menos = boton(LUPA(false), 'Alejar', () => d3() ? (maqueta.acercar(1 / 1.35), lupas3D()) : acercar(1 / 1.5, null, null, true));
     const mas = boton(LUPA(true), 'Acercar', () => d3() ? (maqueta.acercar(1.35), lupas3D()) : acercar(1.5, null, null, true));
+    const GIRO = der => '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (der ? ' style="transform:scaleX(-1)"' : '') + '><path d="M4.5 12.5a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.9v4.3h4.3"/></svg>';
     const giraIzq = boton(GIRO(false), 'Girar la casita a la izquierda', () => d3() && maqueta.cuarto(-1), 'solo-3d'), giraDer = boton(GIRO(true), 'Girar la casita a la derecha', () => d3() && maqueta.cuarto(1), 'solo-3d');
     const lapiz = el('button', { class: 'btn-icono lapiz', type: 'button', 'aria-label': 'Mover las calcomanías', title: 'Mover las calcomanías', 'aria-pressed': 'false', text: '✏️', onclick: () => { S.toque(); if (editando) S.frase('decorar', 300); editar(!editando); } });
     const punteros = new Map();
@@ -1883,7 +1886,7 @@
 
     function estilo(id) {
       const c = casa[id];
-      if (enCasa()) { const q = enDibujo(id, CM.lee(c), tamBase(id, 'casa') * c.s), pl = CM.lee(c).pl; return 'left:' + q.x + '%;top:' + q.y + '%;width:' + (tamBase(id, 'casa') * c.s) + '%;z-index:' + ((CM.esPared(pl) ? 1 : 101) + CM.orden(c)) + ';transform:translate(-50%,-50%)' + (c.f ? ' scaleX(-1)' : ''); }
+      if (enCasa()) { const q = enDibujo(id, CM.lee(c), tamBase(id, 'casa') * c.s), pl = CM.lee(c).pl; return 'left:' + q.x + '%;top:' + q.y + '%;width:' + (tamBase(id, 'casa') * c.s) + '%;z-index:' + (CM.esPared(pl) ? 1 + CM.orden(c) : CM.tipo(id) === 'acostado' ? 101 + CM.orden(c) : 210 + Math.round(c.y * 8) + (pl > CM.SUELO ? 60 : 0)) + ';transform:translate(-50%,-50%)' + (c.f ? ' scaleX(-1)' : ''); }
       return 'left:' + c.x + '%;top:' + c.y + '%;width:' + (tamBase(id, paginaVista) * c.s) + '%;z-index:' + (c.z + 1) + ';transform:translate(-50%,-50%)' + (c.f ? ' scaleX(-1)' : '');
     }
     function pintar() {
@@ -1932,8 +1935,8 @@
       const azar = () => Math.round((Math.random() - .5) * 8 / cam.z);
       if (enCasa()) {
         casa[id] = { x: 50, y: 58, s: 1, z: 0, f: false };
-        const w = enMundo(id), p = (d3() && maqueta.alCentro(id, w)) || CM.acomoda(CM.tipo(id) === 'pared' ? { pl: 3, x: azar() / 3, y: 1.3, z: -CM.Z } : { pl: CM.SUELO, x: azar() / 3, y: 0, z: 1.8, g: 0 }, id, w);
-        CM.escribe(casa[id], p, 0); reordenar(id, !CM.ALFOMBRA.test(id));
+        const w = enMundo(id), p = (d3() && maqueta.alCentro(id, w)) || CM.acomoda(CM.tipo(id) === 'pared' ? { pl: 3, x: azar() / 3, y: 1.3, z: 0 } : { pl: CM.SUELO, x: azar() / 3, y: 0, z: 1.8 }, w * CM.fondo(id), w);
+        CM.escribe(casa[id], p, 0); reordenar(id, CM.tipo(id) !== 'acostado');   // las alfombras, debajo de lo demás
       } else casa[id] = { x: entre(50 - cam.tx / cam.z + azar(), 4, 96), y: entre(50 - cam.ty / cam.z + azar(), 4, 96), s: 1, z: maxZ() + 1, f: false };
       if (paginaVista !== 'casa') casa[id].e = paginaVista;
       if (!esAmigo(id) && !editando) editar(true);
@@ -2028,7 +2031,7 @@
           b.removeEventListener('pointermove', mover); b.removeEventListener('pointerup', soltar); b.removeEventListener('pointercancel', soltar);
           arrastrada = movio; arrastrando = false;
           setTimeout(() => { arrastrada = false; }, 0);   // el «click» de este toque ya pasó
-          if (movio && enCasa()) { acomodar(id); b.setAttribute('style', estilo(id)); S.pegar(); guardarPronto(); }
+          if (movio && enCasa()) { CM.escribe(c, CM.acomoda(CM.lee(c), enMundo(id) * CM.fondo(id), enMundo(id)), CM.orden(c)); b.setAttribute('style', estilo(id)); S.pegar(); guardarPronto(); }
           else if (movio) { b.style.left = c.x + '%'; b.style.top = c.y + '%'; b.style.transform = 'translate(-50%,-50%)' + giro; S.pegar(); guardarPronto(); }
         };
         b.addEventListener('pointermove', mover); b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
@@ -2048,7 +2051,7 @@
         if (!(editando || esAmigo(id))) return;
         const c = casa[id], paso = e.shiftKey ? 5 : 1;
         const mov = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
-        if (mov && enCasa()) { e.preventDefault(); const w = enMundo(id), a = d3() && maqueta.ancla(id), q = a ? maqueta.lugar(id, a.x + mov[0] * 14, a.y + mov[1] * 14, w, CM.lee(c).g, c.f) : CM.acomoda(CM.lee({ x: c.x + mov[0], y: c.y + mov[1], z: c.z }), id, w, c.f); if (q) { CM.escribe(c, q, CM.orden(c)); if (a) { maqueta.mueve(id, CM.lee(c)); } else b.setAttribute('style', estilo(id)); guardarPronto(); } return; }
+        if (mov && enCasa()) { e.preventDefault(); const w = enMundo(id), a = d3() && maqueta.ancla(id), q = a ? maqueta.lugar(id, a.x + mov[0] * 14, a.y + mov[1] * 14, w) : CM.acomoda(CM.lee({ x: c.x + mov[0], y: c.y + mov[1], z: c.z }), w * CM.fondo(id), w); if (q) { CM.escribe(c, q, CM.orden(c)); if (a) { maqueta.mueve(id, CM.lee(c)); } else b.setAttribute('style', estilo(id)); guardarPronto(); } return; }
         if (mov) { e.preventDefault(); c.x = entre(c.x + mov[0], 0, 100); c.y = entre(c.y + mov[1], 0, 100); b.style.left = c.x + '%'; b.style.top = c.y + '%'; guardarPronto(); return; }
         if (!editando) return;
         if (e.key === '+' || e.key === '=') { e.preventDefault(); c.s = Math.min(3, +(c.s * 1.15).toFixed(2)); retocar(b, id); guardarPronto(); }
@@ -2132,7 +2135,7 @@
     /* el botón invisible de cada calcomanía, encima de su dibujo en la maqueta */
     function seguir() {
       if (!d3()) return; const r = capa.getBoundingClientRect(); if (!r.width) return;
-      capa.querySelectorAll('.calco').forEach(b => { const q = maqueta.caja(b.dataset.id); if (!q) return; const s = b.style; s.left = (q.x / r.width * 100).toFixed(2) + '%'; s.top = (q.y / r.height * 100).toFixed(2) + '%'; s.width = (q.w / r.width * 100).toFixed(2) + '%'; s.height = (q.h / r.height * 100).toFixed(2) + '%'; s.zIndex = q.z; s.visibility = q.ve ? '' : 'hidden'; });
+      capa.querySelectorAll('.calco').forEach(b => { const q = maqueta.caja(b.dataset.id); if (!q) return; const s = b.style; s.left = (q.x / r.width * 100).toFixed(2) + '%'; s.top = (q.y / r.height * 100).toFixed(2) + '%'; s.width = (q.w / r.width * 100).toFixed(2) + '%'; s.height = (q.h / r.height * 100).toFixed(2) + '%'; s.zIndex = Math.max(1, q.z); s.visibility = q.ve ? '' : 'hidden'; });
     }
     /* lo que se mueve al tocarlo: la animación corre en el botón invisible y la maqueta la copia */
     function gestos() {
@@ -2142,18 +2145,17 @@
     }
     /* arrastrar en la maqueta: la cosa va por el piso, sube a la pared o se apoya en una mesa, según dónde esté el dedo */
     function arrastrar3D(b, id, e) {
-      const r = p.getBoundingClientRect(), a = maqueta.ancla(id), dx = e.clientX - r.left - a.x, dy = e.clientY - r.top - a.y, x0 = e.clientX, y0 = e.clientY, c = casa[id], w = enMundo(id), g = CM.lee(c).g, con = maqueta.encima(id); let movio = false, q = null;
+      const r = p.getBoundingClientRect(), a = maqueta.ancla(id), dx = e.clientX - r.left - a.x, dy = e.clientY - r.top - a.y, x0 = e.clientX, y0 = e.clientY, c = casa[id], w = enMundo(id), con = maqueta.encima(id); let movio = false, q = null;
       b.classList.add('en-mano');
       const mover = ev => {
         if (!movio && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return; movio = true;
-        const n = maqueta.lugar(id, ev.clientX - r.left - dx, ev.clientY - r.top - dy, w, g, c.f); if (!n) return; q = n; maqueta.mueve(id, q);
-        con.forEach(k => maqueta.mueve(k.id, { pl: CM.SUELO, x: q.x + k.dx, y: 0, z: q.z + k.dz, g: k.g }));   // lo que está encima va con ella
+        const n = maqueta.lugar(id, ev.clientX - r.left - dx, ev.clientY - r.top - dy, w); if (!n) return; q = n; maqueta.mueve(id, q);
+        con.forEach(k => maqueta.mueve(k.id, { pl: CM.SUELO + Math.round(k.y * 10), x: q.x + k.dx, y: k.y, z: q.z + k.dz }));   // lo que está encima va con ella
       };
       const soltar = () => {
         ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => b.removeEventListener(t, i ? soltar : mover)); b.classList.remove('en-mano');
         arrastrada = movio; arrastrando = false; setTimeout(() => { arrastrada = false; }, 0);
-        if (movio && q) { CM.escribe(c, q, CM.orden(c)); if (!CM.ALFOMBRA.test(id)) { reordenar(id, true); con.forEach(k => { if (casa[k.id]) reordenar(k.id, true); }); }   // lo último que se suelta queda encima
-        con.forEach(k => { if (casa[k.id]) CM.escribe(casa[k.id], { pl: CM.SUELO, x: q.x + k.dx, y: 0, z: q.z + k.dz, g: k.g }, CM.orden(casa[k.id])); }); maqueta.poner(enMaqueta()); S.pegar(); guardarPronto(); }
+        if (movio && q) { CM.escribe(c, q, CM.orden(c)); con.forEach(k => { if (casa[k.id]) CM.escribe(casa[k.id], { pl: CM.SUELO + Math.round(k.y * 10), x: q.x + k.dx, y: k.y, z: q.z + k.dz }, CM.orden(casa[k.id])); }); maqueta.poner(enMaqueta()); S.pegar(); guardarPronto(); }
       };
       b.addEventListener('pointermove', mover); b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
     }
@@ -2175,7 +2177,7 @@
   const irA = (lugar, colocar) => { paginaVista = lugar; casita(colocar); };
   /* una cosa o un trofeo puesto en su lugar, de cerca; tocarlo muestra lo que hace */
   function vistaEnLugar(id, lugar, accion) {
-    const pg = paginas().find(x => x.id === lugar), t = itemDe(id) || {}, ancho = tamBase(id, lugar), CM = window.CasaMapa, [vx, vy] = POS[t.lugar] || [44, 60], q = lugar === 'casa' ? enDibujo(id, CM.deViejo(id, vx, vy, ancho / CM.MUNDO), ancho) : { x: 50, y: 62 }, x = q.x, y = q.y;
+    const pg = paginas().find(x => x.id === lugar), t = itemDe(id) || {}, ancho = tamBase(id, lugar), CM = window.CasaMapa, [vx, vy] = POS[t.lugar] || [44, 60], q = lugar === 'casa' ? enDibujo(id, CM.deViejo(id, vx, vy, tamCrudo(id, 'casa'), ancho / CM.MUNDO), ancho) : { x: 50, y: 62 }, x = q.x, y = q.y;
     const b = el('button', { class: 'calco viva', type: 'button', 'aria-label': 'Ver qué hace', style: 'left:' + x + '%;top:' + y + '%;width:' + tamBase(id, lugar) + '%;transform:translate(-50%,-50%)' }, el('span', { class: 'calco-arte' }, arte(id)));
     const escena = el('div', { class: 'ficha-escena' }, el('img', { src: escenaDe(lugar), alt: '' }), b), caja = el('div', { class: 'ficha-vista' }, escena);
     const medir = () => {

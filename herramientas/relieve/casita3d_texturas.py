@@ -64,40 +64,14 @@ c=tinta(c,np.clip((np.abs(ve)-1.8)*1.3,0,1),.4);q=(xx-F)%an;c=tinta(c,np.exp(-(n
 v=np.zeros((H,W),'u1');cv2.circle(v,(W//2,190),52,255,-1,cv2.LINE_AA);r=np.hypot(xx-W/2,yy-190);vid=np.array([206,226,222.])+ruido(H,W,18)[...,None]*8+(np.exp(-((xx+yy-370)/12)**2)*34)[...,None];c=np.where((r<48)[...,None],vid,np.where((r<64)[...,None],ma+14,c));c=tinta(c,np.exp(-((r-48)/2.2)**2)+np.exp(-((r-64)/2.2)**2)+((np.exp(-((xx-W/2)/3.4)**2)+np.exp(-((yy-190)/3.4)**2))*(r<48)),.85)
 for y0 in(330,600):b=np.clip(1-np.abs(yy-y0)/11,0,1)**.3*((xx>F)&(xx<W-F-50));c=c*(1-b[...,None]*.82)+np.array([84,74,66.])*b[...,None]*.82
 r=np.hypot(xx-(W-F-34),yy-400);c=np.where((r<14)[...,None],np.array([222,178,88.])+np.clip(8-np.hypot(xx-(W-F-38),yy-395),0,8)[...,None]*6,c);c=tinta(c,np.exp(-((r-14)/2.)**2),.85);guarda(c,'puerta')
-# ---------- 7. pasto que se repite y el camino de piedras ----------
-N=1024;a=ruido(N,N,70);b=ruido(N,N,26);e=ruido(N,N,9);c=np.array([190,202,132.])+a[...,None]*np.array([9,5,10.])+b[...,None]*np.array([6,4.5,8.])+e[...,None]*np.array([2.6,2.4,3.])+ruido(N,N,1)[...,None]*2
-ss=2;
-def capa():return np.zeros((N*ss,N*ss),'u1')
-def linea(M,x,y,x2,y2,g):
-    for ox in(-N,0,N):
-        for oy in(-N,0,N):
-            if -40<x+ox<N+40 and -40<y+oy<N+40:cv2.line(M,(int((x+ox)*ss),int((y+oy)*ss)),(int((x2+ox)*ss),int((y2+oy)*ss)),255,g,cv2.LINE_AA)
-def punto(M,x,y,rx,ry,an=0):
-    for ox in(-N,0,N):
-        for oy in(-N,0,N):
-            if -40<x+ox<N+40 and -40<y+oy<N+40:cv2.ellipse(M,(int((x+ox)*ss),int((y+oy)*ss)),(max(1,int(rx*ss)),max(1,int(ry*ss))),an,0,360,255,-1,cv2.LINE_AA)
-def pon(c,M,col,f):k=cv2.resize(M,(N,N),interpolation=cv2.INTER_AREA).astype('f')[...,None]/255*f;return c*(1-k)+np.array(col,'f')*k
-T1,T2=capa(),capa()
-for i in range(520):
-    x,y=rn.uniform(0,N,2)
-    for j in range(rn.integers(3,7)):q=rn.uniform(-.9,.9);l=rn.uniform(7,17);linea(T1 if i%3 else T2,x+q*6,y,x+q*6+np.sin(q)*l*.8,y-np.cos(q)*l,ss)
-c=pon(c,T1,(122,138,70),.55);c=pon(c,T2,(98,112,58),.55)
-for col,cen,n,r in(((255,253,244),(236,190,84),46,3.1),((244,204,98),(214,150,60),22,2.8),((226,150,134),(238,200,110),16,2.9),((170,176,214),(240,210,120),12,2.7)):
-    P,C,O=capa(),capa(),capa()
-    for _ in range(n):
-        x,y=rn.uniform(0,N,2)
-        for z in np.arange(5)*2*np.pi/5+rn.uniform(0,1):punto(P,x+np.cos(z)*r*1.35,y+np.sin(z)*r*1.35,r,r*.86);punto(O,x+np.cos(z)*r*1.35,y+np.sin(z)*r*1.35,r+.9,r*.86+.9)
-        punto(C,x,y,r*.72,r*.72)
-    c=pon(c,O,(96,92,58),.55);c=pon(c,P,col,1);c=pon(c,C,cen,1)
-guarda(c,'pasto',84)
-# camino: del alumno a la puerta. 6 x 3 unidades; la transparencia va en el canal alfa
-W,H=1024,512;yy,xx=np.mgrid[:H,:W].astype('f');cy=H/2+np.sin(xx/W*3.2)*34;an=92+ruido(H,W,40)*10+ruido(H,W,9)*4;al=np.clip((an-np.abs(yy-cy))/16,0,1)*np.clip((W-xx-30+ruido(H,W,30)*18)/80,0,1);c=np.array([226,202,158.])+ruido(H,W,40)[...,None]*7+ruido(H,W,10)[...,None]*4+ruido(H,W,1)[...,None]*3;bd=np.exp(-((an-np.abs(yy-cy)-9)/7)**2);c=c*(1-.2*bd[...,None])
-for i in range(9):
-    px=60+i*112;py=H/2+np.sin(px/W*3.2)*34+(-1)**i*24;r=np.hypot((xx-px)/1.25,yy-py)+ruido(H,W,16)*3.2;k=np.clip((44-r)/3,0,1)[...,None];pi=np.array([188,184,172.])+ruido(H,W,14)[...,None]*8+np.clip(-(yy-py)/3,-10,12)[...,None];c=c*(1-k)+pi*k;c=tinta(c,np.exp(-((r-43)/2.4)**2),.75);al=np.maximum(al,k[...,0]*np.clip((W-xx)/40,0,1))
-Image.fromarray(np.dstack([c,al*255]).clip(0,255).astype('u1')).save(S+'camino.webp',quality=86,method=6)
+# ---------- 7. el mapa del bosque con sus árboles (verde y nevado), debajo de la casa, y la ventana con nieve ----------
+for n in('primavera','invierno'):
+    m=Image.open(A+f'relieve/{n}-fondo.webp').convert('RGBA');m.alpha_composite(Image.open(A+f'relieve/{n}-arboles.webp').convert('RGBA'));m.convert('RGB').save(S+f'mapa-{n}.webp',quality=78,method=6)
+v=np.array(Image.open(S+'ventana.webp').convert('RGB')).astype('f');f=np.array(Image.open(S+'mapa-invierno.webp').convert('RGB').crop((1120,150,1620,650)).resize((512,512),Image.LANCZOS)).astype('f');f=cv2.GaussianBlur(f,(0,0),1.6)*.84+np.array([250,252,255.])*.17
+yy,xx=np.mgrid[:512,:512];g=np.exp(-((xx+yy-430)/46)**2)*.3;f=f*(1-g[...,None])+255*g[...,None];d=np.minimum(np.minimum(np.minimum(xx-46,466-xx),np.minimum(yy-46,466-yy)),np.minimum(np.abs(xx-256)-11,np.abs(yy-256)-11));f*=(1-np.exp(-np.maximum(d,0)/10)*.36)[...,None];k=np.clip(d/2.,0,1)[...,None];guarda(v*(1-k)+f*k,'ventana-nieve')
 print({f:os.path.getsize(S+f)//1024 for f in sorted(os.listdir(S))})
 # hoja para revisar
 o=Image.new('RGB',(1640,1100),(255,255,255));x=y=0
 for n,(w,h) in(('tablas',(400,336)),('baldosas',(330,330)),('yeso',(330,330)),('papel',(330,330))):o.paste(Image.open(S+n+'.webp').resize((w,h)),(x,0));x+=w+10
 o.paste(Image.open(S+'troncos.webp').resize((800,400)),(0,345));o.paste(Image.open(S+'punta.webp').convert('RGB'),(810,345));o.paste(Image.open(S+'viga.webp').resize((620,40)),(1010,345));o.paste(Image.open(S+'ventana.webp').resize((330,330)),(1010,395));o.paste(Image.open(S+'puerta.webp').resize((190,348)),(1350,395))
-o.paste(Image.open(S+'pasto.webp').resize((800,340)) if 0 else Image.open(S+'pasto.webp').crop((0,0,800,340)),(0,755));q=Image.open(S+'camino.webp').resize((680,340));o.paste(q,(820,755),q);o.save('/home/claude/banco/m.png')
+o.save('/home/claude/banco/m.png')
