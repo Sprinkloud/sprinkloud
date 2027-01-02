@@ -90,10 +90,16 @@
      por animarCompanero (practicar_). */
   let turnoAmigo = 0;
   window.Companero = () => {
-    const ids = ['osito'].concat(((estado && estado.juego && estado.juego.personajes) || []).filter(id => id !== 'osito' && window.Muneco && window.Muneco.tiene(id)));
+    const ids = ['osito'].concat(misAmigos().filter(id => id !== 'osito' && window.Muneco && window.Muneco.tiene(id)));
     const m = vivo(ids[turnoAmigo++ % ids.length]); if (m) setTimeout(() => m.haz('saluda'), 500); return m;
   };
   const animarCompanero = ok => { const m = document.querySelector('#practica .companero .muneco'); if (m && m.haz) m.haz(ok ? 'celebra' : 'animo'); };
+  /* 1-ene-2027: el búho y el ciervo, de los amigos originales de la dueña. El servidor todavía no los conoce: la app los
+     suma sola con los días de amistad y los muestra en el mapa, la chimenea, la biblioteca y las prácticas. NO se pegan en la
+     casita (el servidor rechazaría todo el guardado). Cuando estén en su lista de personajes, esto deja de hacer falta. */
+  const VECINOS = [{ id: 'buho', nombre: 'Búho', dias: 10 }, { id: 'ciervo', nombre: 'Ciervo', dias: 25 }];
+  const todosLosAmigos = e => { const c = ((e || estado).catalogo.personajes || []), l = c.slice(); VECINOS.forEach(v => { if (c.some(a => a.id === v.id)) return; const k = l.findIndex(a => a.dias != null && a.dias > v.dias); l.splice(k < 0 ? l.length : k, 0, v); }); return l; };
+  const misAmigos = e => { const s = e || estado, j = (s && s.juego) || {}, si = j.personajes || [], p = j.amistad && j.amistad.puntos || 0; if (!s || !s.catalogo) return si.slice(); return todosLosAmigos(s).filter(a => si.includes(a.id) || (VECINOS.includes(a) && p >= a.dias)).map(a => a.id); };
   const primerNombre = n => String(n || '').trim().split(/\s+/)[0];   // el nombre, nunca el apellido
 
   /* ---------- Pantallas ---------- */
@@ -205,7 +211,7 @@
       await x.vestir(ropa).catch(() => { });
       if (!vivo_ || p.classList.contains('entrando')) return;
       rel = x; mapa.after(x.lienzo); x.camina(false);
-      const suyos = ((e && e.juego && e.juego.personajes) || []).filter(id => id !== 'osito' && id !== 'erizo' && id !== 'raton' && !(G.W > G.H && id === 'ardilla'));   // los que quedarían detrás del osito o del título, no
+      const suyos = (e ? misAmigos(e) : []).filter(id => id !== 'osito' && id !== 'erizo' && id !== 'raton' && id !== 'buho' && !(G.W > G.H && (id === 'ardilla' || id === 'ciervo')));   // los que quedarían detrás del osito o del título, no
       x.amigos(suyos, []);
       x.alPintar = () => { if (vivo_) x.osito(G.ox, G.oy, G.alto, true); };
       x.alApagar = por => { if (por === 'lento' || por === 'contexto') { try { localStorage.setItem('bosque-relieve-lento', String(Date.now())); } catch (z) { } } relieve = null; relieveCarga = Promise.resolve(null); rel = null; p.classList.remove('con-relieve'); };
@@ -658,7 +664,7 @@
         if (caja.isConnected && medir()) pintar();
       };
       /* 31-dic-2026 (la dueña: «que vayan apareciendo»): en el mapa solo están los amigos que ya ganó; el que llega saluda */
-      const suyos = (estado.juego.personajes || []).slice(), llave = 'bosque-amigos-vistos'; let vistos = null;
+      const suyos = misAmigos(), llave = 'bosque-amigos-vistos'; let vistos = null;
       try { vistos = JSON.parse(localStorage.getItem(llave)); } catch (e) { }
       rel.amigos(suyos, vistos ? suyos.filter(id => !vistos.includes(id)) : []);
       try { localStorage.setItem(llave, JSON.stringify(suyos)); } catch (e) { }
@@ -2286,10 +2292,10 @@
     const osito = el('button', { class: 'chim-osito' + (osoVivo ? ' vivo' : ''), type: 'button', 'aria-label': 'El osito', style: osoVivo ? 'left:37%;bottom:2%;height:41%' : pos(CHIMENEA.osito) },
       osoVivo || (IMAGENES.has('osito-echa-lena') ? el('img', { src: 'assets/arte/osito-echa-lena.webp', alt: '' }) : arte('amigo-osito')));
     /* los demás amigos, repartidos por la sala; cada uno con su tamaño */
-    const PUESTOS = [[83.5, 4, 'zorro'], [20.5, 3, 'conejo'], [51.5, 1.5, 'erizo'], [24, 27, 'ardilla'], [65.5, 2.5, 'raton']];   // el fuego (54 a 67 %) queda siempre a la vista; en el celular se ve del 13 al 97 % del ancho
-    const amigos = (j.personajes || []).filter(id => id !== 'osito').map(id => {
+    const PUESTOS = [[83.5, 4, 'zorro'], [20.5, 3, 'conejo'], [51.5, 1.5, 'erizo'], [91, 29, 'ardilla'], [65.5, 2.5, 'raton'], [75.5, 49.5, 'buho', .84], [21, 20, 'ciervo']];   // el fuego (54 a 67 %) queda siempre a la vista; en el celular se ve del 13 al 97 % del ancho
+    const amigos = misAmigos().filter(id => id !== 'osito').map(id => {
       const p = PUESTOS.find(q => q[2] === id), m = p && vivo(id); if (!m) return null;
-      const alto = 38 * ((window.BOSQUE_AMIGOS || {})[id] || .5), b = el('button', { class: 'chim-amigo vivo', type: 'button', 'aria-label': (estado.catalogo.personajes.find(a => a.id === id) || {}).nombre || id,
+      const alto = 38 * (p[3] || 1) * ((window.BOSQUE_AMIGOS || {})[id] || .5), b = el('button', { class: 'chim-amigo vivo', type: 'button', 'aria-label': (todosLosAmigos().find(a => a.id === id) || {}).nombre || id,
         style: 'left:' + p[0] + '%;bottom:' + p[1] + '%;height:' + alto.toFixed(1) + '%;z-index:' + (p[1] > 8 ? 1 : 3) }, m);
       b.addEventListener('click', () => { S.toque(); m.haz('saluda'); subir([p[0], 100 - p[1] - alto * .9, alto * .5], '💛', 2, 220); });
       return b;
@@ -2437,8 +2443,9 @@
       mias.length ? el('div', { class: 'insignias mias' }, mias.slice().reverse().map(i => medalla(i, true))) : null,
       siguen.length ? [el('h2', { class: 'seccion-titulo', text: 'Las que siguen' }), el('div', { class: 'metas' }, siguen.map(meta))] : null,
       verTodas, todas);
-    const amigos = el('div', { class: 'amigos' }, estado.catalogo.personajes.map(a => {
-      const tiene = (j.personajes || []).includes(a.id), sig = j.amistad && j.amistad.siguiente && j.amistad.siguiente.id === a.id ? j.amistad.siguiente : null;
+    const mios = misAmigos(), puntos = j.amistad && j.amistad.puntos || 0, luego = todosLosAmigos().find(a => !mios.includes(a.id));
+    const amigos = el('div', { class: 'amigos' }, todosLosAmigos().map(a => {
+      const tiene = mios.includes(a.id), sig = luego !== a ? null : VECINOS.includes(a) ? { faltan: a.dias - puntos } : j.amistad && j.amistad.siguiente && j.amistad.siguiente.id === a.id ? j.amistad.siguiente : null;
       const m = tiene ? vivo(a.id) : null;
       if (m) return el('button', { class: 'amigo con-vida', type: 'button', onclick: () => { S.toque(); m.haz('saluda'); } }, el('span', { class: 'amigo-lugar' }, el('span', { class: 'amigo-alto', style: 'height:' + Math.round(34 + 66 * ((window.BOSQUE_AMIGOS || {})[a.id] || .8)) + '%' }, m)), el('span', { text: a.nombre }));
       return el('div', { class: 'amigo' + (tiene ? '' : ' bloqueado') }, el('div', { class: 'retrato' }, el('img', { src: RETRATO(a.id), alt: '' })),

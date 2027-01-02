@@ -147,6 +147,8 @@ if _grupo.exists() and not al_dia(_sal, _grupo):
 # la app se queda como está (dibujo y tamaño); solo se pasa uno nuevo (el búho, cuando se apruebe) o, con --amigos, todos.
 import re, sys
 TODOS_LOS_AMIGOS = '--amigos' in sys.argv
+if TODOS_LOS_AMIGOS:
+    sys.exit('Los amigos de la app son los originales de la dueña desde el 1-ene-2027 (herramientas/relieve/amigos2.py): --amigos traería de vuelta los viejos.')
 _js = RAIZ / 'js' / 'arte.js'
 _m = re.search(r'BOSQUE_AMIGOS = (\{.*?\});', _js.read_text(encoding='utf-8')) if _js.exists() else None
 amigos_antes = json.loads(_m.group(1)) if _m else {}

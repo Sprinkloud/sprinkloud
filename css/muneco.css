@@ -34,4 +34,13 @@
 @keyframes mu-encoge { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.015, .975); } }
 .escucha .mu-cabeza { animation: mu-escucha 2.4s ease-in-out infinite; }
 @keyframes mu-escucha { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(7.5deg) translateY(.5%); } }
+/* 1-ene-2027, los amigos originales de la dueña. Su cabeza es un dibujo aparte (no hace falta fundirla con la máscara). Los que
+   ya tienen la mano o el ala en alto la agitan; la ardilla y el ciervo, sin brazo suelto, dan un brinquito al saludar. */
+.con-cabeza .mu-torso, .con-cabeza .mu-cabeza > img { -webkit-mask: none; mask: none; }
+.saludando .mu-brazo { animation: mu-mano 7.5s ease-in-out var(--fase, 0s) infinite; }
+.saludando.saluda .mu-brazo { animation: mu-agita 2.3s ease-in-out both; }
+.saludando.celebra .mu-brazo { animation: mu-agita 1.5s ease-in-out both; }
+@keyframes mu-mano { 0%, 62%, 100% { transform: rotate(0); } 68%, 80% { transform: rotate(9deg); } 74%, 86% { transform: rotate(-7deg); } }
+@keyframes mu-agita { 0%, 100% { transform: rotate(0); } 12%, 40%, 68% { transform: rotate(-13deg); } 26%, 54%, 82% { transform: rotate(12deg); } }
+.sin-brazo.saluda .mu-cuerpo { animation: mu-salta .62s cubic-bezier(.3, .1, .4, 1) 2 both; }
 @media (prefers-reduced-motion: reduce) { .muneco * { animation: none !important; } }

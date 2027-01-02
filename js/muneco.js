@@ -42,14 +42,15 @@ window.Muneco = (function () {
     op = op || {};
     const d = D[id]; if (!d) return null;
     const [X0, Y0, X1, Y1] = d.cuerpo, W = X1 - X0, H = Y1 - Y0, pct = (v, t) => (v / t * 100).toFixed(2) + '%';
-    const m = el('span', 'muneco muneco-' + id + (op.clase ? ' ' + op.clase : '')); m.setAttribute('aria-hidden', 'true');
+    const m = el('span', 'muneco muneco-' + id + (d.brazo ? d.arriba ? ' saludando' : '' : ' sin-brazo') + (d.cabeza ? ' con-cabeza' : '') + (op.clase ? ' ' + op.clase : '')); m.setAttribute('aria-hidden', 'true');
     m.style.aspectRatio = W + ' / ' + H;
     m.style.setProperty('--cuello', pct(d.cuello[1] - Y0, H)); m.style.setProperty('--cx', pct(d.cuello[0] - X0, W)); m.style.setProperty('--fase', (-Math.random() * 6).toFixed(2) + 's');
     const cuerpo = el('span', 'mu-cuerpo', m), poner = (n, [x0, y0, x1, y1]) => { n.style.left = pct(x0 - X0, W); n.style.top = pct(y0 - Y0, H); n.style.width = pct(x1 - x0, W); n.style.height = pct(y1 - y0, H); return n; };
-    const brazo = poner(el('span', 'mu-brazo' + (d.delante ? '' : ' atras')), d.brazo), [bx0, by0, bx1, by1] = d.brazo;
-    brazo.style.transformOrigin = pct(d.hombro[0] - bx0, bx1 - bx0) + ' ' + pct(d.hombro[1] - by0, by1 - by0);
+    /* la ardilla abraza su bellota y el ciervo anda en cuatro patas: esos no tienen brazo suelto */
+    const brazo = el('span', 'mu-brazo' + (d.delante ? '' : ' atras'));
+    if (d.brazo) { const [bx0, by0, bx1, by1] = d.brazo; poner(brazo, d.brazo); brazo.style.transformOrigin = pct(d.hombro[0] - bx0, bx1 - bx0) + ' ' + pct(d.hombro[1] - by0, by1 - by0); }
     const torso = el('span', 'mu-torso'), cabeza = el('span', 'mu-cabeza');
-    if (d.delante) cuerpo.append(torso, brazo); else cuerpo.append(brazo, torso);
+    if (!d.brazo) cuerpo.append(torso); else if (d.delante) cuerpo.append(torso, brazo); else cuerpo.append(brazo, torso);
     let cuello = null; if (d.viste) cuello = poner(el('span', 'mu-lazo', cuerpo), d.cuellera);
     cuerpo.append(cabeza);
     /* los ojos: un párpado del color de su piel y la rayita de abajo (parpadeo) o de arriba (feliz) */
@@ -58,13 +59,23 @@ window.Muneco = (function () {
       o.innerHTML = '<svg viewBox="0 0 30 30"><ellipse cx="15" cy="15" rx="10.8" ry="11.4" fill="' + d.piel[i] + '"/><path class="cierra" d="M5 17Q15 23 25 17"/><path class="rie" d="M5 18Q15 8 25 18"/></svg>';
     });
     if (d.viste && cuello) cuerpo.append(cuello);
-    m.vestir = async capas => {
-      const p = await piezas(d, capas || [], true);
-      [torso, cabeza].forEach((n, i) => { const c = i ? (() => { const x = document.createElement('canvas'); x.width = p[0].width; x.height = p[0].height; x.getContext('2d').drawImage(p[0], 0, 0); return x; })() : p[0]; const v = n.querySelector('canvas'); v ? v.replaceWith(c) : n.prepend(c); });
+    /* el osito se arma en lienzos grandes; para verlo chiquito se achican por pasos (si no, los pelitos de la orilla quedan como
+       puntitos). Se rehace solo cuando cambia de tamaño: p. ej., al abrir la pestaña donde estaba escondido. */
+    let enteras = null, hecha = 0;
+    const achica = (c, f) => { let q = c; for (let k = 1; k > f;) { k = Math.max(f, k / 2); const o = hojita(c.width * k, c.height * k), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(q, 0, 0, o.width, o.height); q = o; } return q; };
+    const hojita = (w, h) => { const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(w)); o.height = Math.max(1, Math.round(h)); return o; };
+    const pinta = () => {
+      if (!enteras) return;
+      const alto = m.offsetHeight * (window.devicePixelRatio || 1) * 1.25, f = alto > 20 && alto / H < .7 ? alto / H : 1;
+      if (hecha && Math.abs(f / hecha - 1) < .25) return;
+      hecha = f; const p = enteras.map(c => f < 1 ? achica(c, f) : c), copia = hojita(p[0].width, p[0].height); copia.getContext('2d').drawImage(p[0], 0, 0);
+      [torso, cabeza].forEach((n, i) => { const c = i ? copia : p[0], v = n.querySelector('canvas'); v ? v.replaceWith(c) : n.prepend(c); });
       brazo.replaceChildren(p[1]); cuello.replaceChildren(p[2]); m.classList.add('listo');
     };
+    m.vestir = async capas => { enteras = await piezas(d, capas || [], true); hecha = 0; pinta(); };
+    if (d.viste && window.ResizeObserver) new ResizeObserver(pinta).observe(m);
     if (d.viste) m.listo = m.vestir(op.capas || []).catch(e => console.warn('[muneco]', e && e.message));
-    else { const im = f => { const i = new Image(); i.alt = ''; i.decoding = 'async'; i.draggable = false; i.src = 'assets/muneco/' + f + '.webp'; return i; }; torso.append(im(id)); cabeza.prepend(im(id)); brazo.append(im(id + '-brazo')); m.listo = Promise.resolve(); m.classList.add('listo'); }
+    else { const im = f => { const i = new Image(); i.alt = ''; i.decoding = 'async'; i.draggable = false; i.src = 'assets/muneco/' + f + '.webp'; return i; }; torso.append(im(id)); const c = im(id + '-cabeza'); poner(c, d.cabeza); c.style.position = 'absolute'; cabeza.prepend(c); if (d.brazo) brazo.append(im(id + '-brazo')); m.listo = Promise.resolve(); m.classList.add('listo'); }
     /* un gesto y vuelve solo a respirar */
     let reloj = 0; const DURA = { saluda: 2300, celebra: 1500, asiente: 900, animo: 1300, escucha: 0 };
     m.haz = g => { clearTimeout(reloj); Object.keys(DURA).forEach(k => m.classList.remove(k)); if (!g) return m; void m.offsetWidth; m.classList.add(g); if (DURA[g]) reloj = setTimeout(() => m.classList.remove(g), DURA[g]); return m; };

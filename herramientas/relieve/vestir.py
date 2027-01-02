@@ -6,7 +6,7 @@ from pathlib import Path
 import os
 if not os.path.exists('vest.npy'):
     from prof import prof
-    im=np.array(Image.open('vest-2x.png').convert('RGB'))[:,:,::-1];
+    im=None;
     bl=Image.new('RGBA',(1051,1051),'white');bl.alpha_composite(Image.open(A+'base.webp').convert('RGBA'),(175,0));np.save('vest.npy',prof(np.array(bl.convert('RGB'))[:,:,::-1],770))
 d=np.load('vest.npy').astype('f')[:,175:875]
 b=np.array(Image.open(A+'base.webp').convert('RGBA'));im=b[...,:3];s=b[...,3]>127;q,l,t,_=cv2.connectedComponentsWithStats(s.astype('u1'));s=l==1+t[1:,4].argmax()
@@ -40,5 +40,8 @@ for ex,ey in ojos:
 print('ojos',ojos,piel)
 pie=int(np.nonzero(s)[0].max());o=dict(n='osito',viste=1,partes=partes,ojos=ojos,r=r_,piel=piel,cuello=list(neck),orejas=orejas,hombro=h.tolist(),largo=lar,eje=eje.tolist(),R=R,rc=36,delante=1,gordo=[.52,.16,.20],alza=2.02,codo=.42,sube=6,cola=None,pie=pie,cx=float(np.nonzero(s[pie-40:pie].any(0))[0].mean()),brazo=P,
  corte=[(503,438),(530,395),(560,420),(650,560),(650,760),(560,745),(543,728),(536,700),(535,660),(532,628),(525,596),(515,560),(503,520),(492,480)])
-D=json.loads(open('pag/a/animales.js').read()[len('export default '):]);D=[o]+[x for x in D if x['n']!='osito'];
+R,M=json.load(open('amigos2.json'));D=[o]+list(R.values())
 os.makedirs('/home/claude/app/assets/relieve',exist_ok=True);open('/home/claude/app/assets/relieve/animales.json','w').write(json.dumps(D,default=float,separators=(',',':')))
+
+P0=o['partes'];M0={'osito':dict(cuerpo=P0[0]['caja'],brazo=P0[1]['caja'],hombro=h.tolist(),eje=[round(float(x),4) for x in eje],R=R_ if 0 else 25,cuello=list(neck),ojos=[[round(v,1) for v in e] for e in ojos],r=r_,piel=['#%02x%02x%02x'%tuple(int(v) for v in p) for p in piel],pie=pie,cx=round(o['cx'],1),delante=1,viste=1,cuellera=P0[2]['caja'],rc=36,pb=[list(p) for p in P],pc=[list(p) for p in o['corte']])};M0.update(M)
+open('/home/claude/app/js/muneco-datos.js','w').write('/* Medidas de cada personaje para js/muneco.js. GENERADO por herramientas/relieve/vestir.py (el osito) y amigos2.py (los demás) */\nwindow.BOSQUE_MUNECOS = '+json.dumps(M0,separators=(',',':'),default=float)+';\n')

@@ -150,7 +150,7 @@ class Animal {
     this.mira[0] += (ob[0] - this.mira[0]) * k; this.mira[1] += (ob[1] - this.mira[1]) * k;
     u.cab.value.set(this.mira[0] * vida, this.mira[1] * vida, (Math.sin(q * .55) * .035 + this.mira[0] * .10 + (sal >= 0 ? Math.sin(sal * Math.PI * 4) * .09 * (1 - sal) : 0)) * vida);
     /* saluda: levanta la patita y la agita */
-    const sub = sal < 0 ? 0 : suave(sal * 5) * suave((1 - sal) * 5); const ag = sub > .9 ? Math.sin(t * 11) : 0; u.brazo.value = (sub * this.d.alza + ag * (this.d.codo < .6 ? .13 : .06) + Math.sin(q * 1.75) * .018) * vida; u.codo.value = (sub * this.d.codo + ag * (this.d.codo < .6 ? .16 : .30)) * vida;
+    const sub = sal < 0 ? 0 : suave(sal * 5) * suave((1 - sal) * 5); const ag = sub > .9 ? Math.sin(t * 11) : 0; u.brazo.value = (sub * this.d.alza + ag * (this.d.agita || (this.d.codo < .6 ? .13 : .06)) + Math.sin(q * 1.75) * .018) * vida; u.codo.value = (sub * this.d.codo + ag * (this.d.codo < .6 ? .16 : .30)) * vida;
     /* salto: se agacha, sube estirado y cae aplastado */
     const s = this.acto('salto'); let y = 0, ap = 0;
     if (this.camina && s < 0) { const v = t * 6.6; y = Math.abs(Math.sin(v)) * .22; ap = Math.sin(v * 2) * .03; u.cab.value.z += Math.sin(v) * .07; }   // mientras el bosque da el paso
@@ -196,8 +196,9 @@ const piezas = (d, capas) => window.Muneco.piezas({ ...d, pb: d.brazo, pc: d.cor
 
 /* ---------- la cámara ---------- */
 /* dónde vive cada uno (px del mapa cuadrado). El osito no: va junto al botón de hoy */
-const VIVEN = { osito: { x: 600, y: 860, alto: .4 }, zorro: { x: 330, y: 776, alto: .36 }, raton: { x: 706, y: 850, alto: .23 }, ardilla: { x: 352, y: 532, alto: .30 }, erizo: { x: 500, y: 600, alto: .27 }, conejo: { x: 700, y: 742, alto: .40, escondite: { dx: -.18, min: .12 }, atras: .20 } };
+const VIVEN = { osito: { x: 600, y: 860, alto: .4 }, zorro: { x: 330, y: 776, alto: .36 }, raton: { x: 706, y: 850, alto: .23 }, ardilla: { x: 352, y: 532, alto: .30 }, erizo: { x: 500, y: 600, alto: .27 }, conejo: { x: 700, y: 742, alto: .40, escondite: { dx: -.18, min: .12 }, atras: .20 }, ciervo: { x: 612, y: 484, alto: .52 }, buho: { x: 424, y: 672, alto: .25 } };
 const VIVEN_PRI = { zorro: { x: 362, y: 826, alto: .33 } };   // en primavera, el abedul con hojas le tapaba la cara
+const ZORRO_LEJOS = { x: 338, y: 466, alto: .44 };   // si el osito se para a la izquierda del botón, taparía al zorro: se va al prado, al otro lado del río
 const C = { ox: 0, oy: 0, a: 0, oxA: 0, oyA: 0, aA: 0, ult: -9 };
 let mapa, animales = [], osito, nieve, mars = [], g = null, reloj = 0, saludoSolo = 6;   // g: el lugar del dibujo en la pantalla
 const v3 = new T.Vector3(), px = (v, c) => [N / 2 + F * (v.x - c.x) / -(v.z - c.z), N / 2 - F * (v.y - c.y) / -(v.z - c.z)];
@@ -240,6 +241,7 @@ export async function crear({ navidad, forzar }) {
   nieve = copos(420); escena.add(nieve); if (!navidad) mars = ['#F2B84B', '#E9A596', '#9CB8C6'].map(c => { const m = mariposa(c); escena.add(m); return m; });
 
   let escalon = 0, cal = [Math.min(devicePixelRatio || 1, 2), 1.4, 1, .75].filter((v, i, a) => !i || v < a[0]), cuadros = [], ultimo = 0, puesta = '', vivo = true;
+  const zorro = animales.find(a => a.n === 'zorro'), zorroLejos = v => { if (!zorro || zorro.lejos === v) return; zorro.lejos = v; const q = v ? ZORRO_LEJOS : !navidad && VIVEN_PRI.zorro || VIVEN.zorro, p = mapa.suelo(q.x, q.y); zorro.talla(q.alto); zorro.poner(p.x, p.y, p.z); };
   const o = {
     lienzo, alPintar: null, alApagar: null,
     /* W, H: el tapiz; il, it, ih: dónde cae el mapa cuadrado; fx, fy: el botón de adelante. Todo en px de pantalla */
@@ -250,7 +252,7 @@ export async function crear({ navidad, forzar }) {
     /* un punto del dibujo quieto, visto ahora con el relieve: dónde cae y cuánto se agranda */
     punto(x, y) { const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my), z = -p.z, zz = z + cam.position.z; v3.copy(p).project(cam); return { x: (v3.x + 1) / 2 * g.W, y: (1 - v3.y) / 2 * g.H, r: z / Math.max(.3, zz) * ZOOM }; },
     /* el osito, con los pies en (x, y) y alto px de alto */
-    osito(x, y, alto, ver, espejo) { osito.g.visible = osito.sombra.visible = ver; if (!ver) return; osito.espejo = !!espejo; const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my); osito.talla(alto / g.ih * N * -p.z / F); osito.poner(p.x, p.y, p.z); },
+    osito(x, y, alto, ver, espejo) { osito.g.visible = osito.sombra.visible = ver; if (!ver) return; osito.espejo = !!espejo; zorroLejos(!!espejo); const [mx, my] = aMapa(x, y), p = mapa.suelo(mx, my); osito.talla(alto / g.ih * N * -p.z / F); osito.poner(p.x, p.y, p.z); },
     async vestir(capas) { const clave = capas.map(c => c.src).join('|'); if (clave === puesta) return; puesta = clave; const c = await piezas(osito.d, capas); if (puesta !== clave) return; osito.mallas.forEach((q, i) => { const t = lisa(new T.CanvasTexture(c[i])); q.material.uniforms.tex.value.dispose(); q.material.uniforms.tex.value = t; }); },
     volar(v) { C.vuelo = v; },   // entrar: la cámara avanza por el camino
     /* qué amigos se ven: los que ya ganó (el osito, siempre). Los que llegan nuevos saludan al aparecer */

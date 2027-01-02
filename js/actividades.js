@@ -1097,7 +1097,7 @@ window.Actividades = (function () {
      - el primer ítem de cada ejercicio sale resuelto como ejemplo; lo fallado vuelve al final (conCorreccion);
      - de 8 a 10 preguntas por día (hasta 3 por ejercicio); los ejercicios de tocar el pentagrama se dejan fuera.
      Va en todas las lecciones; ?sueltas=0 muestra la hoja de antes. ---------- */
-  const AMIGOS_PREGUNTAN = ['conejo', 'ardilla', 'zorro', 'erizo', 'raton'];
+  const AMIGOS_PREGUNTAN = ['conejo', 'ardilla', 'zorro', 'erizo', 'raton', 'buho', 'ciervo'];
   const NATURALES = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
   const SUELTAS = !/[?&]sueltas=0/.test(location.search);   // 8-dic-2026, la dueña: «quedó perfecto, me encantó» → en todas las lecciones
   function tituloCorto(t, huecos) {
